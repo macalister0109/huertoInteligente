@@ -12,8 +12,8 @@
         <summary{% if en_proyecto %} class="activo"{% endif %}>El proyecto</summary>
         <ul>
           <li><a href="{{ url_for('tablero.inicio') }}" {% if en_proyecto %}aria-current="page"{% endif %}>Inicio</a></li>
-          <li><a href="{{ url_for('tablero.inicio') }}#equipo">Equipo</a></li>
           <li><a href="{{ url_for('tablero.inicio') }}#prototipo">El prototipo</a></li>
+          <li><a href="{{ url_for('tablero.inicio') }}#equipo">Equipo</a></li>
         </ul>
       </details>
     </li>

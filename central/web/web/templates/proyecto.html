@@ -44,7 +44,7 @@
       </button>
       <div class="menu-landing" id="menu-landing">
         {{ menu_principal('proyecto', 'menu-principal') }}
-        <a class="cta cta-chico" href="#sumate">Quiero implementar el piloto {{ icono('flecha') }}</a>
+        <a class="cta cta-chico" href="#sumate">Quiero sumarme al piloto {{ icono('flecha') }}</a>
       </div>
     </div>
   </header>
@@ -60,7 +60,7 @@
             de luz en un semáforo digital simple que cualquier estudiante entiende en segundos. Evita el riego
             «a ojo», alivia el trabajo diario de los profesores y protege los cultivos frente a heladas y calor extremo.</p>
           <div class="acciones-hero">
-            <a class="cta cta-grande" href="#sumate">Quiero implementar este piloto {{ icono('flecha') }}</a>
+            <a class="cta cta-grande" href="#sumate">Quiero sumarme al piloto del colegio {{ icono('flecha') }}</a>
             <a class="enlace-secundario" href="{{ url_for('tablero.tablero') }}">{{ icono('pantalla') }} Ver las camas reales en vivo</a>
           </div>
           <p class="micro">Prototipo midiendo en una sala del colegio desde noviembre de 2026 · Con el acuerdo de los
@@ -215,59 +215,7 @@
       </div>
     </section>
 
-    {# --------------------------------------------------------- 5. Calidad #}
-    <section class="seccion seccion-azul">
-      <div class="contenedor">
-        <h2 class="titulo-seccion">Compromisos de calidad que se miden, no se prometen</h2>
-        <p class="intro">Cada meta tiene una prueba definida en la documentación de ingeniería del proyecto:</p>
-        <ul class="metricas">
-          <li>{{ icono('reloj') }}<strong>&lt; 5 min</strong><span>desde una lectura fuera de rango hasta el aviso en pantalla: <b>a tiempo para actuar en la misma clase</b></span><small>Meta CQ-02</small></li>
-          <li>{{ icono('pantalla') }}<strong>≤ 10 s</strong><span>desde la medición del sensor hasta la pantalla del huerto: <b>lo que ven los estudiantes es lo que pasa ahora</b></span><small>Meta CQ-03</small></li>
-          <li>{{ icono('estudiantes') }}<strong>≥ 80 %</strong><span>de los estudiantes entiende el estado de una cama sin explicación previa: <b>sin manuales ni capacitación</b></span><small>Meta CQ-09</small></li>
-          <li>{{ icono('candado') }}<strong>0</strong><span>datos personales: el sistema solo mide variables ambientales, sin cuentas de estudiantes: <b>nada que resguardar sobre los alumnos</b></span><small>Privacidad</small></li>
-        </ul>
-      </div>
-    </section>
-
-    {# ------------------------------------------------------- 6. Equipo #}
-    <section class="seccion" id="equipo">
-      <div class="contenedor">
-        <h2 class="titulo-seccion">Quiénes desarrollamos el proyecto</h2>
-        <p class="intro">Somos estudiantes del <strong>Magíster en Ingeniería en Informática de la Universidad Andrés
-          Bello</strong> y desarrollamos este sistema como <strong>Proyecto Integrador de Ingeniería de
-          Software</strong>, con piezas de bajo costo para que pueda replicarse en otros espacios escolares.</p>
-        <ul class="equipo">
-          <li class="persona">
-            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">MJ</span></span>
-            <h3>Macarena Jamett</h3>
-            <p class="persona-rol">Internet de las cosas (IoT)</p>
-            <p>Sensores, nodo ESP32 y su conexión con el sitio.</p>
-          </li>
-          <li class="persona">
-            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">JM</span><span
-              class="persona-iniciales">MO</span><span class="persona-iniciales">GE</span></span>
-            <h3>Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</h3>
-            <p class="persona-rol">Gestión y análisis de datos</p>
-            <p>Datos del huerto, tendencias y su uso para decidir.</p>
-          </li>
-        </ul>
-        <div class="contexto-equipo">
-          <div>
-            <h3>Articulación con el colegio</h3>
-            <p>Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay
-              un proyecto interespecialidad para potenciar el espacio Yuschamau, y smartYusChaMau busca aportar a esa mejora.</p>
-          </div>
-          <div>
-            <h3>¿Por qué «smartYusChaMau»?</h3>
-            <p>Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a
-              <strong>smartYusChaMau</strong>: «YusChaMau» por el espacio del colegio, que se llama Yuschamau, y «smart»
-              por la inteligencia aplicada al aprendizaje.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    {# ------------------------------------------------ 7. Montaje del prototipo #}
+    {# ------------------------------------------------ 5. Montaje del prototipo #}
     <section class="seccion seccion-clara" id="prototipo">
       <div class="contenedor">
         <h2 class="titulo-seccion">No es una idea en papel: ya está midiendo dentro del colegio</h2>
@@ -332,6 +280,60 @@
       </div>
     </section>
 
+    {# --------------------------------------------------------- 6. Calidad #}
+    <section class="seccion seccion-azul">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">Compromisos de calidad que se miden, no se prometen</h2>
+        <p class="intro">Cada meta tiene una prueba definida en la documentación de ingeniería del proyecto:</p>
+        <ul class="metricas">
+          <li>{{ icono('reloj') }}<strong>&lt; 5 min</strong><span>desde una lectura fuera de rango hasta el aviso en pantalla: <b>a tiempo para actuar en la misma clase</b></span><small>Meta CQ-02</small></li>
+          <li>{{ icono('pantalla') }}<strong>≤ 10 s</strong><span>desde la medición del sensor hasta la pantalla del huerto: <b>lo que ven los estudiantes es lo que pasa ahora</b></span><small>Meta CQ-03</small></li>
+          <li>{{ icono('estudiantes') }}<strong>≥ 80 %</strong><span>de los estudiantes entiende el estado de una cama sin explicación previa: <b>sin manuales ni capacitación</b></span><small>Meta CQ-09</small></li>
+          <li>{{ icono('candado') }}<strong>0</strong><span>datos personales: el sistema solo mide variables ambientales, sin cuentas de estudiantes: <b>nada que resguardar sobre los alumnos</b></span><small>Privacidad</small></li>
+        </ul>
+      </div>
+    </section>
+
+    {# ------------------------------------------------------- 7. Equipo #}
+    <section class="seccion seccion-clara" id="equipo">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">El equipo detrás del código y los sensores</h2>
+        <p class="intro intro-ancha">Somos estudiantes del <strong>Magíster en Ingeniería en Informática de la Universidad Andrés
+          Bello</strong>, perfeccionando nuestro oficio como futuros maestros de la informática. Este sistema nació
+          como nuestro <strong>Proyecto Integrador de Ingeniería de Software</strong>, pero lo diseñamos con una
+          convicción clara: poner lo que aprendemos en posgrado al servicio real del colegio, con piezas de bajo costo
+          y un diseño que cualquier comunidad escolar pueda replicar.</p>
+        <ul class="equipo">
+          <li class="persona">
+            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">MJ</span></span>
+            <h3>Macarena Jamett</h3>
+            <p class="persona-rol">Internet de las cosas (IoT)</p>
+            <p>Sensores, nodo ESP32 y su conexión con el sitio.</p>
+          </li>
+          <li class="persona">
+            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">JM</span><span
+              class="persona-iniciales">MO</span><span class="persona-iniciales">GE</span></span>
+            <h3>Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</h3>
+            <p class="persona-rol">Gestión y análisis de datos</p>
+            <p>Datos del huerto, tendencias y su uso para decidir.</p>
+          </li>
+        </ul>
+        <div class="contexto-equipo">
+          <div>
+            <h3>Articulación con el colegio</h3>
+            <p>Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay
+              un proyecto interespecialidad para potenciar el espacio Yuschamau, y smartYusChaMau busca aportar a esa mejora.</p>
+          </div>
+          <div>
+            <h3>¿Por qué «smartYusChaMau»?</h3>
+            <p>Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a
+              <strong>smartYusChaMau</strong>: «YusChaMau» por el espacio del colegio, que se llama Yuschamau, y «smart»
+              por la inteligencia aplicada al aprendizaje.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     {# ------------------------------------------------------- 8. Formulario #}
     <section class="seccion" id="sumate">
       <div class="contenedor angosto">
@@ -349,7 +351,7 @@
             </select></label>
           <label>Correo electrónico
             <input name="correo" type="email" autocomplete="email" required maxlength="120"></label>
-          <label>Comentario, idea o propuesta de cultivo <span class="opcional">(opcional)</span>
+          <label><span>Comentario, idea o propuesta de cultivo <span class="opcional">(opcional)</span></span>
             <textarea name="comentario" rows="4" maxlength="600"></textarea></label>
           {# Campo trampa para robots: las personas no lo ven ni lo llenan #}
           <label class="trampa" aria-hidden="true">Sitio web

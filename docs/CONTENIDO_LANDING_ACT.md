@@ -15,11 +15,11 @@ Las secciones van en el mismo orden que en la página. La versión anterior est�
 
 - **Marca:** smartYusChaMau — Colegio Marista Marcelino Champagnat
 - **Menú (con submenús):**
-  - **El proyecto ▾** — Inicio · Equipo · El prototipo
+  - **El proyecto ▾** — Inicio · El prototipo · Equipo
   - **Camas en vivo** (enlace directo)
   - **Configuración** (enlace directo)
   - *La «Pantalla del huerto» (modo kiosco) no está en el menú público: su enlace está en Configuración → Pantalla del huerto, porque solo debe abrirse en el monitor del huerto (mide las metas CQ-02 y CQ-03).*
-- **Botón:** Quiero implementar el piloto →
+- **Botón:** Quiero sumarme al piloto →
 
 ---
 
@@ -31,7 +31,7 @@ Las secciones van en el mismo orden que en la página. La versión anterior est�
 
 **smartYusChaMau** traduce la humedad del suelo, la temperatura y las horas de luz en un semáforo digital simple que cualquier estudiante entiende en segundos. Evita el riego «a ojo», alivia el trabajo diario de los profesores y protege los cultivos frente a heladas y calor extremo.
 
-- Botón principal: **Quiero implementar este piloto →**
+- Botón principal: **Quiero sumarme al piloto del colegio →**
 - Enlace secundario: **Ver las camas reales en vivo**
 
 *Prototipo midiendo en una sala del colegio desde noviembre de 2026 · Con el acuerdo de los docentes de Gastronomía · Si se corta el WiFi, guarda las mediciones y las reenvía*
@@ -118,41 +118,7 @@ Sincronización en la nube con respaldo automático, historial de datos para las
 
 ---
 
-## 5. Metas de calidad
-
-## Compromisos de calidad que se miden, no se prometen
-
-Cada meta tiene una prueba definida en la documentación de ingeniería del proyecto:
-
-| Meta | Valor | Descripción |
-|---|---|---|
-| CQ-02 | **< 5 min** | desde una lectura fuera de rango hasta el aviso en pantalla: **a tiempo para actuar en la misma clase** |
-| CQ-03 | **≤ 10 s** | desde la medición del sensor hasta la pantalla del huerto: **lo que ven los estudiantes es lo que pasa ahora** |
-| CQ-09 | **≥ 80 %** | de los estudiantes entiende el estado de una cama sin explicación previa: **sin manuales ni capacitación** |
-| Privacidad | **0** | datos personales: el sistema solo mide variables ambientales, sin cuentas de estudiantes: **nada que resguardar sobre los alumnos** |
-
----
-
-## 6. Equipo (#equipo)
-
-## Quiénes desarrollamos el proyecto
-
-Somos estudiantes del **Magíster en Ingeniería en Informática de la Universidad Andrés Bello** y desarrollamos este sistema como **Proyecto Integrador de Ingeniería de Software**, con piezas de bajo costo para que pueda replicarse en otros espacios escolares.
-
-| Personas | Rol | Descripción |
-|---|---|---|
-| Macarena Jamett | Internet de las cosas (IoT) | Sensores, nodo ESP32 y su conexión con el sitio. |
-| Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla | Gestión y análisis de datos | Datos del huerto, tendencias y su uso para decidir. |
-
-### Articulación con el colegio
-Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay un proyecto interespecialidad para potenciar el espacio Yuschamau, y smartYusChaMau busca aportar a esa mejora.
-
-### ¿Por qué «smartYusChaMau»?
-Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a **smartYusChaMau**: «YusChaMau» por el espacio del colegio, que se llama Yuschamau, y «smart» por la inteligencia aplicada al aprendizaje.
-
----
-
-## 7. Montaje del prototipo (#prototipo)
+## 5. Montaje del prototipo (#prototipo)
 
 ## No es una idea en papel: ya está midiendo dentro del colegio
 
@@ -169,6 +135,40 @@ El prototipo mínimo viable (PMV) se armó el 27 de noviembre de 2026 con piezas
 > Calibramos la sonda primero con un vaso de agua, pero la tierra húmeda de la maceta dio una señal todavía más «mojada» que el agua sola, y la pantalla marcaba siempre 100 %. En lugar de detenernos, programamos la recalibración desde la web, sin desconectar la placa y recalculando las mediciones ya guardadas. La calibración definitiva la haremos con la tierra de la maceta saturada de agua.
 
 Botón: **Ver las mediciones reales en vivo →**
+
+---
+
+## 6. Metas de calidad
+
+## Compromisos de calidad que se miden, no se prometen
+
+Cada meta tiene una prueba definida en la documentación de ingeniería del proyecto:
+
+| Meta | Valor | Descripción |
+|---|---|---|
+| CQ-02 | **< 5 min** | desde una lectura fuera de rango hasta el aviso en pantalla: **a tiempo para actuar en la misma clase** |
+| CQ-03 | **≤ 10 s** | desde la medición del sensor hasta la pantalla del huerto: **lo que ven los estudiantes es lo que pasa ahora** |
+| CQ-09 | **≥ 80 %** | de los estudiantes entiende el estado de una cama sin explicación previa: **sin manuales ni capacitación** |
+| Privacidad | **0** | datos personales: el sistema solo mide variables ambientales, sin cuentas de estudiantes: **nada que resguardar sobre los alumnos** |
+
+---
+
+## 7. Equipo (#equipo)
+
+## El equipo detrás del código y los sensores
+
+Somos estudiantes del **Magíster en Ingeniería en Informática de la Universidad Andrés Bello**, perfeccionando nuestro oficio como futuros maestros de la informática. Este sistema nació como nuestro **Proyecto Integrador de Ingeniería de Software**, pero lo diseñamos con una convicción clara: poner lo que aprendemos en posgrado al servicio real del colegio, con piezas de bajo costo y un diseño que cualquier comunidad escolar pueda replicar.
+
+| Personas | Rol | Descripción |
+|---|---|---|
+| Macarena Jamett | Internet de las cosas (IoT) | Sensores, nodo ESP32 y su conexión con el sitio. |
+| Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla | Gestión y análisis de datos | Datos del huerto, tendencias y su uso para decidir. |
+
+### Articulación con el colegio
+Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay un proyecto interespecialidad para potenciar el espacio Yuschamau, y smartYusChaMau busca aportar a esa mejora.
+
+### ¿Por qué «smartYusChaMau»?
+Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a **smartYusChaMau**: «YusChaMau» por el espacio del colegio, que se llama Yuschamau, y «smart» por la inteligencia aplicada al aprendizaje.
 
 ---
 

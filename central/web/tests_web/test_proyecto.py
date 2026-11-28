@@ -19,7 +19,7 @@ def test_la_pagina_principal_es_la_del_proyecto(cliente):
     html = r.get_data(as_text=True)
     assert r.status_code == 200
     assert "laboratorio vivo sin sumar carga a los docentes" in html
-    assert "Quiero implementar este piloto" in html
+    assert "Quiero sumarme al piloto del colegio" in html
     assert 'id="sumate"' in html and 'href="#sumate"' in html
     for seccion in ("El valor educativo de un huerto muere", "pedagogía de la sencillez",
                     "dos etapas claras", "Compromisos de calidad", "Quiero sumarme al piloto smartYusChaMau"):
@@ -98,7 +98,7 @@ def test_historia_del_prototipo_con_fotos(cliente):
 
 def test_seccion_del_equipo(cliente):
     html = cliente.get("/").get_data(as_text=True)
-    assert 'id="equipo"' in html and "Quiénes desarrollamos el proyecto" in html
+    assert 'id="equipo"' in html and "El equipo detrás del código y los sensores" in html
     for nombre in ("Macarena Jamett", "Juan Pablo Moreno", "Mayron Orellana", "Gastón Escanilla"):
         assert nombre in html
     texto = " ".join(html.split())

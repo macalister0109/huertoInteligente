@@ -175,6 +175,8 @@ p { margin: 0 0 0.9rem; }
 .titulo-seccion { font-size: clamp(1.55rem, 2.8vw, 2.25rem); color: var(--azul); max-width: 46rem; letter-spacing: -0.01em;
   text-align: center; margin-inline: auto; text-wrap: balance; }
 .intro { font-size: 1.12rem; color: #334155; max-width: 48rem; margin: 0 auto 2rem; text-align: center; text-wrap: pretty; }
+/* Bajada larga (equipo): más ancha para que no quede en una columna angosta de muchas líneas */
+.intro-ancha { max-width: 62rem; }
 .nota-tecnica { font-size: 0.98rem; color: var(--texto-suave); margin-top: -1rem; }
 
 .grilla-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.2rem; }
