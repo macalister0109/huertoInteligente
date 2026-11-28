@@ -25,7 +25,7 @@ def test_la_pagina_principal_es_la_del_proyecto(cliente):
                     "dos iteraciones", "Metas de calidad", "Unirme al proyecto piloto smartYusChaMau"):
         assert seccion in html
     # El dato del 33 % / 32 % va con su fuente y su alcance
-    assert "Trees.com (2022)" in html and "evidencia indirecta" in html
+    assert "Trees.com (enero de 2022)" in html and "evidencia indirecta" in html
     assert 'href="/tablero"' in html and "Ver las camas en vivo" in html
 
 
@@ -73,3 +73,27 @@ def test_sin_piloto_correo_en_el_env_se_usa_el_del_equipo():
     assert _Cfg.desde_entorno({}).piloto_correo == "macarena@mjamett.cl"
     assert _Cfg.desde_entorno({"PILOTO_CORREO": "  "}).piloto_correo == "macarena@mjamett.cl"
     assert _Cfg.desde_entorno({"PILOTO_CORREO": "otro@colegio.cl"}).piloto_correo == "otro@colegio.cl"
+
+
+def test_historia_del_prototipo_con_fotos(cliente):
+    html = cliente.get("/").get_data(as_text=True)
+    assert 'id="prototipo"' in html and "Así construimos el primer prototipo" in html
+    assert "Lo que aprendimos: calibrar con la tierra real" in html
+    fotos = re.findall(r'src="(/static/img/prototipo-[^"]+\.webp)"', html)
+    assert len(fotos) == 6
+    for foto in fotos:
+        r = cliente.get(foto)
+        assert r.status_code == 200 and r.mimetype == "image/webp"
+    # Cada foto con texto alternativo y tamaño (no mueve la página al cargar)
+    for img in re.findall(r"<img[^>]+prototipo-[^>]+>", html):
+        assert re.search(r'alt="[^"]{20,}"', img) and 'width="' in img and 'loading="lazy"' in img
+
+
+def test_seccion_del_equipo(cliente):
+    html = cliente.get("/").get_data(as_text=True)
+    assert 'id="equipo"' in html and "Quiénes somos" in html
+    for nombre in ("Macarena Jamett", "Juan Pablo Moreno", "Mayron Orellana", "Gastón Escanilla"):
+        assert nombre in html
+    texto = " ".join(html.split())
+    assert "Universidad Andrés Bello" in texto and "Proyecto Integrador de Ingeniería de Software" in texto
+    assert "especialidad de Gastronomía" in texto and "¿Por qué «smartYusChaMau»?" in texto

@@ -220,3 +220,36 @@ p { margin: 0 0 0.9rem; }
   font-weight: 700; text-decoration: none; border-bottom: 2px solid rgba(15, 44, 89, 0.25); padding: 0.2rem 0; }
 .enlace-secundario:hover { border-bottom-color: var(--azul-profundo); }
 .enlace-secundario .icono-svg { width: 1.3rem; height: 1.3rem; }
+
+/* ---------------------------------------------- Historia del prototipo */
+.bitacora { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.4rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); counter-reset: paso; }
+.bitacora-paso figure { margin: 0; height: 100%; display: flex; flex-direction: column; background: #fff;
+  border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; box-shadow: 0 4px 14px rgba(15, 44, 89, 0.06); }
+.bitacora-paso img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: #e2e8f0; }
+.bitacora-paso figcaption { padding: 1rem 1.1rem 1.2rem; color: #334155; font-size: 0.97rem; line-height: 1.5; }
+.bitacora-paso figcaption strong { display: block; color: var(--azul); font-size: 1.08rem; margin-bottom: 0.3rem; }
+.bitacora-numero { float: left; display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; margin: 0 0.6rem 0 0;
+  border-radius: 50%; background: var(--verde); color: #fff; font-weight: 800; font-size: 0.95rem; }
+.aprendizaje { display: flex; gap: 1rem; align-items: flex-start; margin: 2rem 0 1.5rem; padding: 1.3rem 1.4rem;
+  background: #ecfdf5; border: 2px solid var(--ok); border-radius: var(--radio); }
+.aprendizaje > .icono-svg { width: 2.2rem; height: 2.2rem; color: var(--verde-oscuro); }
+.aprendizaje h3 { margin: 0 0 0.35rem; color: var(--azul); font-size: 1.15rem; }
+.aprendizaje p { margin: 0; color: #334155; }
+
+/* ------------------------------------------------------------- Equipo */
+.equipo { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.persona { background: #fff; border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.4rem; text-align: center; }
+.persona-iniciales { display: inline-grid; place-items: center; width: 4.2rem; height: 4.2rem; border-radius: 50%;
+  background: var(--azul); color: #fff; font-weight: 800; font-size: 1.35rem; letter-spacing: 0.04em; margin-bottom: 0.8rem; }
+.persona:first-child .persona-iniciales { background: var(--verde); }
+.persona h3 { margin: 0 0 0.2rem; color: var(--azul); font-size: 1.12rem; }
+.persona-rol { margin: 0 0 0.5rem; font-weight: 700; color: var(--verde-oscuro); font-size: 0.92rem; }
+.persona p:last-child { margin: 0; color: var(--texto-suave); font-size: 0.95rem; }
+.contexto-equipo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.2rem;
+  margin-top: 1.6rem; }
+.contexto-equipo > div { background: #fff; border: 1px solid var(--borde); border-left: 5px solid var(--verde);
+  border-radius: var(--radio); padding: 1.2rem 1.3rem; }
+.contexto-equipo h3 { margin: 0 0 0.4rem; color: var(--azul); font-size: 1.1rem; }
+.contexto-equipo p { margin: 0; color: #334155; }
