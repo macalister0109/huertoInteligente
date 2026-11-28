@@ -97,7 +97,7 @@ def test_historia_del_prototipo_con_fotos(cliente):
 
 def test_seccion_del_equipo(cliente):
     html = cliente.get("/").get_data(as_text=True)
-    assert 'id="equipo"' in html and "Quiénes respaldan este desarrollo" in html
+    assert 'id="equipo"' in html and "Quiénes desarrollamos el proyecto" in html
     for nombre in ("Macarena Jamett", "Juan Pablo Moreno", "Mayron Orellana", "Gastón Escanilla"):
         assert nombre in html
     texto = " ".join(html.split())

@@ -134,16 +134,14 @@ Cada meta tiene una prueba definida en la documentación de ingeniería del proy
 
 ## 6. Equipo (#equipo)
 
-## Quiénes respaldan este desarrollo
+## Quiénes desarrollamos el proyecto
 
-Somos estudiantes del **Magíster en Ingeniería en Informática de la Universidad Andrés Bello** y desarrollamos este sistema como **Proyecto Integrador de Ingeniería de Software**, con piezas de bajo costo para que pueda replicarse en otros espacios escolares. Una persona se encarga de la parte IoT (los sensores y el nodo que mide en la sala) y tres, de la gestión y el análisis de los datos y sus tendencias.
+Somos estudiantes del **Magíster en Ingeniería en Informática de la Universidad Andrés Bello** y desarrollamos este sistema como **Proyecto Integrador de Ingeniería de Software**, con piezas de bajo costo para que pueda replicarse en otros espacios escolares.
 
-| Persona | Rol | Descripción |
+| Personas | Rol | Descripción |
 |---|---|---|
 | Macarena Jamett | Internet de las cosas (IoT) | Sensores, nodo ESP32 y su conexión con el sitio. |
-| Juan Pablo Moreno | Gestión y análisis de datos | Datos del huerto, tendencias y su uso para decidir. |
-| Mayron Orellana | Gestión y análisis de datos | Datos del huerto, tendencias y su uso para decidir. |
-| Gastón Escanilla | Gestión y análisis de datos | Datos del huerto, tendencias y su uso para decidir. |
+| Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla | Gestión y análisis de datos | Datos del huerto, tendencias y su uso para decidir. |
 
 ### Articulación con el colegio
 Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay un proyecto interespecialidad para potenciar el espacio Yuschamau, y smartYusChaMau busca aportar a esa mejora.

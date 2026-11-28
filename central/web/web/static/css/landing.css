@@ -269,11 +269,14 @@ p { margin: 0 0 0.9rem; }
 
 /* ------------------------------------------------------------- Equipo */
 .equipo { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 .persona { background: #fff; border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.4rem; text-align: center; }
 .persona-iniciales { display: inline-grid; place-items: center; width: 4.2rem; height: 4.2rem; border-radius: 50%;
   background: var(--azul); color: #fff; font-weight: 800; font-size: 1.35rem; letter-spacing: 0.04em; margin-bottom: 0.8rem; }
 .persona:first-child .persona-iniciales { background: var(--verde); }
+.persona-avatares { display: inline-flex; justify-content: center; }
+.persona-avatares .persona-iniciales + .persona-iniciales { margin-left: -0.8rem; }
+.persona-avatares .persona-iniciales { border: 3px solid #fff; box-sizing: content-box; }
 .persona h3 { margin: 0 0 0.2rem; color: var(--azul); font-size: 1.12rem; }
 .persona-rol { margin: 0 0 0.5rem; font-weight: 700; color: var(--verde-oscuro); font-size: 0.92rem; }
 .persona p:last-child { margin: 0; color: var(--texto-suave); font-size: 0.95rem; }
