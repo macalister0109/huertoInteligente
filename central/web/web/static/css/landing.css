@@ -171,8 +171,10 @@ p { margin: 0 0 0.9rem; }
 .seccion-clara { background: #fff; }
 .seccion-azul { background: var(--azul); color: #fff; }
 .seccion-azul .titulo-seccion, .seccion-azul .intro { color: #fff; }
-.titulo-seccion { font-size: clamp(1.55rem, 2.8vw, 2.25rem); color: var(--azul); max-width: 46rem; letter-spacing: -0.01em; }
-.intro { font-size: 1.12rem; color: #334155; max-width: 48rem; margin-bottom: 2rem; }
+/* Título e introducción de cada sección centrados: el contenido de abajo ocupa todo el ancho */
+.titulo-seccion { font-size: clamp(1.55rem, 2.8vw, 2.25rem); color: var(--azul); max-width: 46rem; letter-spacing: -0.01em;
+  text-align: center; margin-inline: auto; text-wrap: balance; }
+.intro { font-size: 1.12rem; color: #334155; max-width: 48rem; margin: 0 auto 2rem; text-align: center; text-wrap: pretty; }
 .nota-tecnica { font-size: 0.98rem; color: var(--texto-suave); margin-top: -1rem; }
 
 .grilla-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.2rem; }
@@ -280,8 +282,6 @@ p { margin: 0 0 0.9rem; }
 .persona h3 { margin: 0 0 0.2rem; color: var(--azul); font-size: 1.12rem; }
 .persona-rol { margin: 0 0 0.5rem; font-weight: 700; color: var(--verde-oscuro); font-size: 0.92rem; }
 .persona p:last-child { margin: 0; color: var(--texto-suave); font-size: 0.95rem; }
-/* Título e introducción centrados sobre tarjetas centradas; el resto de la sección sigue alineado a la izquierda */
-.encabezado-centrado > .titulo-seccion, .encabezado-centrado > .intro { text-align: center; margin-inline: auto; }
 .contexto-equipo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.2rem;
   margin-top: 1.6rem; }
 .contexto-equipo > div { background: #fff; border: 1px solid var(--borde); border-left: 5px solid var(--verde);
@@ -295,7 +295,8 @@ p { margin: 0 0 0.9rem; }
   border-left: 5px solid var(--azul); border-radius: var(--radio); }
 .contraste h3 { margin: 0 0 0.4rem; color: var(--azul); font-size: 1.15rem; }
 .contraste p { margin: 0 0 0.5rem; color: #334155; }
-.nota-tecnica-pie { margin: 1.6rem 0 0; max-width: 48rem; }
+.nota-tecnica-pie { margin: 1.6rem auto 0; max-width: 48rem; text-align: center; }
+.accion-centrada { text-align: center; margin: 0; }
 .metricas span b { color: #fff; }
 /* Fondos blancos: las tarjetas pasan a crema para no perderse */
 .seccion-clara .paso, .seccion-clara .persona, .seccion-clara .contexto-equipo > div { background: var(--crema); }
