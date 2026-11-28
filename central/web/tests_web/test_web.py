@@ -255,6 +255,12 @@ def test_marcar_incidencia_revisada(cliente, datos):
     assert datos.consulta("SELECT revisada FROM incidencias")[0]["revisada"] == 1
 
 
+def test_enlace_de_la_pantalla_del_huerto_solo_en_configuracion(cliente, datos):
+    ingresar(cliente)
+    html = cliente.get("/configuracion/").get_data(as_text=True)
+    assert 'id="pantalla"' in html and 'href="/tablero?kiosco=1"' in html
+
+
 def test_salir_cierra_la_sesion(cliente, datos):
     cama = datos.cama("cama-a", "Cama A")
     csrf = ingresar(cliente)

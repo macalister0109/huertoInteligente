@@ -16,8 +16,9 @@ Las secciones van en el mismo orden que en la página. La versión anterior est�
 - **Marca:** smartYusChaMau — Colegio Marista Marcelino Champagnat
 - **Menú (con submenús):**
   - **El proyecto ▾** — Inicio · Equipo · El prototipo
-  - **Datos del huerto ▾** — Camas en vivo · Pantalla del huerto
+  - **Camas en vivo** (enlace directo)
   - **Configuración** (enlace directo)
+  - *La «Pantalla del huerto» (modo kiosco) no está en el menú público: su enlace está en Configuración → Pantalla del huerto, porque solo debe abrirse en el monitor del huerto (mide las metas CQ-02 y CQ-03).*
 - **Botón:** Quiero implementar el piloto →
 
 ---

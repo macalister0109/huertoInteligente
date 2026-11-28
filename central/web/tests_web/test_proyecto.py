@@ -47,15 +47,16 @@ def test_menu_con_las_opciones_actuales(cliente):
     for pagina in ("/", "/tablero"):
         html = cliente.get(pagina).get_data(as_text=True)
         for texto, enlace in (("Inicio", "/"), ("El prototipo", "/#prototipo"), ("Equipo", "/#equipo"),
-                              ("Camas en vivo", "/tablero"),
-                              ("Pantalla del huerto", "/tablero?kiosco=1"), ("Configuración", "/configuracion/")):
+                              ("Camas en vivo", "/tablero"), ("Configuración", "/configuracion/")):
             assert f'href="{enlace}"' in html and texto in html
+        # La pantalla del huerto mide CQ-02/03: no se ofrece a los visitantes
+        assert "kiosco=1" not in html and "Pantalla del huerto" not in html
     assert 'href="/tablero" aria-current="page">Camas en vivo' in cliente.get("/tablero").get_data(as_text=True)
     assert 'href="/" aria-current="page">Inicio' in cliente.get("/").get_data(as_text=True)
-    # Tres grupos: el proyecto y los datos como submenús; la configuración, enlace directo al final
+    # El proyecto como submenú; Camas en vivo y Configuración, enlaces directos
     html = cliente.get("/").get_data(as_text=True)
-    assert html.count('<details class="submenu">') == 2
-    assert html.index("El proyecto</summary>") < html.index("Datos del huerto</summary>") < html.index(">Configuración</a>")
+    assert html.count('<details class="submenu">') == 1
+    assert html.index("El proyecto</summary>") < html.index(">Camas en vivo</a>") < html.index(">Configuración</a>")
     assert 'src="/static/js/menu.js"' in html
 
 

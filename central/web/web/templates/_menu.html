@@ -1,9 +1,10 @@
-{# Menú principal en tres grupos: el proyecto, los datos del huerto y la configuración.
+{# Menú principal: el proyecto (submenú), las camas en vivo y la configuración.
+   La pantalla del huerto (?kiosco=1) no va aquí: mide las metas CQ-02/03 y solo debe abrirse en el
+   monitor del huerto; su enlace está en Configuración.
    Los grupos usan <details>: se abren con clic o teclado aunque falle el JavaScript;
    static/js/menu.js solo los cierra al hacer clic afuera o con Esc. #}
 {% macro menu_principal(activo='', clase='menu-principal') %}
 {% set en_proyecto = activo == 'proyecto' %}
-{% set en_datos = activo == 'tablero' %}
 <nav class="{{ clase }}" aria-label="Menú principal">
   <ul>
     <li>
@@ -16,15 +17,7 @@
         </ul>
       </details>
     </li>
-    <li>
-      <details class="submenu">
-        <summary{% if en_datos %} class="activo"{% endif %}>Datos del huerto</summary>
-        <ul>
-          <li><a href="{{ url_for('tablero.tablero') }}" {% if en_datos %}aria-current="page"{% endif %}>Camas en vivo</a></li>
-          <li><a href="{{ url_for('tablero.tablero', kiosco=1) }}">Pantalla del huerto</a></li>
-        </ul>
-      </details>
-    </li>
+    <li><a class="menu-directo" href="{{ url_for('tablero.tablero') }}" {% if activo == 'tablero' %}aria-current="page"{% endif %}>Camas en vivo</a></li>
     <li><a class="menu-directo" href="{{ url_for('config.inicio') }}" {% if activo == 'configuracion' %}aria-current="page"{% endif %}>Configuración</a></li>
   </ul>
 </nav>

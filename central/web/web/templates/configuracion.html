@@ -11,6 +11,7 @@
   <a href="#tendencia">Tendencia</a>
   <a href="#clima">Clima exterior</a>
   <a href="#datos">Datos</a>
+  <a href="#pantalla">Pantalla del huerto</a>
   <a href="#incidencias">Problemas técnicos{% if incidencias %} ({{ incidencias|length }}){% endif %}</a>
   <form method="post" action="{{ url_for('config.salir') }}" class="en-linea">
     <button type="submit" class="boton-secundario">Salir</button>
@@ -312,6 +313,17 @@
     <p class="ayuda">Sin fechas: los últimos 7 días. Máximo un año por archivo.</p>
     <button type="submit">Descargar CSV</button>
   </form>
+</section>
+
+<section id="pantalla">
+  <h2>Pantalla del huerto</h2>
+  <p class="ayuda">Abre esta dirección solo en el monitor fijo del huerto, en pantalla completa (F11). En este modo
+    no se muestra el menú, porque esa pantalla no tiene teclado ni mouse, y el navegador mide cuánto tarda cada
+    medición y cada aviso en aparecer (metas CQ-02 y CQ-03). Si se abre en otro computador o celular, esas
+    mediciones quedan registradas con otro reloj y ensucian los resultados.</p>
+  <div class="ficha-config">
+    <p><a href="{{ url_for('tablero.tablero', kiosco=1) }}" target="_blank" rel="noopener">{{ url_for('tablero.tablero', kiosco=1, _external=True) }}</a></p>
+  </div>
 </section>
 
 <section id="incidencias">
