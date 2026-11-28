@@ -49,21 +49,47 @@ p { margin: 0 0 0.9rem; }
 .emblema span { display: flex; flex-direction: column; line-height: 1.15; }
 .emblema strong { font-size: 1.15rem; letter-spacing: 0.01em; }
 .emblema small { font-size: 0.78rem; opacity: 0.85; }
-.menu-landing { margin-left: auto; display: flex; align-items: center; gap: 1.2rem; }
-.menu-principal ul, .menu-pie ul { display: flex; gap: 1.1rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+.cabecera .contenedor { width: min(1320px, 100% - 2.5rem); }
+.menu-landing { margin-left: auto; display: flex; align-items: center; gap: 1.6rem; }
+.menu-principal ul { display: flex; align-items: center; gap: 1.6rem; list-style: none; margin: 0; padding: 0; }
+.menu-principal a, .emblema small { white-space: nowrap; }
 .menu-principal a { color: #fff; text-decoration: none; font-size: 0.95rem; opacity: 0.9; }
 .menu-principal a:hover, .menu-principal a[aria-current="page"] { opacity: 1; text-decoration: underline;
   text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .boton-menu { display: none; margin-left: auto; background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.5);
   border-radius: 10px; font-size: 1.3rem; padding: 0.2rem 0.7rem; cursor: pointer; }
 
-@media (max-width: 1180px) {   /* 6 opciones + botón: no caben en una línea bajo ~1180 px */
+@media (max-width: 1080px) {   /* marca + 3 grupos del menú + botón: no caben en una línea bajo ~1080 px */
   .boton-menu { display: block; }
   .menu-landing { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--azul);
     flex-direction: column; align-items: stretch; padding: 1rem 1.25rem 1.25rem; gap: 1rem; }
   .menu-landing.abierto { display: flex; }
-  .menu-principal ul { flex-direction: column; gap: 0.8rem; }
+  .menu-principal ul { flex-direction: column; align-items: stretch; gap: 0.8rem; }
+  /* En el menú móvil los submenús se despliegan dentro de la lista, sin flotar */
+  .menu-principal .submenu > ul { position: static; box-shadow: none; border: 0; background: rgba(255, 255, 255, 0.06);
+    margin-top: 0.5rem; min-width: 0; }
 }
+
+/* --------------------------------------------- Submenús del menú principal */
+.submenu { position: relative; }
+.submenu summary { list-style: none; cursor: pointer; color: #fff; opacity: 0.9; display: inline-flex; align-items: center;
+  gap: 0.35rem; padding: 0.3rem 0; border-radius: 6px; white-space: nowrap; }
+.submenu summary::-webkit-details-marker { display: none; }
+.submenu summary::after { content: ""; width: 0.42rem; height: 0.42rem; border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
+.submenu[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.submenu summary:hover, .submenu summary.activo, .submenu[open] summary { opacity: 1; }
+.submenu summary.activo { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.submenu summary:focus-visible, .menu-directo:focus-visible { outline: 2px solid #86efac; outline-offset: 3px; }
+.submenu > ul { position: absolute; top: calc(100% + 0.6rem); left: -0.9rem; z-index: 20; min-width: 13rem;
+  display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 0; margin: 0;
+  padding: 0.4rem; list-style: none;
+  background: #0f2c59; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3); }
+.submenu > ul a { display: block; padding: 0.55rem 0.75rem; border-radius: 8px; white-space: nowrap; opacity: 0.92; }
+.submenu > ul a:hover, .submenu > ul a:focus-visible { background: rgba(255, 255, 255, 0.1); text-decoration: none; opacity: 1; }
+.submenu > ul a[aria-current="page"] { background: rgba(134, 239, 172, 0.16); text-decoration: none; opacity: 1; }
+.menu-directo { white-space: nowrap; }
 
 /* ---------------------------------------------------------------- CTA */
 .cta { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; background: var(--verde);
@@ -209,10 +235,14 @@ p { margin: 0 0 0.9rem; }
 
 /* --------------------------------------------------------------- pie */
 .pie { background: #0b1f3f; color: #cbd5e1; padding: 2rem 0; font-size: 0.92rem; }
-.pie-fila { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.pie p { margin: 0; flex: 1 1 20rem; }
-.pie strong { color: #fff; }
-.menu-pie a { color: #cbd5e1; }
+.pie-grilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem 3rem; align-items: start; }
+.pie-marca { display: flex; gap: 0.9rem; align-items: flex-start; }
+.pie-marca p { margin: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.pie strong { color: #fff; font-size: 1.1rem; }
+.pie-datos { margin: 0; display: grid; gap: 0.7rem; }
+.pie-datos dt { color: #86efac; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.pie-datos dd { margin: 0.1rem 0 0; }
+@media (max-width: 760px) { .pie-grilla { grid-template-columns: minmax(0, 1fr); } }
 
 /* Acceso a las camas en vivo (secundario: el botón principal sigue siendo sumarse) */
 .acciones-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; }

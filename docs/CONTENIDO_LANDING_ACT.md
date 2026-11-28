@@ -14,7 +14,10 @@ Las secciones van en el mismo orden que en la página. La versión anterior est�
 ## Cabecera
 
 - **Marca:** smartYusChaMau — Colegio Marista Marcelino Champagnat
-- **Menú:** Inicio · El prototipo · Equipo · Camas en vivo · Pantalla del huerto · Configuración
+- **Menú (con submenús):**
+  - **El proyecto ▾** — Inicio · Equipo · El prototipo
+  - **Datos del huerto ▾** — Camas en vivo · Pantalla del huerto
+  - **Configuración** (enlace directo)
 - **Botón:** Quiero implementar el piloto →
 
 ---
@@ -98,27 +101,7 @@ Compara las horas de sol recibidas cada día con lo que exige cada especie (por 
 
 ---
 
-## 4. El prototipo (#prototipo)
-
-## No es una idea en papel: ya está midiendo dentro del colegio
-
-El prototipo mínimo viable (PMV) se armó el 27 de noviembre de 2026 con piezas de bajo costo. Como todo buen piloto, partimos validando en una maceta de tomates del huerto del colegio, que hoy mide día y noche en una sala. Así lo construimos y corregimos:
-
-1. **Armado sobre la mesa** — Una placa ESP32 conectada a una protoboard con el sensor DHT11 (temperatura y humedad del aire) y el módulo de la sonda de suelo YL-69. Todo con piezas de bajo costo. *(foto: prototipo-1-armado.webp)*
-2. **Primera prueba: la sonda al aire** — La pantalla OLED muestra 24 °C, 61 % de humedad del aire y el suelo en 0 % «SECO». Así medimos el punto «seco» de la calibración. *(foto: prototipo-2-sonda-al-aire.webp)*
-3. **A la maceta de tomates** — Enterramos la sonda junto a las plantas de tomate de una maceta del huerto del colegio. La pantalla saltó a 100 % «AGUA» (más abajo contamos por qué). *(foto: prototipo-3-maceta.webp)*
-4. **Conectado a internet** — «WiFi OK» y la hora tomada de internet. Cada 30 segundos el nodo envía su medición al sitio por una conexión segura (HTTPS). *(foto: prototipo-4-wifi.webp)*
-5. **Sin perder mediciones** — «Pend» cuenta las mediciones que el nodo guarda en su memoria mientras esperan ser enviadas. Si se corta el WiFi, las reenvía al volver la conexión. *(foto: prototipo-5-pendientes.webp)*
-6. **Instalado en una sala del colegio** — Conectado a un cargador USB, el prototipo mide de día y de noche, y sus datos se ven en «Camas en vivo». *(foto: prototipo-6-sala.webp)*
-
-> ### Lo que aprendimos en terreno: calibrar con la tierra real
-> Calibramos la sonda primero con un vaso de agua, pero la tierra húmeda de la maceta dio una señal todavía más «mojada» que el agua sola, y la pantalla marcaba siempre 100 %. En lugar de detenernos, programamos la recalibración desde la web, sin desconectar la placa y recalculando las mediciones ya guardadas. La calibración definitiva la haremos con la tierra de la maceta saturada de agua.
-
-Botón: **Ver las mediciones reales en vivo →**
-
----
-
-## 5. Hoja de ruta
+## 4. Hoja de ruta
 
 ## Cómo crece y se implementa el proyecto: dos etapas claras
 
@@ -134,7 +117,7 @@ Sincronización en la nube con respaldo automático, historial de datos para las
 
 ---
 
-## 6. Metas de calidad
+## 5. Metas de calidad
 
 ## Compromisos de calidad que se miden, no se prometen
 
@@ -149,7 +132,7 @@ Cada meta tiene una prueba definida en la documentación de ingeniería del proy
 
 ---
 
-## 7. Equipo (#equipo)
+## 6. Equipo (#equipo)
 
 ## Quiénes respaldan este desarrollo
 
@@ -167,6 +150,26 @@ Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciat
 
 ### ¿Por qué «smartYusChaMau»?
 Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a **smartYusChaMau**: «YusChaMau» por el espacio del colegio, que se llama Yuschamau, y «smart» por la inteligencia aplicada al aprendizaje.
+
+---
+
+## 7. Montaje del prototipo (#prototipo)
+
+## No es una idea en papel: ya está midiendo dentro del colegio
+
+El prototipo mínimo viable (PMV) se armó el 27 de noviembre de 2026 con piezas de bajo costo. Como todo buen piloto, partimos validando en una maceta de tomates del huerto del colegio, que hoy mide día y noche en una sala. Así lo construimos y corregimos:
+
+1. **Armado sobre la mesa** — Una placa ESP32 conectada a una protoboard con el sensor DHT11 (temperatura y humedad del aire) y el módulo de la sonda de suelo YL-69. Todo con piezas de bajo costo. *(foto: prototipo-1-armado.webp)*
+2. **Primera prueba: la sonda al aire** — La pantalla OLED muestra 24 °C, 61 % de humedad del aire y el suelo en 0 % «SECO». Así medimos el punto «seco» de la calibración. *(foto: prototipo-2-sonda-al-aire.webp)*
+3. **A la maceta de tomates** — Enterramos la sonda junto a las plantas de tomate de una maceta del huerto del colegio. La pantalla saltó a 100 % «AGUA» (más abajo contamos por qué). *(foto: prototipo-3-maceta.webp)*
+4. **Conectado a internet** — «WiFi OK» y la hora tomada de internet. Cada 30 segundos el nodo envía su medición al sitio por una conexión segura (HTTPS). *(foto: prototipo-4-wifi.webp)*
+5. **Sin perder mediciones** — «Pend» cuenta las mediciones que el nodo guarda en su memoria mientras esperan ser enviadas. Si se corta el WiFi, las reenvía al volver la conexión. *(foto: prototipo-5-pendientes.webp)*
+6. **Instalado en una sala del colegio** — Conectado a un cargador USB, el prototipo mide de día y de noche, y sus datos se ven en «Camas en vivo». *(foto: prototipo-6-sala.webp)*
+
+> ### Lo que aprendimos en terreno: calibrar con la tierra real
+> Calibramos la sonda primero con un vaso de agua, pero la tierra húmeda de la maceta dio una señal todavía más «mojada» que el agua sola, y la pantalla marcaba siempre 100 %. En lugar de detenernos, programamos la recalibración desde la web, sin desconectar la placa y recalculando las mediciones ya guardadas. La calibración definitiva la haremos con la tierra de la maceta saturada de agua.
+
+Botón: **Ver las mediciones reales en vivo →**
 
 ---
 
@@ -190,6 +193,10 @@ Mensaje de confirmación: **¡Gracias por sumarte!** Recibimos tu solicitud. El 
 
 ---
 
-## Pie de página
+## Pie de página (sin menú)
 
-**smartYusChaMau** · Colegio Marista Marcelino Champagnat · La Pintana, Región Metropolitana, Chile
+**smartYusChaMau** — Monitoreo de bajo costo de humedad del suelo, temperatura y luz para el huerto escolar.
+
+- **Piloto:** Espacio Yuschamau · Colegio Marista Marcelino Champagnat · La Pintana, Región Metropolitana, Chile
+- **Proyecto académico:** Proyecto Integrador de Ingeniería de Software · Magíster en Ingeniería en Informática, Universidad Andrés Bello · 2026
+- **Equipo:** Macarena Jamett, Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla

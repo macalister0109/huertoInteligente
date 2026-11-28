@@ -182,8 +182,106 @@
       </div>
     </section>
 
-    {# ------------------------------------------------ 4. Historia del prototipo #}
-    <section class="seccion" id="prototipo">
+    {# ------------------------------------------------------- 4. Hoja de ruta #}
+    <section class="seccion">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">Cómo crece y se implementa el proyecto: dos etapas claras</h2>
+        <ol class="ruta">
+          <li class="paso">
+            <span class="paso-numero">1</span>
+            <div>
+              <h3>{{ icono('pantalla') }} Visualización local en el huerto</h3>
+              <p><strong>Hoy, en el prototipo activo:</strong> un nodo ESP32 en una maceta de tomates envía mediciones
+                cada 30 segundos por WiFi a nuestro servidor. El sitio las despliega en «Camas en vivo» y en la
+                pantalla del huerto con tarjetas de colores (ver <a href="#prototipo">cómo lo construimos</a>).</p>
+              <p><strong>Meta para la implementación en el colegio:</strong> un nodo en cada cama de cultivo y un equipo
+                central en el mismo colegio (Raspberry Pi con broker MQTT), funcionando de forma
+                <strong>híbrida</strong>: usa el internet del colegio y, si la conexión se corta, guarda los datos
+                hasta volver a conectarse.</p>
+              <p class="avance">Ya funciona en el prototipo: tendencia de secado y tiempo estimado hasta el próximo
+                riego (regresión lineal), y contraste con el clima de la zona.</p>
+            </div>
+          </li>
+          <li class="paso">
+            <span class="paso-numero">2</span>
+            <div>
+              <h3>{{ icono('nube') }} Nube, historial pedagógico y alertas móviles</h3>
+              <p>Sincronización en la nube con respaldo automático, historial de datos para las clases de Ciencias y
+                Matemáticas, y alertas en el celular del docente para cuidar el huerto los fines de semana y durante
+                las vacaciones de verano.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    {# --------------------------------------------------------- 5. Calidad #}
+    <section class="seccion seccion-azul">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">Compromisos de calidad que se miden, no se prometen</h2>
+        <p class="intro">Cada meta tiene una prueba definida en la documentación de ingeniería del proyecto:</p>
+        <ul class="metricas">
+          <li>{{ icono('reloj') }}<strong>&lt; 5 min</strong><span>desde una lectura fuera de rango hasta el aviso en pantalla: <b>a tiempo para actuar en la misma clase</b></span><small>Meta CQ-02</small></li>
+          <li>{{ icono('pantalla') }}<strong>≤ 10 s</strong><span>desde la medición del sensor hasta la pantalla del huerto: <b>lo que ven los estudiantes es lo que pasa ahora</b></span><small>Meta CQ-03</small></li>
+          <li>{{ icono('estudiantes') }}<strong>≥ 80 %</strong><span>de los estudiantes entiende el estado de una cama sin explicación previa: <b>sin manuales ni capacitación</b></span><small>Meta CQ-09</small></li>
+          <li>{{ icono('candado') }}<strong>0</strong><span>datos personales: el sistema solo mide variables ambientales, sin cuentas de estudiantes: <b>nada que resguardar sobre los alumnos</b></span><small>Privacidad</small></li>
+        </ul>
+      </div>
+    </section>
+
+    {# ------------------------------------------------------- 6. Equipo #}
+    <section class="seccion" id="equipo">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">Quiénes respaldan este desarrollo</h2>
+        <p class="intro">Somos estudiantes del <strong>Magíster en Ingeniería en Informática de la Universidad Andrés
+          Bello</strong> y desarrollamos este sistema como <strong>Proyecto Integrador de Ingeniería de
+          Software</strong>, con piezas de bajo costo para que pueda replicarse en otros espacios escolares. Una
+          persona se encarga de la parte IoT (los sensores y el nodo que mide en la sala) y tres, de la gestión y el
+          análisis de los datos y sus tendencias.</p>
+        <ul class="equipo">
+          <li class="persona">
+            <span class="persona-iniciales" aria-hidden="true">MJ</span>
+            <h3>Macarena Jamett</h3>
+            <p class="persona-rol">Internet de las cosas (IoT)</p>
+            <p>Sensores, nodo ESP32 y su conexión con el sitio.</p>
+          </li>
+          <li class="persona">
+            <span class="persona-iniciales" aria-hidden="true">JM</span>
+            <h3>Juan Pablo Moreno</h3>
+            <p class="persona-rol">Gestión y análisis de datos</p>
+            <p>Datos del huerto, tendencias y su uso para decidir.</p>
+          </li>
+          <li class="persona">
+            <span class="persona-iniciales" aria-hidden="true">MO</span>
+            <h3>Mayron Orellana</h3>
+            <p class="persona-rol">Gestión y análisis de datos</p>
+            <p>Datos del huerto, tendencias y su uso para decidir.</p>
+          </li>
+          <li class="persona">
+            <span class="persona-iniciales" aria-hidden="true">GE</span>
+            <h3>Gastón Escanilla</h3>
+            <p class="persona-rol">Gestión y análisis de datos</p>
+            <p>Datos del huerto, tendencias y su uso para decidir.</p>
+          </li>
+        </ul>
+        <div class="contexto-equipo">
+          <div>
+            <h3>Articulación con el colegio</h3>
+            <p>Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay
+              un proyecto interespecialidad para potenciar el espacio Yuschamau, y smartYusChaMau busca aportar a esa mejora.</p>
+          </div>
+          <div>
+            <h3>¿Por qué «smartYusChaMau»?</h3>
+            <p>Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a
+              <strong>smartYusChaMau</strong>: «YusChaMau» por el espacio del colegio, que se llama Yuschamau, y «smart»
+              por la inteligencia aplicada al aprendizaje.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {# ------------------------------------------------ 7. Montaje del prototipo #}
+    <section class="seccion seccion-clara" id="prototipo">
       <div class="contenedor">
         <h2 class="titulo-seccion">No es una idea en papel: ya está midiendo dentro del colegio</h2>
         <p class="intro">El prototipo mínimo viable (PMV) se armó el 27 de noviembre de 2026 con piezas de bajo costo.
@@ -247,104 +345,6 @@
       </div>
     </section>
 
-    {# ------------------------------------------------------- 5. Hoja de ruta #}
-    <section class="seccion seccion-clara">
-      <div class="contenedor">
-        <h2 class="titulo-seccion">Cómo crece y se implementa el proyecto: dos etapas claras</h2>
-        <ol class="ruta">
-          <li class="paso">
-            <span class="paso-numero">1</span>
-            <div>
-              <h3>{{ icono('pantalla') }} Visualización local en el huerto</h3>
-              <p><strong>Hoy, en el prototipo activo:</strong> un nodo ESP32 en una maceta de tomates envía mediciones
-                cada 30 segundos por WiFi a nuestro servidor. El sitio las despliega en «Camas en vivo» y en la
-                pantalla del huerto con tarjetas de colores (ver <a href="#prototipo">cómo lo construimos</a>).</p>
-              <p><strong>Meta para la implementación en el colegio:</strong> un nodo en cada cama de cultivo y un equipo
-                central en el mismo colegio (Raspberry Pi con broker MQTT), funcionando de forma
-                <strong>híbrida</strong>: usa el internet del colegio y, si la conexión se corta, guarda los datos
-                hasta volver a conectarse.</p>
-              <p class="avance">Ya funciona en el prototipo: tendencia de secado y tiempo estimado hasta el próximo
-                riego (regresión lineal), y contraste con el clima de la zona.</p>
-            </div>
-          </li>
-          <li class="paso">
-            <span class="paso-numero">2</span>
-            <div>
-              <h3>{{ icono('nube') }} Nube, historial pedagógico y alertas móviles</h3>
-              <p>Sincronización en la nube con respaldo automático, historial de datos para las clases de Ciencias y
-                Matemáticas, y alertas en el celular del docente para cuidar el huerto los fines de semana y durante
-                las vacaciones de verano.</p>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    {# --------------------------------------------------------- 6. Calidad #}
-    <section class="seccion seccion-azul">
-      <div class="contenedor">
-        <h2 class="titulo-seccion">Compromisos de calidad que se miden, no se prometen</h2>
-        <p class="intro">Cada meta tiene una prueba definida en la documentación de ingeniería del proyecto:</p>
-        <ul class="metricas">
-          <li>{{ icono('reloj') }}<strong>&lt; 5 min</strong><span>desde una lectura fuera de rango hasta el aviso en pantalla: <b>a tiempo para actuar en la misma clase</b></span><small>Meta CQ-02</small></li>
-          <li>{{ icono('pantalla') }}<strong>≤ 10 s</strong><span>desde la medición del sensor hasta la pantalla del huerto: <b>lo que ven los estudiantes es lo que pasa ahora</b></span><small>Meta CQ-03</small></li>
-          <li>{{ icono('estudiantes') }}<strong>≥ 80 %</strong><span>de los estudiantes entiende el estado de una cama sin explicación previa: <b>sin manuales ni capacitación</b></span><small>Meta CQ-09</small></li>
-          <li>{{ icono('candado') }}<strong>0</strong><span>datos personales: el sistema solo mide variables ambientales, sin cuentas de estudiantes: <b>nada que resguardar sobre los alumnos</b></span><small>Privacidad</small></li>
-        </ul>
-      </div>
-    </section>
-
-    {# ------------------------------------------------------- 7. Equipo #}
-    <section class="seccion seccion-clara" id="equipo">
-      <div class="contenedor">
-        <h2 class="titulo-seccion">Quiénes respaldan este desarrollo</h2>
-        <p class="intro">Somos estudiantes del <strong>Magíster en Ingeniería en Informática de la Universidad Andrés
-          Bello</strong> y desarrollamos este sistema como <strong>Proyecto Integrador de Ingeniería de
-          Software</strong>, con piezas de bajo costo para que pueda replicarse en otros espacios escolares. Una
-          persona se encarga de la parte IoT (los sensores y el nodo que mide en la sala) y tres, de la gestión y el
-          análisis de los datos y sus tendencias.</p>
-        <ul class="equipo">
-          <li class="persona">
-            <span class="persona-iniciales" aria-hidden="true">MJ</span>
-            <h3>Macarena Jamett</h3>
-            <p class="persona-rol">Internet de las cosas (IoT)</p>
-            <p>Sensores, nodo ESP32 y su conexión con el sitio.</p>
-          </li>
-          <li class="persona">
-            <span class="persona-iniciales" aria-hidden="true">JM</span>
-            <h3>Juan Pablo Moreno</h3>
-            <p class="persona-rol">Gestión y análisis de datos</p>
-            <p>Datos del huerto, tendencias y su uso para decidir.</p>
-          </li>
-          <li class="persona">
-            <span class="persona-iniciales" aria-hidden="true">MO</span>
-            <h3>Mayron Orellana</h3>
-            <p class="persona-rol">Gestión y análisis de datos</p>
-            <p>Datos del huerto, tendencias y su uso para decidir.</p>
-          </li>
-          <li class="persona">
-            <span class="persona-iniciales" aria-hidden="true">GE</span>
-            <h3>Gastón Escanilla</h3>
-            <p class="persona-rol">Gestión y análisis de datos</p>
-            <p>Datos del huerto, tendencias y su uso para decidir.</p>
-          </li>
-        </ul>
-        <div class="contexto-equipo">
-          <div>
-            <h3>Articulación con el colegio</h3>
-            <p>Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay
-              un proyecto interespecialidad para potenciar el espacio Yuschamau, y smartYusChaMau busca aportar a esa mejora.</p>
-          </div>
-          <div>
-            <h3>¿Por qué «smartYusChaMau»?</h3>
-            <p>Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a
-              <strong>smartYusChaMau</strong>: «YusChaMau» por el espacio del colegio, que se llama Yuschamau, y «smart»
-              por la inteligencia aplicada al aprendizaje.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     {# ------------------------------------------------------- 8. Formulario #}
     <section class="seccion" id="sumate">
       <div class="contenedor angosto">
@@ -387,13 +387,21 @@
   </main>
 
   <footer class="pie">
-    <div class="contenedor pie-fila">
-      <img src="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}" alt="" width="40" height="40" loading="lazy">
-      <p><strong>smartYusChaMau</strong> · Colegio Marista Marcelino Champagnat · La Pintana, Región Metropolitana, Chile</p>
-      {{ menu_principal('proyecto', 'menu-pie') }}
+    <div class="contenedor pie-grilla">
+      <div class="pie-marca">
+        <img src="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}" alt="" width="48" height="48" loading="lazy">
+        <p><strong>smartYusChaMau</strong><span>Monitoreo de bajo costo de humedad del suelo, temperatura y luz para el
+          huerto escolar.</span></p>
+      </div>
+      <dl class="pie-datos">
+        <div><dt>Piloto</dt><dd>Espacio Yuschamau · Colegio Marista Marcelino Champagnat · La Pintana, Región Metropolitana, Chile</dd></div>
+        <div><dt>Proyecto académico</dt><dd>Proyecto Integrador de Ingeniería de Software · Magíster en Ingeniería en Informática, Universidad Andrés Bello · 2026</dd></div>
+        <div><dt>Equipo</dt><dd>Macarena Jamett, Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</dd></div>
+      </dl>
     </div>
   </footer>
 
   <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
 </body>
 </html>

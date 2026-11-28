@@ -76,7 +76,29 @@ h1, h2, h3 { color: var(--azul); line-height: 1.2; }
 .navegacion a:hover, .navegacion a[aria-current="page"] {
   opacity: 1; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px;
 }
-.navegacion ul { display: flex; gap: 1.1rem; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.navegacion > ul { display: flex; align-items: center; gap: 1.3rem; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+/* --------------------------------------------- Submenús del menú principal */
+.submenu { position: relative; }
+.submenu summary { list-style: none; cursor: pointer; color: #fff; opacity: 0.9; display: inline-flex; align-items: center;
+  gap: 0.35rem; padding: 0.3rem 0; border-radius: 6px; white-space: nowrap; }
+.submenu summary::-webkit-details-marker { display: none; }
+.submenu summary::after { content: ""; width: 0.42rem; height: 0.42rem; border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
+.submenu[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.submenu summary:hover, .submenu summary.activo, .submenu[open] summary { opacity: 1; }
+.submenu summary.activo { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.submenu summary:focus-visible, .menu-directo:focus-visible { outline: 2px solid #86efac; outline-offset: 3px; }
+.submenu > ul { position: absolute; top: calc(100% + 0.6rem); left: -0.9rem; z-index: 20; min-width: 13rem;
+  display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 0; margin: 0;
+  padding: 0.4rem; list-style: none;
+  background: #0f2c59; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3); }
+.submenu > ul a { display: block; padding: 0.55rem 0.75rem; border-radius: 8px; white-space: nowrap; opacity: 0.92; }
+.submenu > ul a:hover, .submenu > ul a:focus-visible { background: rgba(255, 255, 255, 0.1); text-decoration: none; opacity: 1; }
+.submenu > ul a[aria-current="page"] { background: rgba(134, 239, 172, 0.16); text-decoration: none; opacity: 1; }
+.menu-directo { white-space: nowrap; }
+.navegacion .submenu summary { font-size: 0.85rem; }
+.navegacion .submenu > ul { right: auto; }
 /* En la pantalla del huerto (kiosco) no se muestra el menú: no hay teclado ni mouse */
 body[data-kiosco="1"] .navegacion { display: none; }
 .estado-central {

@@ -52,6 +52,11 @@ def test_menu_con_las_opciones_actuales(cliente):
             assert f'href="{enlace}"' in html and texto in html
     assert 'href="/tablero" aria-current="page">Camas en vivo' in cliente.get("/tablero").get_data(as_text=True)
     assert 'href="/" aria-current="page">Inicio' in cliente.get("/").get_data(as_text=True)
+    # Tres grupos: el proyecto y los datos como submenús; la configuración, enlace directo al final
+    html = cliente.get("/").get_data(as_text=True)
+    assert html.count('<details class="submenu">') == 2
+    assert html.index("El proyecto</summary>") < html.index("Datos del huerto</summary>") < html.index(">Configuración</a>")
+    assert 'src="/static/js/menu.js"' in html
 
 
 def test_formulario_sin_smtp_configurado_lo_avisa(cliente):
