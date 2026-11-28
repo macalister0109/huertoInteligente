@@ -18,15 +18,15 @@ def test_la_pagina_principal_es_la_del_proyecto(cliente):
     r = cliente.get("/")
     html = r.get_data(as_text=True)
     assert r.status_code == 200
-    assert "Deja de regar «a ojo» en La Pintana" in html
-    assert "Quiero sumarme al piloto del colegio" in html
+    assert "laboratorio vivo sin sumar carga a los docentes" in html
+    assert "Quiero implementar este piloto" in html
     assert 'id="sumate"' in html and 'href="#sumate"' in html
     for seccion in ("El valor educativo de un huerto muere", "pedagogía de la sencillez",
-                    "dos iteraciones", "Metas de calidad", "Unirme al proyecto piloto smartYusChaMau"):
+                    "dos etapas claras", "Compromisos de calidad", "Quiero sumarme al piloto smartYusChaMau"):
         assert seccion in html
     # El dato del 33 % / 32 % va con su fuente y su alcance
     assert "Trees.com (enero de 2022)" in html and "evidencia indirecta" in html
-    assert 'href="/tablero"' in html and "Ver las camas en vivo" in html
+    assert 'href="/tablero"' in html and "Ver las camas reales en vivo" in html
 
 
 def test_la_direccion_anterior_redirige_al_inicio(cliente):
@@ -78,8 +78,8 @@ def test_sin_piloto_correo_en_el_env_se_usa_el_del_equipo():
 
 def test_historia_del_prototipo_con_fotos(cliente):
     html = cliente.get("/").get_data(as_text=True)
-    assert 'id="prototipo"' in html and "Así construimos el primer prototipo" in html
-    assert "Lo que aprendimos: calibrar con la tierra real" in html
+    assert 'id="prototipo"' in html and "No es una idea en papel" in html
+    assert "Lo que aprendimos en terreno: calibrar con la tierra real" in html
     fotos = re.findall(r'src="(/static/img/prototipo-[^"]+\.webp)"', html)
     assert len(fotos) == 6
     for foto in fotos:
@@ -92,7 +92,7 @@ def test_historia_del_prototipo_con_fotos(cliente):
 
 def test_seccion_del_equipo(cliente):
     html = cliente.get("/").get_data(as_text=True)
-    assert 'id="equipo"' in html and "Quiénes somos" in html
+    assert 'id="equipo"' in html and "Quiénes respaldan este desarrollo" in html
     for nombre in ("Macarena Jamett", "Juan Pablo Moreno", "Mayron Orellana", "Gastón Escanilla"):
         assert nombre in html
     texto = " ".join(html.split())

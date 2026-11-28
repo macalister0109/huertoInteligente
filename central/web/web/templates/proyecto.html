@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>smartYusChaMau · Huerto inteligente del Colegio Marista Marcelino Champagnat</title>
-  <meta name="description" content="Monitoreo de bajo costo de humedad del suelo, temperatura y luz para el huerto escolar del Colegio Marista Marcelino Champagnat, La Pintana.">
+  <meta name="description" content="Convierte nuestro huerto escolar en un laboratorio vivo sin sumar carga docente. Monitoreo de bajo costo con un semáforo visual que, si se corta el internet, guarda los datos hasta volver a conectarse.">
   <link rel="icon" type="image/webp" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
   <link rel="preload" as="image" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
@@ -44,7 +44,7 @@
       </button>
       <div class="menu-landing" id="menu-landing">
         {{ menu_principal('proyecto', 'menu-principal') }}
-        <a class="cta cta-chico" href="#sumate">Quiero sumarme</a>
+        <a class="cta cta-chico" href="#sumate">Quiero implementar el piloto {{ icono('flecha') }}</a>
       </div>
     </div>
   </header>
@@ -54,24 +54,27 @@
     <section class="hero">
       <div class="contenedor hero-grilla">
         <div class="hero-texto">
-          <p class="insignia">Colegio Marista Marcelino Champagnat · La Pintana, RM · IoT educativo</p>
-          <h1>Deja de regar «a ojo» en La Pintana: transforma nuestro huerto escolar en un laboratorio vivo con datos en tiempo real.</h1>
+          <p class="insignia">Espacio Yuschamau · La Pintana, RM · Piloto educativo marista</p>
+          <h1>Cómo transformar el huerto de nuestro colegio en un laboratorio vivo sin sumar carga a los docentes (ni perder cosechas en verano)</h1>
           <p class="bajada"><strong>smartYusChaMau</strong> traduce la humedad del suelo, la temperatura y las horas
-            de luz en alertas simples que nuestros estudiantes entienden en segundos, alivia la carga de los
-            docentes y protege los cultivos frente al clima extremo de la Región Metropolitana.</p>
+            de luz en un semáforo digital simple que cualquier estudiante entiende en segundos. Evita el riego
+            «a ojo», alivia el trabajo diario de los profesores y protege los cultivos frente a heladas y calor extremo.</p>
           <div class="acciones-hero">
-            <a class="cta cta-grande" href="#sumate">Quiero sumarme al piloto del colegio {{ icono('flecha') }}</a>
-            <a class="enlace-secundario" href="{{ url_for('tablero.tablero') }}">{{ icono('pantalla') }} Ver las camas en vivo</a>
+            <a class="cta cta-grande" href="#sumate">Quiero implementar este piloto {{ icono('flecha') }}</a>
+            <a class="enlace-secundario" href="{{ url_for('tablero.tablero') }}">{{ icono('pantalla') }} Ver las camas reales en vivo</a>
           </div>
-          <p class="micro">Tecnología de bajo costo · Sencillez marista al servicio del aprendizaje</p>
+          <p class="micro">Prototipo midiendo en una sala del colegio desde noviembre de 2026 · Con el acuerdo de los
+            docentes de Gastronomía · Si se corta el WiFi, guarda las mediciones y las reenvía</p>
         </div>
 
         <div class="simulador" aria-labelledby="simulador-titulo">
-          <p class="simulador-etiqueta" id="simulador-titulo">Así se ve una cama en la pantalla del huerto
-            <span>(simulación · <a href="{{ url_for('tablero.tablero') }}">ver las camas reales</a>)</span></p>
+          <p class="simulador-etiqueta" id="simulador-titulo">Haz la prueba tú mismo: así toma decisiones un
+            estudiante frente a la pantalla del huerto</p>
+          <p class="simulador-sub">Selecciona un estado para ver cómo el sistema avisa antes de que sea tarde
+            (simulación · <a href="{{ url_for('tablero.tablero') }}">ver las camas reales</a>)</p>
           <div class="simulador-botones" role="tablist" aria-label="Elige un estado de la cama">
             <button type="button" role="tab" data-estado="verde" aria-selected="true">Todo bien</button>
-            <button type="button" role="tab" data-estado="rojo" aria-selected="false">Revisar</button>
+            <button type="button" role="tab" data-estado="rojo" aria-selected="false">Revisar ahora</button>
             <button type="button" role="tab" data-estado="gris" aria-selected="false">Sin conexión</button>
           </div>
           <article class="tarjeta-sim estado-verde" id="tarjeta-sim" role="tabpanel" aria-live="polite">
@@ -80,7 +83,7 @@
               <span data-campo="cultivo">Tomates · zona central</span>
             </header>
             <p class="sim-mensaje"><span class="sim-icono" data-campo="icono" aria-hidden="true">✔</span>
-              <span data-campo="mensaje">Todo bien</span></p>
+              <span data-campo="mensaje">Todo bien: cultivo protegido</span></p>
             <dl class="sim-valores">
               <div><dt>{{ icono('gota') }} Humedad del suelo</dt><dd data-campo="humedad">54 %</dd>
                 <small data-campo="ideal">ideal 30 a 70 %</small></div>
@@ -89,7 +92,7 @@
             </dl>
             <p class="sim-pie" data-campo="pie">Medido hace 1 min</p>
           </article>
-          <p class="sim-nota" data-campo="nota">Verde: la humedad, la temperatura y la luz están dentro del rango del cultivo.</p>
+          <p class="sim-nota" data-campo="nota">Verde: humedad, temperatura y luz están en rango óptimo. Nadie riega de más.</p>
         </div>
       </div>
     </section>
@@ -97,119 +100,95 @@
     {# ---------------------------------------------------------- 2. Problema #}
     <section class="seccion">
       <div class="contenedor">
-        <h2 class="titulo-seccion">El valor educativo de un huerto muere cuando las plantas no sobreviven</h2>
-        <p class="intro">Los huertos escolares fallan por razones conocidas. Estas son las que el proyecto quiere
-          resolver en nuestro colegio.</p>
+        <h2 class="titulo-seccion">El valor educativo de un huerto muere cuando las plantas no sobreviven al calendario escolar</h2>
+        <p class="intro">Todos los huertos escolares parten con entusiasmo en primavera, pero chocan contra cuatro
+          muros reales en nuestra comunidad:</p>
         <div class="grilla-4">
           <article class="ficha">
             <p class="dato-grande"><span>33 %</span> y <span>32 %</span></p>
-            <h3>La trampa del riego a ojo</h3>
-            <p>Entre quienes empezaron a cuidar plantas en la pandemia y perdieron alguna, el 33 % lo atribuye al
-              exceso de agua y el 32 % a la falta de riego. El error ocurre en los dos sentidos: solo medir la humedad real del suelo permite decidir.</p>
+            <h3>La trampa del riego «a ojo»</h3>
+            <p>Regar por intuición falla por dos frentes: entre quienes perdieron plantas en la pandemia, el 33 % lo
+              atribuye al exceso de agua y el 32 % a la falta de riego. Sin medir la humedad real de la tierra, cada
+              riego es una apuesta.</p>
             <p class="fuente">Encuesta de Trees.com (enero de 2022) a 1.250 adultos de EE. UU., sobre plantas de
               interior que murieron durante la pandemia: evidencia indirecta para un huerto escolar.</p>
           </article>
           <article class="ficha">
             {{ icono('docente') }}
-            <h3>Docentes con más carga</h3>
-            <p>Quien coordina el huerto lo suma a su trabajo académico, a menudo sin formación agrícola previa, y
-              tiene que revisar cada cama a diario.</p>
+            <h3>Docentes con sobrecarga</h3>
+            <p>Quien coordina el huerto lo suma a sus horas de clase, muchas veces sin formación agrícola previa.
+              Revisar cama por cama todos los días es insostenible para un profesor solo.</p>
           </article>
           <article class="ficha">
             {{ icono('calendario') }}
-            <h3>Heladas, calor y vacaciones</h3>
-            <p>En la Región Metropolitana, las heladas de invierno y el calor de verano ponen en riesgo los cultivos.
-              Las vacaciones de verano coinciden con la mayor demanda de riego, cuando no hay nadie en el colegio.</p>
+            <h3>Heladas, calor extremo y enero vacío</h3>
+            <p>En La Pintana y la Región Metropolitana, las heladas de invierno y el calor de verano golpean los
+              cultivos. Las vacaciones de verano coinciden con la máxima demanda de riego, cuando no hay nadie en el colegio.</p>
           </article>
           <article class="ficha">
             {{ icono('cuaderno') }}
-            <h3>Datos que se pierden</h3>
-            <p>Sin un registro de humedad, temperatura y luz, el huerto se vuelve una tarea mecánica en vez de un
-              espacio para observar, medir y formular hipótesis.</p>
+            <h3>Datos que se pierden en el cuaderno</h3>
+            <p>Sin un registro continuo de humedad, temperatura y luz, el huerto se reduce a una tarea mecánica en vez
+              de un espacio científico para observar, medir y formular hipótesis.</p>
           </article>
         </div>
+        <aside class="contraste">
+          <h3>¿Por qué no comprar una estación meteorológica comercial?</h3>
+          <p>Una estación básica de temperatura interior y exterior cuesta <strong>$71.990</strong>, y una estación
+            ultrasónica como la Ambient Weather WS-5050 llega a <strong>$743.990</strong>. Ambas miden el aire, no la
+            humedad del suelo de cada cama, y muestran pantallas pensadas para adultos, no para un curso. Necesitábamos
+            una solución sencilla, de bajo costo, replicable y pensada para la sala de clases.</p>
+          <p class="fuente">Precios publicados en Lider.cl el 28 de noviembre de 2026 (Estación meteorológica DreamSky
+            con termómetro interior y exterior; Ambient Weather WS-5050, agotada en esa fecha).</p>
+        </aside>
       </div>
     </section>
 
     {# ----------------------------------------------------------- 3. Solución #}
     <section class="seccion seccion-clara">
       <div class="contenedor">
-        <h2 class="titulo-seccion">Tecnología de bajo costo con pedagogía de la sencillez</h2>
-        <p class="intro">Con el espíritu de familia y el amor al trabajo de San Marcelino Champagnat,
-          <strong>smartYusChaMau</strong> pone un pequeño equipo <strong>ESP32</strong> en cada cama de cultivo.
-          Mide el suelo, el aire y la luz, y muestra el estado de cada cama en una pantalla en el huerto, con
-          colores y frases que cualquier estudiante entiende.</p>
-        <p class="intro nota-tecnica">El prototipo 1 usa una sonda de humedad de suelo calibrada y un sensor DHT11
-          de temperatura y humedad del aire. Son sensores básicos, pensados para aprender. Para una versión más
-          profesional queremos sumar un sensor de aire <strong>BME280</strong> y uno de luz <strong>BH1750</strong>, y
-          alimentar los nodos con <strong>paneles solares</strong> para no depender de la red eléctrica.</p>
+        <h2 class="titulo-seccion">Tecnología de bajo costo con pedagogía de la sencillez marista</h2>
+        <p class="intro">Inspirados en el espíritu de familia y el amor al trabajo de San Marcelino Champagnat,
+          <strong>smartYusChaMau</strong> instala un pequeño nodo <strong>ESP32</strong> en cada cama de cultivo.
+          Vigila el suelo, el aire y la luz, y traduce los datos en colores e instrucciones directas que cualquier
+          estudiante entiende sin manuales.</p>
         <div class="grilla-3">
           <article class="ficha ficha-variable">
             <p class="etiqueta-prioridad">Prioridad máxima · HU-01 y HU-02</p>
             {{ icono('gota') }}
-            <h3>Humedad del suelo</h3>
-            <p>La última lectura de cada cama, con su hora. Si el suelo se seca o se encharca, el aviso aparece en
-              menos de 5 minutos y no se repite mientras la condición siga.</p>
+            <h3>Humedad del suelo en tiempo real</h3>
+            <p>Adiós al riego por intuición. Muestra la última lectura de cada cama con su hora exacta. Si el suelo se
+              seca o se encharca, alerta en menos de 5 minutos y no repite el aviso mientras la condición continúe.</p>
           </article>
           <article class="ficha ficha-variable">
             <p class="etiqueta-prioridad">HU-03</p>
             {{ icono('termometro') }}
-            <h3>Temperatura extrema</h3>
-            <p>Riesgo de helada en la mañana o calor excesivo en verano (por ejemplo, más de 36 °C por más de
-              30 minutos), con una instrucción clara: «Cubre la planta» o «Dale sombra».</p>
+            <h3>Escudo contra temperatura extrema</h3>
+            <p>Detecta riesgo de helada matinal o calor peligroso en verano (por ejemplo, más de 36 °C por más de
+              30 minutos) y entrega una orden clara al curso: «Cubre la planta» o «Dale sombra».</p>
           </article>
           <article class="ficha ficha-variable">
             <p class="etiqueta-prioridad">HU-04</p>
             {{ icono('sol') }}
-            <h3>Horas de luz directa</h3>
-            <p>Las horas de luz de cada día comparadas con lo que necesita el cultivo (por ejemplo, 6 h para el
-              tomate), para decidir el mejor lugar del patio.</p>
+            <h3>Horas de luz directa por cultivo</h3>
+            <p>Compara las horas de sol recibidas cada día con lo que exige cada especie (por ejemplo, 6 h para el
+              tomate), ayudando a decidir la mejor ubicación del patio.</p>
           </article>
         </div>
+        <p class="nota-tecnica nota-tecnica-pie"><strong>Nota técnica:</strong> el prototipo 1 utiliza una sonda de
+          humedad de suelo calibrada y un sensor DHT11 de temperatura y humedad del aire (ideales para aprender). Para
+          la versión escalable queremos incorporar un sensor de aire <strong>BME280</strong>, uno de luz
+          <strong>BH1750</strong> y alimentación con <strong>paneles solares</strong> para no depender de la red eléctrica.</p>
       </div>
     </section>
 
-    {# ------------------------------------------------------- 4. Hoja de ruta #}
-    <section class="seccion">
+    {# ------------------------------------------------ 4. Historia del prototipo #}
+    <section class="seccion" id="prototipo">
       <div class="contenedor">
-        <h2 class="titulo-seccion">Cómo crece el proyecto: dos iteraciones</h2>
-        <ol class="ruta">
-          <li class="paso">
-            <span class="paso-numero">1</span>
-            <div>
-              <h3>{{ icono('pantalla') }} Visualización local en el huerto</h3>
-              <p><strong>Hoy, en el prototipo mínimo viable:</strong> un nodo ESP32 en una maceta de tomates envía
-                sus mediciones cada 30 segundos por WiFi a un servidor en internet. El sitio las muestra en «Camas en
-                vivo» y en la pantalla del huerto, con tarjetas de colores (ver <a href="#prototipo">cómo lo
-                construimos</a>).</p>
-              <p><strong>Meta para el colegio:</strong> un nodo en cada cama y un equipo central en el mismo colegio
-                (Raspberry Pi con broker MQTT), para que la pantalla del huerto <strong>funcione sin internet</strong>
-                en el trabajo diario de los estudiantes en clases.</p>
-              <p class="avance">Ya funciona en el prototipo: tendencia de secado y estimación del tiempo hasta el
-                próximo riego (regresión lineal), y comparación con el clima de la zona.</p>
-            </div>
-          </li>
-          <li class="paso">
-            <span class="paso-numero">2</span>
-            <div>
-              <h3>{{ icono('nube') }} Nube, historial y alertas móviles</h3>
-              <p>Sincronización en la nube con respaldo, historial para analizar datos en ciencias y matemáticas, y
-                alertas en el celular del docente para cuidar el huerto los fines de semana y en las vacaciones de
-                verano.</p>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    {# ------------------------------------------------ 4b. Historia del prototipo #}
-    <section class="seccion seccion-clara" id="prototipo">
-      <div class="contenedor">
-        <h2 class="titulo-seccion">Así construimos el primer prototipo</h2>
+        <h2 class="titulo-seccion">No es una idea en papel: ya está midiendo dentro del colegio</h2>
         <p class="intro">El prototipo mínimo viable (PMV) se armó el 27 de noviembre de 2026 con piezas de bajo costo.
-          Como es un piloto, no partimos por una cama completa: usamos una maceta de tomates del huerto del colegio,
-          que hoy está en una sala. Estos son los pasos, incluido lo que tuvimos que
-          corregir.</p>
+          Como todo buen piloto, partimos validando en una maceta de tomates del huerto del colegio, que hoy mide día y
+          noche en una sala. Así lo construimos y corregimos:</p>
         <ol class="bitacora">
           <li class="bitacora-paso">
             <figure>
@@ -222,14 +201,14 @@
             <figure>
               <img src="{{ url_for('static', filename='img/prototipo-2-sonda-al-aire.webp') }}" width="800" height="800" loading="lazy"
                    decoding="async" alt="Pantalla pequeña del prototipo que muestra 24 °C, aire 61 % y suelo 0 % seco.">
-              <figcaption><span class="bitacora-numero">2</span><strong>Primera prueba: la sonda al aire</strong>Con la pantalla OLED conectada, el nodo muestra 24 °C, 61 % de humedad del aire y el suelo en 0 % «SECO». Así medimos el punto «seco» de la calibración.</figcaption>
+              <figcaption><span class="bitacora-numero">2</span><strong>Primera prueba: la sonda al aire</strong>La pantalla OLED muestra 24 °C, 61 % de humedad del aire y el suelo en 0 % «SECO». Así medimos el punto «seco» de la calibración.</figcaption>
             </figure>
           </li>
           <li class="bitacora-paso">
             <figure>
               <img src="{{ url_for('static', filename='img/prototipo-3-maceta.webp') }}" width="600" height="800" loading="lazy"
                    decoding="async" alt="Maceta con plantas de tomate y la sonda enterrada; delante, la protoboard y la pantalla que muestra suelo 100 % agua.">
-              <figcaption><span class="bitacora-numero">3</span><strong>A la maceta de tomates</strong>Tomamos una maceta del huerto del colegio y enterramos la sonda junto a las plantas de tomate. La pantalla pasó a 100 % «AGUA» (más abajo contamos por qué).</figcaption>
+              <figcaption><span class="bitacora-numero">3</span><strong>A la maceta de tomates</strong>Enterramos la sonda junto a las plantas de tomate de una maceta del huerto del colegio. La pantalla saltó a 100 % «AGUA» (más abajo contamos por qué).</figcaption>
             </figure>
           </li>
           <li class="bitacora-paso">
@@ -243,39 +222,87 @@
             <figure>
               <img src="{{ url_for('static', filename='img/prototipo-5-pendientes.webp') }}" width="800" height="782" loading="lazy"
                    decoding="async" alt="Pantalla del prototipo con el indicador de lecturas pendientes, aire 60 % y suelo 100 % agua, junto a la placa alimentada por un cable USB rojo.">
-              <figcaption><span class="bitacora-numero">5</span><strong>Sin perder mediciones</strong>«Pend» cuenta las mediciones que el nodo guardó en su memoria mientras esperan ser enviadas. Si se corta el WiFi, las reenvía después.</figcaption>
+              <figcaption><span class="bitacora-numero">5</span><strong>Sin perder mediciones</strong>«Pend» cuenta las mediciones que el nodo guarda en su memoria mientras esperan ser enviadas. Si se corta el WiFi, las reenvía al volver la conexión.</figcaption>
             </figure>
           </li>
           <li class="bitacora-paso">
             <figure>
               <img src="{{ url_for('static', filename='img/prototipo-6-sala.webp') }}" width="599" height="800" loading="lazy"
                    decoding="async" alt="Mesa de una sala de clases con la maceta de tomates, el prototipo y un cargador USB conectado al enchufe de la mesa.">
-              <figcaption><span class="bitacora-numero">6</span><strong>Instalado en una sala del colegio</strong>El prototipo quedó en una sala del colegio, conectado a un cargador USB. Mide de día y de noche, y sus datos se ven en «Camas en vivo».</figcaption>
+              <figcaption><span class="bitacora-numero">6</span><strong>Instalado en una sala del colegio</strong>Conectado a un cargador USB, el prototipo mide de día y de noche, y sus datos se ven en «Camas en vivo».</figcaption>
             </figure>
           </li>
         </ol>
         <aside class="aprendizaje">
           {{ icono('gota') }}
           <div>
-            <h3>Lo que aprendimos: calibrar con la tierra real</h3>
-            <p>Calibramos la sonda con un vaso de agua, pero la tierra húmeda de la maceta dio una señal todavía más
-              «mojada» que el agua sola. Resultado: la pantalla marcaba siempre 100 %. Ahora el sitio permite
-              recalibrar la sonda desde la web, sin desconectar la placa, y recalcular las mediciones ya guardadas.
-              La calibración definitiva la haremos con la tierra de la maceta saturada de agua.</p>
+            <h3>Lo que aprendimos en terreno: calibrar con la tierra real</h3>
+            <p>Calibramos la sonda primero con un vaso de agua, pero la tierra húmeda de la maceta dio una señal todavía
+              más «mojada» que el agua sola, y la pantalla marcaba siempre 100 %. En lugar de detenernos, programamos la
+              recalibración desde la web, sin desconectar la placa y recalculando las mediciones ya guardadas. La
+              calibración definitiva la haremos con la tierra de la maceta saturada de agua.</p>
           </div>
         </aside>
-        <p><a class="cta cta-chico" href="{{ url_for('tablero.tablero') }}">Ver las mediciones en vivo {{ icono('flecha') }}</a></p>
+        <p><a class="cta cta-chico" href="{{ url_for('tablero.tablero') }}">Ver las mediciones reales en vivo {{ icono('flecha') }}</a></p>
       </div>
     </section>
 
-    {# ------------------------------------------------------- 4c. Equipo #}
-    <section class="seccion" id="equipo">
+    {# ------------------------------------------------------- 5. Hoja de ruta #}
+    <section class="seccion seccion-clara">
       <div class="contenedor">
-        <h2 class="titulo-seccion">Quiénes somos</h2>
+        <h2 class="titulo-seccion">Cómo crece y se implementa el proyecto: dos etapas claras</h2>
+        <ol class="ruta">
+          <li class="paso">
+            <span class="paso-numero">1</span>
+            <div>
+              <h3>{{ icono('pantalla') }} Visualización local en el huerto</h3>
+              <p><strong>Hoy, en el prototipo activo:</strong> un nodo ESP32 en una maceta de tomates envía mediciones
+                cada 30 segundos por WiFi a nuestro servidor. El sitio las despliega en «Camas en vivo» y en la
+                pantalla del huerto con tarjetas de colores (ver <a href="#prototipo">cómo lo construimos</a>).</p>
+              <p><strong>Meta para la implementación en el colegio:</strong> un nodo en cada cama de cultivo y un equipo
+                central en el mismo colegio (Raspberry Pi con broker MQTT), funcionando de forma
+                <strong>híbrida</strong>: usa el internet del colegio y, si la conexión se corta, guarda los datos
+                hasta volver a conectarse.</p>
+              <p class="avance">Ya funciona en el prototipo: tendencia de secado y tiempo estimado hasta el próximo
+                riego (regresión lineal), y contraste con el clima de la zona.</p>
+            </div>
+          </li>
+          <li class="paso">
+            <span class="paso-numero">2</span>
+            <div>
+              <h3>{{ icono('nube') }} Nube, historial pedagógico y alertas móviles</h3>
+              <p>Sincronización en la nube con respaldo automático, historial de datos para las clases de Ciencias y
+                Matemáticas, y alertas en el celular del docente para cuidar el huerto los fines de semana y durante
+                las vacaciones de verano.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    {# --------------------------------------------------------- 6. Calidad #}
+    <section class="seccion seccion-azul">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">Compromisos de calidad que se miden, no se prometen</h2>
+        <p class="intro">Cada meta tiene una prueba definida en la documentación de ingeniería del proyecto:</p>
+        <ul class="metricas">
+          <li>{{ icono('reloj') }}<strong>&lt; 5 min</strong><span>desde una lectura fuera de rango hasta el aviso en pantalla: <b>a tiempo para actuar en la misma clase</b></span><small>Meta CQ-02</small></li>
+          <li>{{ icono('pantalla') }}<strong>≤ 10 s</strong><span>desde la medición del sensor hasta la pantalla del huerto: <b>lo que ven los estudiantes es lo que pasa ahora</b></span><small>Meta CQ-03</small></li>
+          <li>{{ icono('estudiantes') }}<strong>≥ 80 %</strong><span>de los estudiantes entiende el estado de una cama sin explicación previa: <b>sin manuales ni capacitación</b></span><small>Meta CQ-09</small></li>
+          <li>{{ icono('candado') }}<strong>0</strong><span>datos personales: el sistema solo mide variables ambientales, sin cuentas de estudiantes: <b>nada que resguardar sobre los alumnos</b></span><small>Privacidad</small></li>
+        </ul>
+      </div>
+    </section>
+
+    {# ------------------------------------------------------- 7. Equipo #}
+    <section class="seccion seccion-clara" id="equipo">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">Quiénes respaldan este desarrollo</h2>
         <p class="intro">Somos estudiantes del <strong>Magíster en Ingeniería en Informática de la Universidad Andrés
-          Bello</strong>, y este prototipo es nuestro trabajo para la asignatura <strong>Proyecto Integrador de
-          Ingeniería de Software</strong>. Una persona se encarga de la parte IoT (los sensores y el nodo que mide en
-          la sala) y tres, de la gestión y el análisis de los datos y sus tendencias.</p>
+          Bello</strong> y desarrollamos este sistema como <strong>Proyecto Integrador de Ingeniería de
+          Software</strong>, con piezas de bajo costo para que pueda replicarse en otros espacios escolares. Una
+          persona se encarga de la parte IoT (los sensores y el nodo que mide en la sala) y tres, de la gestión y el
+          análisis de los datos y sus tendencias.</p>
         <ul class="equipo">
           <li class="persona">
             <span class="persona-iniciales" aria-hidden="true">MJ</span>
@@ -304,67 +331,52 @@
         </ul>
         <div class="contexto-equipo">
           <div>
-            <h3>Con el colegio</h3>
-            <p>Los profesores de la especialidad de Gastronomía del colegio están de acuerdo con el proyecto. Además,
-              este año hay un proyecto interespecialidad para mejorar el espacio Yuschamau, y smartYusChaMau busca
-              aportar a esa mejora.</p>
+            <h3>Articulación con el colegio</h3>
+            <p>Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay
+              un proyecto interespecialidad para potenciar el espacio Yuschamau, y smartYusChaMau busca aportar a esa mejora.</p>
           </div>
           <div>
             <h3>¿Por qué «smartYusChaMau»?</h3>
-            <p>El proyecto partió como «Huerto inteligente» y después fue «Huerto inteligente educacional
-              ambiental». Al final quedó como <strong>smartYusChaMau</strong>: «YusChaMau» por el espacio del colegio,
-              que se llama Yuschamau, y «smart» por inteligente.</p>
+            <p>Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a
+              <strong>smartYusChaMau</strong>: «YusChaMau» por el espacio del colegio, que se llama Yuschamau, y «smart»
+              por la inteligencia aplicada al aprendizaje.</p>
           </div>
         </div>
       </div>
     </section>
 
-    {# --------------------------------------------------------- 5. Calidad #}
-    <section class="seccion seccion-azul">
-      <div class="contenedor">
-        <h2 class="titulo-seccion">Metas de calidad que se miden, no se prometen</h2>
-        <p class="intro">Cada meta tiene una prueba definida en la documentación del proyecto.</p>
-        <ul class="metricas">
-          <li>{{ icono('reloj') }}<strong>&lt; 5 min</strong><span>desde una lectura fuera de rango hasta el aviso en pantalla</span><small>Meta CQ-02</small></li>
-          <li>{{ icono('pantalla') }}<strong>≤ 10 s</strong><span>desde la medición del sensor hasta la pantalla del huerto</span><small>Meta CQ-03</small></li>
-          <li>{{ icono('estudiantes') }}<strong>≥ 80 %</strong><span>de los estudiantes entiende el estado de una cama sin explicación previa</span><small>Meta CQ-09</small></li>
-          <li>{{ icono('candado') }}<strong>0</strong><span>datos personales: el sistema solo mide variables ambientales, sin cuentas de estudiantes</span><small>Privacidad</small></li>
-        </ul>
-      </div>
-    </section>
-
-    {# ------------------------------------------------------- 6. Formulario #}
+    {# ------------------------------------------------------- 8. Formulario #}
     <section class="seccion" id="sumate">
       <div class="contenedor angosto">
-        <h2 class="titulo-seccion">Hagamos que el huerto del Marcelino Champagnat florezca con ciencia y comunidad</h2>
-        <p class="intro">Validemos juntos el prototipo piloto, ajustado al clima de La Pintana, a nuestro calendario
-          escolar y a los cultivos de nuestros estudiantes.</p>
+        <h2 class="titulo-seccion">Hagamos que el espacio Yuschamau florezca con ciencia y comunidad</h2>
+        <p class="intro">Ya construimos el prototipo y la plataforma web. Ahora necesitamos tu mirada desde el aula, la
+          gestión directiva o la familia para llevarlo a las camas reales del huerto.</p>
         <form class="formulario" id="formulario-piloto" novalidate data-correo="{{ piloto_correo }}"
               action="{{ url_for('piloto.solicitud_piloto') }}">
           <label>Nombre completo
             <input name="nombre" autocomplete="name" required maxlength="80"></label>
-          <label>Estamento
+          <label>Estamento en la comunidad
             <select name="estamento" required>
               <option value="">Elige una opción</option>
               <option>Docente</option><option>Directivo</option><option>Estudiante</option><option>Apoderado</option>
             </select></label>
           <label>Correo electrónico
             <input name="correo" type="email" autocomplete="email" required maxlength="120"></label>
-          <label>Comentario o propuesta de cultivo <span class="opcional">(opcional)</span>
+          <label>Comentario, idea o propuesta de cultivo <span class="opcional">(opcional)</span>
             <textarea name="comentario" rows="4" maxlength="600"></textarea></label>
           {# Campo trampa para robots: las personas no lo ven ni lo llenan #}
           <label class="trampa" aria-hidden="true">Sitio web
             <input name="sitio_web" tabindex="-1" autocomplete="off"></label>
           <p class="error-formulario" role="alert" hidden></p>
-          <button class="cta cta-grande" type="submit">Unirme al proyecto piloto smartYusChaMau</button>
-          <p class="micro">Tus datos se envían solo por correo al equipo del piloto para contactarte. Este sitio no
-            los guarda.</p>
+          <button class="cta cta-grande" type="submit">Quiero sumarme al piloto smartYusChaMau →</button>
+          <p class="micro">Tus datos se envían únicamente por correo al equipo del piloto para coordinar contigo. Este
+            sitio no los guarda.</p>
         </form>
         <div class="confirmacion" id="confirmacion" role="status" hidden>
           {{ icono('ok') }}
           <h3>¡Gracias por sumarte!</h3>
-          <p>Recibimos tu solicitud. El equipo del proyecto te escribirá a <strong data-campo="visitante"></strong>.
-            Si tienes dudas, escribe a <a data-campo="correo"></a>.</p>
+          <p>Recibimos tu solicitud. El equipo del proyecto te escribirá pronto a <strong data-campo="visitante"></strong>.
+            Si tienes dudas, escríbenos a <a data-campo="correo"></a>.</p>
         </div>
         {% if not envio_configurado %}
         <p class="aviso-config">Falta configurar el envío automático del formulario (SMTP_HOST, SMTP_USUARIO y

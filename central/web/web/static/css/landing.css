@@ -87,7 +87,7 @@ p { margin: 0 0 0.9rem; }
 @media (max-width: 900px) { .hero-grilla { grid-template-columns: minmax(0, 1fr); } }
 .insignia { display: inline-block; background: rgba(15, 44, 89, 0.08); color: var(--azul-profundo); font-weight: 600;
   font-size: 0.85rem; padding: 0.35rem 0.85rem; border-radius: 999px; margin-bottom: 1.1rem; }
-.hero h1 { font-size: clamp(1.85rem, 3.6vw, 3rem); color: var(--azul); letter-spacing: -0.015em; }
+.hero h1 { font-size: clamp(1.7rem, 3.1vw, 2.6rem); color: var(--azul); letter-spacing: -0.015em; }
 .bajada { font-size: 1.15rem; color: #334155; max-width: 42rem; margin-bottom: 1.6rem; }
 
 /* ------------------------------------------------------------ simulador */
@@ -253,3 +253,14 @@ p { margin: 0 0 0.9rem; }
   border-radius: var(--radio); padding: 1.2rem 1.3rem; }
 .contexto-equipo h3 { margin: 0 0 0.4rem; color: var(--azul); font-size: 1.1rem; }
 .contexto-equipo p { margin: 0; color: #334155; }
+
+/* ------------------------------------------- Ajustes del rediseño de copy */
+.simulador-sub { font-size: 0.88rem; color: var(--texto-suave); margin: -0.4rem 0 0.8rem; }
+.contraste { margin-top: 1.6rem; padding: 1.3rem 1.4rem; background: #fff; border: 1px solid var(--borde);
+  border-left: 5px solid var(--azul); border-radius: var(--radio); }
+.contraste h3 { margin: 0 0 0.4rem; color: var(--azul); font-size: 1.15rem; }
+.contraste p { margin: 0 0 0.5rem; color: #334155; }
+.nota-tecnica-pie { margin: 1.6rem 0 0; max-width: 48rem; }
+.metricas span b { color: #fff; }
+/* Fondos blancos: las tarjetas pasan a crema para no perderse */
+.seccion-clara .paso, .seccion-clara .persona, .seccion-clara .contexto-equipo > div { background: var(--crema); }
