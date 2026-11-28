@@ -1,8 +1,8 @@
 # Estado del despliegue — Huerto Inteligente, prototipo 1
 
-**Actualizado:** 28-11-2026, 11:20  ·  **Equipo central en uso:** servidor `huerto.mjvirtual.cl`
+**Actualizado:** 28-11-2026, 12:50  ·  **Equipo central en uso:** servidor `huerto.mjvirtual.cl`
 (VPS Debian)  ·  **Desarrollo:** PC con Windows 11 (Docker Desktop 29.9.3)  ·  **Versión:** `main`,
-commit `625d4df` (desplegado en el servidor el 28-11-2026, con la migración 008)
+commit `502664a` (desplegado en el servidor el 28-11-2026; la última migración es la 008)
 
 > **Para continuar el lunes 30-11-2026:** ver [NOTA_LUNES_30-11.md](NOTA_LUNES_30-11.md).
 
@@ -13,16 +13,16 @@ commit `625d4df` (desplegado en el servidor el 28-11-2026, con la migración 008
 
 | Parte | Estado |
 | --- | --- |
-| Servidor mjvirtual (`huerto.mjvirtual.cl`) | ✅ En marcha con HTTPS, actualizado el 28-11-2026 a `625d4df` (rediseño + calibración en el servidor) |
+| Servidor mjvirtual (`huerto.mjvirtual.cl`) | ✅ En marcha con HTTPS, actualizado el 28-11-2026 a `502664a` (calibración en el servidor, formulario por SMTP, historia del prototipo y equipo en la portada) |
 | Base de datos (MariaDB 11.4) | ✅ En el servidor, con las migraciones 001 a 008 aplicadas (la 008, el 28-11-2026) |
-| API HTTP para el ESP32 | ✅ En marcha; la Cama A recibe lecturas en el servidor (28-11-2026 11:16, seq 2272) |
+| API HTTP para el ESP32 | ✅ En marcha; la Cama A recibe lecturas en el servidor (28-11-2026 12:45, seq 2449) |
 | Procesador (alertas, estado, agregados, tendencia, clima) | ✅ En marcha en el servidor |
-| Página principal, camas y configuración | ✅ Inicio (presentación del proyecto) en https://huerto.mjvirtual.cl · camas en `/tablero` · kiosco en `/tablero?kiosco=1` |
+| Página principal, camas y configuración | ✅ Inicio (presentación del proyecto) en https://huerto.mjvirtual.cl, con «Así construimos el primer prototipo» (6 fotos, `#prototipo`) y «Quiénes somos» (`#equipo`), ambas en el menú · camas en `/tablero` · kiosco en `/tablero?kiosco=1` |
 | Clima exterior de referencia (Open-Meteo) | ✅ Responde con `estado: ok` desde el servidor |
-| Tendencias y predicción (RF-15) | ✅ Se calcula de nuevo desde la calibración en el servidor: la Cama A muestra «Subiendo, +0,4 pts/h, sin tendencia clara (no se está secando)», R² 0,6. Alerta preventiva **desactivada** (por defecto) |
-| Tests automáticos | ✅ 449 de 449 en verde (pytest, en el PC, 28-11-2026) |
+| Tendencias y predicción (RF-15) | ✅ Se calcula de nuevo desde la calibración en el servidor: la Cama A muestra «Subiendo» (+0,33 pts/h a las 12:45; sin tendencia clara, no se está secando). Alerta preventiva **desactivada** (por defecto) |
+| Tests automáticos | ✅ 452 de 452 en verde (pytest, en el PC, 28-11-2026 12:50) |
 | Firmware del nodo | ✅ La placa envía lecturas al servidor (la Cama A en https://huerto.mjvirtual.cl; del 27-11 23:40 al 28-11 10:43 pasó de seq 896 a 2206, unas 1310 de 1326 esperadas a 30 s; llegan en unos 3 s) |
-| Calibración de la sonda | ⚠️ **Provisional, en el servidor:** seco 3160 mV, mojado 980 mV (el mínimo registrado, 27-11 17:42), con el historial recalculado. 1422 mV → 79,7 %. **Lunes 30-11-2026:** con la tierra saturada, «Usar la lectura actual como mojado» en `/configuracion`. La placa (OLED y LED) sigue con `config.h` (mojado 2042 mV) y muestra 100 % |
+| Calibración de la sonda | ⚠️ **Provisional, en el servidor:** seco 3160 mV, mojado 980 mV (el mínimo registrado, 27-11 17:42), con el historial recalculado. A las 12:45: 1441 mV → 78,9 %. **Lunes 30-11-2026:** con la tierra saturada, «Usar la lectura actual como mojado» en `/configuracion`. La placa (OLED y LED) sigue con `config.h` (mojado 2042 mV) y muestra 100 % |
 | Red (firewall y perfil privado del PC) | ➖ Ya no hace falta con el servidor: el ESP32 solo necesita salir a internet |
 | Formulario de contacto de la portada | ✅ El servidor envía la solicitud por SMTP (cuenta `mensajeria@mjvirtual.cl` del hosting) a `macarena@mjamett.cl`; no guarda los datos. Probado el 28-11-2026 a las 12:18: llegó a la bandeja de entrada de Gmail (Workspace) |
 | Prueba con la placa real y corte de WiFi | ⏳ Pendiente |
@@ -30,6 +30,22 @@ commit `625d4df` (desplegado en el servidor el 28-11-2026, con la migración 008
 | Rangos por zona | ⏳ Valores de ejemplo: confirmar con fichas INIA/INDAP |
 
 ## Servidor mjvirtual: en marcha
+
+**Actualizaciones del 28-11-2026, tarde (hasta el commit `502664a`, sin migraciones):**
+- **Formulario «Sumarse al piloto»:** ahora lo envía el servidor por SMTP (`POST /api/piloto`,
+  `central/web/web/rutas_piloto.py`) en vez de abrir el programa de correo del visitante. Cuenta de
+  envío `mensajeria@mjvirtual.cl` (`mail.mjvirtual.cl:465`), destino `macarena@mjamett.cl`. Las
+  variables `SMTP_*` (o `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`) están en el `.env` del servidor.
+  Probado a las 12:18: llegó a Gmail. Ver «Observaciones» por el problema del enrutamiento del cPanel.
+- **Portada:** secciones «Así construimos el primer prototipo» (fotos del 27-11 en
+  `static/img/prototipo-*.webp`, sin EXIF) y «Quiénes somos» (equipo del Magíster en Ingeniería en
+  Informática, UNAB, asignatura Proyecto Integrador de Ingeniería de Software), ambas en el menú. Se
+  corrigieron textos para que solo digan hechos confirmados: la iteración 1 cuenta que hoy se usa un
+  servidor en internet (la Raspberry Pi local queda como meta), la cita de Trees.com se verificó
+  (enero de 2022, 1.250 adultos de EE. UU., personas que empezaron con plantas en la pandemia), y
+  sensores más profesionales y paneles solares figuran como meta.
+- Verificado desde fuera a las 12:45: las secciones y el menú nuevos están en línea; la portada ya
+  no muestra el aviso «Falta configurar el envío automático».
 
 **Actualización del 28-11-2026 (commit `625d4df`): calibración de la sonda en el servidor.**
 Desplegada con el orden de la guía (migración 008 antes del procesador). En `/configuracion` se
