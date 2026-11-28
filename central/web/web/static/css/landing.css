@@ -22,7 +22,7 @@
 * { box-sizing: border-box; }
 /* Lo oculto con el atributo hidden queda oculto aunque su clase defina display */
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }  /* la cabecera fija no tapa el título al saltar a una sección */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -57,7 +57,7 @@ p { margin: 0 0 0.9rem; }
 .boton-menu { display: none; margin-left: auto; background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.5);
   border-radius: 10px; font-size: 1.3rem; padding: 0.2rem 0.7rem; cursor: pointer; }
 
-@media (max-width: 900px) {
+@media (max-width: 1180px) {   /* 6 opciones + botón: no caben en una línea bajo ~1180 px */
   .boton-menu { display: block; }
   .menu-landing { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--azul);
     flex-direction: column; align-items: stretch; padding: 1rem 1.25rem 1.25rem; gap: 1rem; }

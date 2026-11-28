@@ -46,7 +46,8 @@ def test_pagina_sin_recursos_externos(cliente):
 def test_menu_con_las_opciones_actuales(cliente):
     for pagina in ("/", "/tablero"):
         html = cliente.get(pagina).get_data(as_text=True)
-        for texto, enlace in (("Inicio", "/"), ("Camas en vivo", "/tablero"),
+        for texto, enlace in (("Inicio", "/"), ("El prototipo", "/#prototipo"), ("Equipo", "/#equipo"),
+                              ("Camas en vivo", "/tablero"),
                               ("Pantalla del huerto", "/tablero?kiosco=1"), ("Configuración", "/configuracion/")):
             assert f'href="{enlace}"' in html and texto in html
     assert 'href="/tablero" aria-current="page">Camas en vivo' in cliente.get("/tablero").get_data(as_text=True)
