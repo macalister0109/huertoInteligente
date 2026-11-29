@@ -125,7 +125,8 @@ main.tablero {
 
 .camas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  /* 22rem: caben los 3 valores sin cortarse aunque la letra crezca en pantallas grandes */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
   gap: 1.1rem;
 }
 
@@ -190,7 +191,7 @@ body[data-kiosco="1"] .tarjeta:hover { transform: none; }
 
 .valores {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.4rem;
   margin: 0;
   padding: 0.3rem 0.9rem 0.7rem;
@@ -198,7 +199,7 @@ body[data-kiosco="1"] .tarjeta:hover { transform: none; }
 .valores div { background: #f1f5f9; border-radius: 12px; padding: 0.45rem 0.55rem; }
 .valores dt { font-size: 0.75rem; color: var(--texto-suave); }
 .valores dd { margin: 0.1rem 0 0; font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.valores dd.sin-dato { font-size: 0.9rem; font-weight: 400; color: var(--texto-suave); }
+.valores dd.sin-dato { font-size: 0.9rem; font-weight: 400; color: var(--texto-suave); white-space: normal; }
 
 .pie-tarjeta {
   margin-top: auto;

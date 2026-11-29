@@ -86,7 +86,8 @@
 
   function textoLuz(t) {
     if (t.horas_luz_hoy !== null && t.horas_luz_hoy !== undefined) return [H.decimal(t.horas_luz_hoy), "h"];
-    return [null, null, t.texto_luz || "—"];
+    // El título ya dice «Horas de luz hoy»: basta con «Sin datos» (no se corta en la columna)
+    return [null, null, t.texto_luz ? "Sin datos" : "—"];
   }
 
   function crearTarjeta(t) {
@@ -102,7 +103,8 @@
     pie.push(H.el("a", { href: `/cama/${t.cama_id}` }, "Ver gráficos"));
 
     // En verde el mensaje del procesador («Todo bien») ya está en la etiqueta: se muestra la acción
-    const mensaje = t.color === "verde" ? ACCION_VERDE : t.mensaje;
+    // Espacio duro antes de % y °C: «80 %» nunca se parte en dos líneas
+    const mensaje = (t.color === "verde" ? ACCION_VERDE : t.mensaje || "").replace(/ (%|°C)/g, " $1");
     const luzMin = r.horas_luz_min != null ? `mín. ${H.decimal(r.horas_luz_min)} h` : null;
 
     return H.el("article", { class: `tarjeta estado-${t.color}`, id: `cama-${t.nodo_id}`, "aria-live": "polite" },
