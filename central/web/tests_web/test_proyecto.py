@@ -112,6 +112,12 @@ def test_historia_del_prototipo_con_fotos(cliente):
 def test_seccion_del_equipo(cliente):
     html = cliente.get("/equipo").get_data(as_text=True)
     assert "El equipo detrás del código y los sensores" in html
+    # Una foto por integrante, en el mismo orden que los nombres
+    fotos = re.findall(r'src="(/static/img/equipo-[^"]+\.webp)"', html)
+    assert [f.rsplit("/", 1)[1] for f in fotos] == ["equipo-macarena-jamett.webp", "equipo-juan-pablo-moreno.webp",
+                                                     "equipo-mayron-orellana.webp", "equipo-gaston-escanilla.webp"]
+    for foto in fotos:
+        assert cliente.get(foto).status_code == 200
     for nombre in ("Macarena Jamett", "Juan Pablo Moreno", "Mayron Orellana", "Gastón Escanilla"):
         assert nombre in html
     texto = " ".join(html.split())

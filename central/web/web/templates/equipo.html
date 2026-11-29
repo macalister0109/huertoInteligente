@@ -21,14 +21,22 @@
         <h2 class="titulo-seccion">Quiénes somos y qué hace cada uno</h2>
         <ul class="equipo">
           <li class="persona">
-            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">MJ</span></span>
+            <span class="persona-avatares" aria-hidden="true"><img class="persona-iniciales persona-foto"
+              src="{{ url_for('static', filename='img/equipo-macarena-jamett.webp') }}" width="192" height="192"
+              alt="" title="Macarena Jamett" loading="lazy"></span>
             <h3>Macarena Jamett</h3>
             <p class="persona-rol">Internet de las cosas (IoT)</p>
             <p>Sensores, nodo ESP32 y su conexión con el sitio.</p>
           </li>
           <li class="persona">
-            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">JM</span><span
-              class="persona-iniciales">MO</span><span class="persona-iniciales">GE</span></span>
+            <span class="persona-avatares" aria-hidden="true">{# mismo orden que los nombres de abajo #}
+              {%- for archivo, nombre in [('equipo-juan-pablo-moreno.webp', 'Juan Pablo Moreno'),
+                                          ('equipo-mayron-orellana.webp', 'Mayron Orellana'),
+                                          ('equipo-gaston-escanilla.webp', 'Gastón Escanilla')] -%}
+              <img class="persona-iniciales persona-foto" src="{{ url_for('static', filename='img/' ~ archivo) }}"
+                   width="192" height="192" alt="" title="{{ nombre }}" loading="lazy">
+              {%- endfor -%}
+            </span>
             <h3>Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</h3>
             <p class="persona-rol">Gestión y análisis de datos</p>
             <p>Datos del huerto, tendencias y su uso para decidir.</p>

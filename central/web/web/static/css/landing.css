@@ -383,3 +383,5 @@ p { margin: 0 0 0.9rem; }
 .invitacion h3 { margin: 0 0 0.35rem; color: var(--azul); font-size: 1.15rem; }
 .invitacion p { margin: 0 0 0.7rem; color: #334155; }
 @media (max-width: 560px) { .invitacion { grid-template-columns: 1fr; } }
+/* Fotos del equipo dentro de los mismos círculos de las iniciales */
+.persona-foto { display: inline-block; width: 5.5rem; height: 5.5rem; object-fit: cover; background: var(--borde); }
