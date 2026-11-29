@@ -18,7 +18,7 @@ def test_la_pagina_principal_es_la_del_proyecto(cliente):
     r = cliente.get("/")
     html = r.get_data(as_text=True)
     assert r.status_code == 200
-    assert "laboratorio vivo sin sumar carga a los docentes" in html
+    assert "abastece nuestro taller de Gastronomía" in html
     assert "Quiero participar en el piloto" in html and "Sumarme al piloto" in html
     assert 'id="sumate"' in html and 'href="#sumate"' in html
     for seccion in ("El valor educativo de un huerto muere", "pedagogía de la sencillez",
@@ -31,8 +31,9 @@ def test_la_pagina_principal_es_la_del_proyecto(cliente):
     assert "HU-0" not in html and "Meta CQ" not in html
     for etiqueta in ("Reacción en clase", "Lectura instantánea", "Cero manuales", "Privacidad total"):
         assert etiqueta in html
-    # Orden de persuasión: problema → solución → prototipo → hoja de ruta → calidad → equipo → formulario
-    orden = ['id="solucion"', 'id="prototipo"', 'id="ruta"', "Compromisos de calidad", 'id="equipo"', 'id="sumate"']
+    # Portada liviana: problema → solución → compromisos → hoja de ruta → formulario.
+    # El montaje, el contexto y el equipo tienen su propia página.
+    orden = ['id="solucion"', "Compromisos de calidad", 'id="ruta"', 'id="sumate"']
     posiciones = [html.index(marca) for marca in orden]
     assert posiciones == sorted(posiciones)
 
@@ -52,10 +53,11 @@ def test_pagina_sin_recursos_externos(cliente):
 
 
 def test_menu_con_las_opciones_actuales(cliente):
-    for pagina in ("/", "/tablero"):
+    # 6 vistas: 4 públicas bajo «El proyecto», más Camas en vivo y Configuración
+    for pagina in ("/", "/montaje", "/contexto", "/equipo", "/tablero"):
         html = cliente.get(pagina).get_data(as_text=True)
-        for texto, enlace in (("Inicio", "/"), ("Cómo funciona", "/#solucion"), ("El prototipo", "/#prototipo"),
-                              ("Hoja de ruta", "/#ruta"), ("Equipo", "/#equipo"),
+        for texto, enlace in (("Inicio", "/"), ("Cómo se montó", "/montaje"), ("Contexto: Huerto YusChaMau", "/contexto"),
+                              ("Equipo e historia", "/equipo"),
                               ("Camas en vivo", "/tablero"), ("Configuración", "/configuracion/")):
             assert f'href="{enlace}"' in html and texto in html
         # La pantalla del huerto mide CQ-02/03: no se ofrece a los visitantes
@@ -65,7 +67,9 @@ def test_menu_con_las_opciones_actuales(cliente):
     # El proyecto como submenú; Camas en vivo y Configuración, enlaces directos
     html = cliente.get("/").get_data(as_text=True)
     assert html.count('<details class="submenu">') == 1
-    assert html.index("El proyecto</summary>") < html.index(">Camas en vivo</a>") < html.index(">Configuración</a>")
+    assert html.index("El proyecto</summary>") < html.index(">Camas en vivo</a>") < html.index(" Configuración</a>")
+    for pagina in ("/montaje", "/contexto", "/equipo"):
+        assert f'href="{pagina}" aria-current="page">' in cliente.get(pagina).get_data(as_text=True)
     assert 'src="/static/js/menu.js"' in html
 
 
@@ -92,8 +96,8 @@ def test_sin_piloto_correo_en_el_env_se_usa_el_del_equipo():
 
 
 def test_historia_del_prototipo_con_fotos(cliente):
-    html = cliente.get("/").get_data(as_text=True)
-    assert 'id="prototipo"' in html and "No es una idea en papel" in html
+    html = cliente.get("/montaje").get_data(as_text=True)
+    assert "no es una idea en papel" in html and 'id="comparativa"' in html
     assert "Lo que aprendimos en terreno: calibrar con la tierra real" in html
     fotos = re.findall(r'src="(/static/img/prototipo-[^"]+\.webp)"', html)
     assert len(fotos) == 6
@@ -106,10 +110,28 @@ def test_historia_del_prototipo_con_fotos(cliente):
 
 
 def test_seccion_del_equipo(cliente):
-    html = cliente.get("/").get_data(as_text=True)
-    assert 'id="equipo"' in html and "El equipo detrás del código y los sensores" in html
+    html = cliente.get("/equipo").get_data(as_text=True)
+    assert "El equipo detrás del código y los sensores" in html
     for nombre in ("Macarena Jamett", "Juan Pablo Moreno", "Mayron Orellana", "Gastón Escanilla"):
         assert nombre in html
     texto = " ".join(html.split())
     assert "Universidad Andrés Bello" in texto and "Proyecto Integrador de Ingeniería de Software" in texto
     assert "especialidad de Gastronomía" in texto and "¿Por qué «smartYusChaMau»?" in texto
+
+
+def test_pagina_de_contexto_del_huerto(cliente):
+    r = cliente.get("/contexto")
+    texto = " ".join(r.get_data(as_text=True).split())
+    assert r.status_code == 200
+    # Solo datos del informe de contexto (docs/informe-contexto-huerto-yuschamau-cmch.md)
+    for dato in ("desde 2019", "Sector El Castillo", "Raíces precolombinas", "Periodo criollo", "Cocina del futuro",
+                 "Casa Común", "compostan", "¿Por qué decidimos trabajar en este contexto?"):
+        assert dato in texto
+    # Fotos de la Semana TP: sin primeros planos de estudiantes, con texto alternativo
+    fotos = re.findall(r'src="(/static/img/semana-tp-[^"]+\.webp)"', texto)
+    assert len(fotos) == 4
+    for foto in fotos:
+        assert cliente.get(foto).status_code == 200
+    # Todas las páginas públicas llevan el botón al formulario de la portada
+    for pagina in ("/montaje", "/contexto", "/equipo"):
+        assert 'href="/#sumate"' in cliente.get(pagina).get_data(as_text=True)

@@ -1,0 +1,59 @@
+{% set activo = 'equipo' %}
+{% extends "_landing_base.html" %}
+{% from "_iconos.html" import icono %}
+{% block titulo %}Equipo e historia · smartYusChaMau{% endblock %}
+{% block descripcion %}Quiénes desarrollamos smartYusChaMau: estudiantes del Magíster en Ingeniería en Informática de la Universidad Andrés Bello, y de dónde viene el nombre.{% endblock %}
+{% block contenido %}
+    <section class="pagina-hero">
+      <div class="contenedor">
+        <p class="insignia">Proyecto Integrador de Ingeniería de Software · UNAB · 2026</p>
+        <h1>El equipo detrás del código y los sensores</h1>
+        <p class="intro intro-hero intro-ancha">Somos estudiantes del <strong>Magíster en Ingeniería en Informática de la Universidad Andrés
+          Bello</strong>, perfeccionando nuestro oficio como futuros maestros de la informática. Este sistema nació
+          como nuestro <strong>Proyecto Integrador de Ingeniería de Software</strong>, pero lo diseñamos con una
+          convicción clara: poner lo que aprendemos en posgrado al servicio real del colegio, con piezas de bajo costo
+          y un diseño que cualquier comunidad escolar pueda replicar.</p>
+      </div>
+    </section>
+
+    <section class="seccion" id="integrantes">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">Quiénes somos y qué hace cada uno</h2>
+        <ul class="equipo">
+          <li class="persona">
+            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">MJ</span></span>
+            <h3>Macarena Jamett</h3>
+            <p class="persona-rol">Internet de las cosas (IoT)</p>
+            <p>Sensores, nodo ESP32 y su conexión con el sitio.</p>
+          </li>
+          <li class="persona">
+            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">JM</span><span
+              class="persona-iniciales">MO</span><span class="persona-iniciales">GE</span></span>
+            <h3>Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</h3>
+            <p class="persona-rol">Gestión y análisis de datos</p>
+            <p>Datos del huerto, tendencias y su uso para decidir.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="seccion seccion-clara" id="historia">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">Cómo nació la idea y el nombre</h2>
+        <div class="contexto-equipo">
+          <div>
+            <h3>¿Por qué «smartYusChaMau»?</h3>
+            <p>Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a
+              <strong>smartYusChaMau</strong>: «YusChaMau» por el espacio del colegio, que se llama YusChaMau, y «smart»
+              por la inteligencia aplicada al aprendizaje.</p>
+          </div>
+          <div>
+            <h3>Articulación con el colegio</h3>
+            <p>Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay
+              un proyecto interespecialidad para potenciar el espacio YusChaMau, y smartYusChaMau busca aportar a esa mejora.</p>
+            <p class="mas"><a href="{{ url_for('tablero.contexto') }}">Conoce el Huerto YusChaMau →</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+{% endblock %}

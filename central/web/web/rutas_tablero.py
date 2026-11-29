@@ -43,6 +43,24 @@ def inicio():
                            envio_configurado=cfg.smtp_configurado)
 
 
+@bp.get("/montaje")
+def montaje():
+    """Cómo se montó el prototipo: los 6 pasos con fotos y lo aprendido en terreno."""
+    return render_template("montaje.html")
+
+
+@bp.get("/contexto", endpoint="contexto")   # la función no se llama «contexto»: ese nombre ya es el helper
+def contexto_yuschamau():
+    """Contexto del Huerto YusChaMau: el proyecto del colegio y por qué trabajamos ahí."""
+    return render_template("contexto.html")
+
+
+@bp.get("/equipo")
+def equipo():
+    """Equipo e historia: quiénes desarrollamos smartYusChaMau y de dónde viene el nombre."""
+    return render_template("equipo.html")
+
+
 @bp.get("/tablero")
 def tablero():
     # ?kiosco=1 en la pantalla del huerto: solo esa pantalla mide latencias (CQ-02/03),

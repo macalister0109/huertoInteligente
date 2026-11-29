@@ -1,0 +1,25 @@
+{# Íconos SVG de las páginas públicas (sin recursos externos). #}
+{% macro icono(nombre) -%}
+<svg class="icono-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor"
+     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+{%- if nombre == 'gota' %}<path d="M12 2.7c3 3.6 6 7.2 6 10.8a6 6 0 0 1-12 0c0-3.6 3-7.2 6-10.8z"/>
+{%- elif nombre == 'termometro' %}<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 17v-5"/>
+{%- elif nombre == 'sol' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+{%- elif nombre == 'docente' %}<circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>
+{%- elif nombre == 'calendario' %}<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>
+{%- elif nombre == 'cuaderno' %}<path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h7M8 12h7"/>
+{%- elif nombre == 'chip' %}<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>
+{%- elif nombre == 'nube' %}<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/>
+{%- elif nombre == 'candado' %}<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+{%- elif nombre == 'reloj' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif nombre == 'pantalla' %}<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>
+{%- elif nombre == 'estudiantes' %}<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 7 0"/>
+{%- elif nombre == 'flecha' %}<path d="M5 12h14M13 6l6 6-6 6"/>
+{%- elif nombre == 'hoja' %}<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19 13 11"/>
+{%- elif nombre == 'cubiertos' %}<path d="M7 2v8a2 2 0 0 0 4 0V2M9 10v12M17 2c-2 2-3 5-3 8h3v12"/>
+{%- elif nombre == 'reciclar' %}<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>
+{%- elif nombre == 'casa' %}<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>
+{%- elif nombre == 'ok' %}<path d="M20 6 9 17l-5-5"/>
+{%- endif %}
+</svg>
+{%- endmacro %}

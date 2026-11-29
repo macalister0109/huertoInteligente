@@ -1,0 +1,60 @@
+{# Esqueleto de las páginas públicas (portada, montaje, contexto y equipo): misma cabecera,
+   menú, pie y estilos. Cada página define `activo`, el título, la descripción y el contenido. #}
+{% from "_menu.html" import menu_principal %}
+{% from "_iconos.html" import icono %}
+{% set inicio = url_for('tablero.inicio') %}
+{# En la portada el botón baja al formulario; en las demás páginas lleva a la portada #}
+{% set enlace_sumate = '#sumate' if activo == 'proyecto' else inicio ~ '#sumate' %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}smartYusChaMau{% endblock %}</title>
+  <meta name="description" content="{% block descripcion %}{% endblock %}">
+  <link rel="icon" type="image/webp" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+</head>
+<body class="landing">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="cabecera">
+    <div class="contenedor cabecera-fila">
+      <a class="emblema" href="{{ inicio }}">
+        <img src="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}" alt="" width="48" height="48">
+        <span><strong>smartYusChaMau</strong><small>Colegio Marista Marcelino Champagnat</small></span>
+      </a>
+      <button class="boton-menu" type="button" aria-expanded="false" aria-controls="menu-landing">
+        <span class="sr">Abrir el menú</span><span aria-hidden="true">☰</span>
+      </button>
+      <div class="menu-landing" id="menu-landing">
+        {{ menu_principal(activo, 'menu-principal') }}
+        <a class="cta cta-chico" href="{{ enlace_sumate }}">Sumarme al piloto {{ icono('flecha') }}</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+{% block contenido %}{% endblock %}
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-grilla">
+      <div class="pie-marca">
+        <img src="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}" alt="" width="48" height="48" loading="lazy">
+        <p><strong>smartYusChaMau</strong><span>Monitoreo de bajo costo de humedad del suelo, temperatura y luz para el
+          huerto escolar.</span></p>
+      </div>
+      <dl class="pie-datos">
+        <div><dt>Piloto</dt><dd>Espacio YusChaMau · Colegio Marista Marcelino Champagnat · Sector El Castillo, La Pintana, Región Metropolitana, Chile</dd></div>
+        <div><dt>Proyecto académico</dt><dd>Proyecto Integrador de Ingeniería de Software · Magíster en Ingeniería en Informática, Universidad Andrés Bello · 2026</dd></div>
+        <div><dt>Equipo</dt><dd>Macarena Jamett, Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</dd></div>
+      </dl>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+</body>
+</html>

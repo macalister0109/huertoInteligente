@@ -1,61 +1,15 @@
-{% from "_menu.html" import menu_principal %}
-{% macro icono(nombre) -%}
-<svg class="icono-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor"
-     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-{%- if nombre == 'gota' %}<path d="M12 2.7c3 3.6 6 7.2 6 10.8a6 6 0 0 1-12 0c0-3.6 3-7.2 6-10.8z"/>
-{%- elif nombre == 'termometro' %}<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 17v-5"/>
-{%- elif nombre == 'sol' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
-{%- elif nombre == 'docente' %}<circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>
-{%- elif nombre == 'calendario' %}<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>
-{%- elif nombre == 'cuaderno' %}<path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h7M8 12h7"/>
-{%- elif nombre == 'chip' %}<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>
-{%- elif nombre == 'nube' %}<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/>
-{%- elif nombre == 'candado' %}<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-{%- elif nombre == 'reloj' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-{%- elif nombre == 'pantalla' %}<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>
-{%- elif nombre == 'estudiantes' %}<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 7 0"/>
-{%- elif nombre == 'flecha' %}<path d="M5 12h14M13 6l6 6-6 6"/>
-{%- elif nombre == 'ok' %}<path d="M20 6 9 17l-5-5"/>
-{%- endif %}
-</svg>
-{%- endmacro %}
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>smartYusChaMau · Huerto inteligente del Colegio Marista Marcelino Champagnat</title>
-  <meta name="description" content="Convierte nuestro huerto escolar en un laboratorio vivo sin sumar carga docente. Monitoreo de bajo costo con un semáforo visual que, si se corta el internet, guarda los datos hasta volver a conectarse.">
-  <link rel="icon" type="image/webp" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
-  <link rel="preload" as="image" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
-</head>
-<body class="landing">
-  <a class="saltar" href="#contenido">Saltar al contenido</a>
-
-  <header class="cabecera">
-    <div class="contenedor cabecera-fila">
-      <a class="emblema" href="{{ url_for('tablero.inicio') }}">
-        <img src="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}" alt="" width="48" height="48">
-        <span><strong>smartYusChaMau</strong><small>Colegio Marista Marcelino Champagnat</small></span>
-      </a>
-      <button class="boton-menu" type="button" aria-expanded="false" aria-controls="menu-landing">
-        <span class="sr">Abrir el menú</span><span aria-hidden="true">☰</span>
-      </button>
-      <div class="menu-landing" id="menu-landing">
-        {{ menu_principal('proyecto', 'menu-principal') }}
-        <a class="cta cta-chico" href="#sumate">Sumarme al piloto {{ icono('flecha') }}</a>
-      </div>
-    </div>
-  </header>
-
-  <main id="contenido">
+{% set activo = 'proyecto' %}
+{% extends "_landing_base.html" %}
+{% from "_iconos.html" import icono %}
+{% block titulo %}smartYusChaMau · Huerto inteligente del Colegio Marista Marcelino Champagnat{% endblock %}
+{% block descripcion %}Protege el huerto que abastece nuestro taller de Gastronomía sin sumar carga docente. Monitoreo de bajo costo con un semáforo visual que, si se corta el internet, guarda los datos hasta volver a conectarse.{% endblock %}
+{% block contenido %}
     {# ------------------------------------------------------------- 1. Hero #}
     <section class="hero">
       <div class="contenedor hero-grilla">
         <div class="hero-texto">
-          <p class="insignia">Espacio Yuschamau · La Pintana · Prototipo activo desde noviembre de 2026</p>
-          <h1>Cómo convertir el huerto de nuestro colegio en un laboratorio vivo sin sumar carga a los docentes (ni perder las plantas en enero)</h1>
+          <p class="insignia">Espacio YusChaMau · Sector El Castillo, La Pintana · Prototipo activo desde noviembre de 2026</p>
+          <h1>Cómo proteger el huerto que abastece nuestro taller de Gastronomía, sin sumar carga a los docentes (ni perder cosechas en enero)</h1>
           <p class="bajada"><strong>smartYusChaMau</strong> mide la humedad del suelo y la temperatura (y, en la próxima
             etapa, las horas de sol) y las traduce en un semáforo digital que cualquier estudiante entiende sin manuales.
             Si se corta el WiFi, guarda las mediciones y las reenvía. Adiós al riego «a ojo».</p>
@@ -177,115 +131,20 @@
               para elegir el mejor lugar del patio. Se activa al instalar el sensor de luz de la próxima etapa.</p>
           </article>
         </div>
-      </div>
-    </section>
-
-    {# ------------------------------------------------ 4. Montaje del prototipo #}
-    <section class="seccion" id="prototipo">
-      <div class="contenedor">
-        <h2 class="titulo-seccion">No es una idea en papel: ya está midiendo dentro del colegio</h2>
-        <p class="intro">El prototipo mínimo viable (PMV) se armó el 27 de noviembre de 2026 con piezas de bajo costo.
-          Como todo buen piloto, partimos validando en una maceta de tomates del huerto del colegio, que hoy mide día y
-          noche en una sala. Así lo construimos y corregimos:</p>
-        <ol class="bitacora">
-          <li class="bitacora-paso">
-            <figure>
-              <img src="{{ url_for('static', filename='img/prototipo-1-armado.webp') }}" width="800" height="592" loading="lazy"
-                   decoding="async" alt="Placa ESP32 sobre una placa de expansión morada, conectada con cables de colores a una protoboard con el sensor de aire y el módulo de la sonda de suelo; la sonda está a un lado.">
-              <figcaption><span class="bitacora-numero">1</span><strong>Armado sobre la mesa</strong>Una placa ESP32 conectada a una protoboard con el sensor DHT11 (temperatura y humedad del aire) y el módulo de la sonda de suelo YL-69. Todo con piezas de bajo costo.</figcaption>
-            </figure>
-          </li>
-          <li class="bitacora-paso">
-            <figure>
-              <img src="{{ url_for('static', filename='img/prototipo-2-sonda-al-aire.webp') }}" width="800" height="800" loading="lazy"
-                   decoding="async" alt="Pantalla pequeña del prototipo que muestra 24 °C, aire 61 % y suelo 0 % seco.">
-              <figcaption><span class="bitacora-numero">2</span><strong>Primera prueba: la sonda al aire</strong>La pantalla OLED muestra 24 °C, 61 % de humedad del aire y el suelo en 0 % «SECO». Así medimos el punto «seco» de la calibración.</figcaption>
-            </figure>
-          </li>
-          <li class="bitacora-paso">
-            <figure>
-              <img src="{{ url_for('static', filename='img/prototipo-3-maceta.webp') }}" width="600" height="800" loading="lazy"
-                   decoding="async" alt="Maceta con plantas de tomate y la sonda enterrada; delante, la protoboard y la pantalla que muestra suelo 100 % agua.">
-              <figcaption><span class="bitacora-numero">3</span><strong>A la maceta de tomates</strong>Enterramos la sonda junto a las plantas de tomate de una maceta del huerto del colegio. La pantalla saltó a 100 % «AGUA» (más abajo contamos por qué).</figcaption>
-            </figure>
-          </li>
-          <li class="bitacora-paso">
-            <figure>
-              <img src="{{ url_for('static', filename='img/prototipo-4-wifi.webp') }}" width="599" height="800" loading="lazy"
-                   decoding="async" alt="Pantalla del prototipo con el texto WiFi OK, la hora 16:30, 25 °C y suelo 100 % agua.">
-              <figcaption><span class="bitacora-numero">4</span><strong>Conectado a internet</strong>«WiFi OK» y la hora tomada de internet. Cada 30 segundos el nodo envía su medición al sitio por una conexión segura (HTTPS).</figcaption>
-            </figure>
-          </li>
-          <li class="bitacora-paso">
-            <figure>
-              <img src="{{ url_for('static', filename='img/prototipo-5-pendientes.webp') }}" width="800" height="782" loading="lazy"
-                   decoding="async" alt="Pantalla del prototipo con el indicador de lecturas pendientes, aire 60 % y suelo 100 % agua, junto a la placa alimentada por un cable USB rojo.">
-              <figcaption><span class="bitacora-numero">5</span><strong>Sin perder mediciones</strong>«Pend» cuenta las mediciones que el nodo guarda en su memoria mientras esperan ser enviadas. Si se corta el WiFi, las reenvía al volver la conexión.</figcaption>
-            </figure>
-          </li>
-          <li class="bitacora-paso">
-            <figure>
-              <img src="{{ url_for('static', filename='img/prototipo-6-sala.webp') }}" width="599" height="800" loading="lazy"
-                   decoding="async" alt="Mesa de una sala de clases con la maceta de tomates, el prototipo y un cargador USB conectado al enchufe de la mesa.">
-              <figcaption><span class="bitacora-numero">6</span><strong>Instalado en una sala del colegio</strong>Conectado a un cargador USB, el prototipo mide de día y de noche, y sus datos se ven en «Camas en vivo».</figcaption>
-            </figure>
-          </li>
-        </ol>
-        <aside class="aprendizaje">
-          {{ icono('gota') }}
+        <aside class="invitacion">
+          <img src="{{ url_for('static', filename='img/prototipo-3-maceta.webp') }}" width="600" height="800" loading="lazy"
+               decoding="async" alt="Maceta con plantas de tomate y la sonda del prototipo enterrada junto a ellas.">
           <div>
-            <h3>Lo que aprendimos en terreno: calibrar con la tierra real</h3>
-            <p>Calibramos la sonda primero con un vaso de agua, pero la tierra húmeda de la maceta dio una señal todavía
-              más «mojada» que el agua sola, y la pantalla marcaba siempre 100 %. En lugar de detenernos, programamos la
-              recalibración desde la web, sin desconectar la placa y recalculando las mediciones ya guardadas. La
-              calibración definitiva la haremos con la tierra de la maceta saturada de agua.</p>
+            <h3>No es una idea en papel</h3>
+            <p>El prototipo se armó el 27 de noviembre de 2026 con piezas de bajo costo y ya mide día y noche una maceta
+              de tomates en una sala del colegio. Te mostramos cada paso, con fotos, y lo que corregimos en terreno.</p>
+            <a class="enlace-secundario" href="{{ url_for('tablero.montaje') }}">Cómo lo montamos paso a paso →</a>
           </div>
         </aside>
-        <p class="accion-centrada"><a class="cta cta-chico" href="{{ url_for('tablero.tablero') }}">Ver las mediciones reales en vivo {{ icono('flecha') }}</a></p>
       </div>
     </section>
 
-    {# ------------------------------------------------------- 5. Hoja de ruta #}
-    <section class="seccion seccion-clara" id="ruta">
-      <div class="contenedor">
-        <h2 class="titulo-seccion">Cómo crece y se implementa el proyecto: dos etapas claras</h2>
-        <ol class="ruta">
-          <li class="paso">
-            <span class="paso-numero">1</span>
-            <div>
-              <h3>{{ icono('chip') }} Hoy: prototipo 1 activo</h3>
-              <ul class="lista-ruta">
-                <li>Un nodo <strong>ESP32</strong> con una sonda de humedad de suelo y un sensor <strong>DHT11</strong>
-                  (temperatura y humedad del aire), en una maceta de tomates.</li>
-                <li>Envía una medición cada 30 segundos por <strong>HTTPS</strong> a nuestro servidor. Si se corta el
-                  WiFi, las guarda en una cola local y las reenvía al volver la conexión.</li>
-                <li>Tarjetas de colores en «Camas en vivo», con gráficos e historial descargable para las clases.</li>
-                <li>Tendencia de secado y tiempo estimado hasta el próximo riego (<strong>regresión lineal</strong>), y
-                  contraste con el clima de la zona.</li>
-              </ul>
-            </div>
-          </li>
-          <li class="paso">
-            <span class="paso-numero">2</span>
-            <div>
-              <h3>{{ icono('nube') }} Próxima etapa en el colegio</h3>
-              <ul class="lista-ruta lista-meta">
-                <li>Un nodo en cada cama de cultivo.</li>
-                <li>Un equipo central en el mismo colegio (<strong>Raspberry Pi</strong> con broker MQTT), funcionando
-                  de forma <strong>híbrida</strong>: usa el internet del colegio y, si la conexión se corta, guarda los
-                  datos hasta volver a conectarse.</li>
-                <li>Sensores <strong>BME280</strong> (aire) y <strong>BH1750</strong> (luz), y alimentación con
-                  <strong>paneles solares</strong> para no depender de la red eléctrica.</li>
-                <li>Respaldo en la nube y alertas en el celular del docente para cuidar el huerto los fines de semana y
-                  en las vacaciones de verano.</li>
-              </ul>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    {# --------------------------------------------------------- 6. Calidad #}
+    {# --------------------------------------------------------- 4. Calidad #}
     <section class="seccion seccion-azul">
       <div class="contenedor">
         <h2 class="titulo-seccion">Compromisos de calidad que se miden, no se prometen</h2>
@@ -299,50 +158,37 @@
       </div>
     </section>
 
-    {# ------------------------------------------------------- 7. Equipo #}
-    <section class="seccion seccion-clara" id="equipo">
+    {# ------------------------------------------------- 5. Hoja de ruta (resumen) #}
+    <section class="seccion seccion-clara" id="ruta">
       <div class="contenedor">
-        <h2 class="titulo-seccion">El equipo detrás del código y los sensores</h2>
-        <p class="intro intro-ancha">Somos estudiantes del <strong>Magíster en Ingeniería en Informática de la Universidad Andrés
-          Bello</strong>, perfeccionando nuestro oficio como futuros maestros de la informática. Este sistema nació
-          como nuestro <strong>Proyecto Integrador de Ingeniería de Software</strong>, pero lo diseñamos con una
-          convicción clara: poner lo que aprendemos en posgrado al servicio real del colegio, con piezas de bajo costo
-          y un diseño que cualquier comunidad escolar pueda replicar.</p>
-        <ul class="equipo">
-          <li class="persona">
-            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">MJ</span></span>
-            <h3>Macarena Jamett</h3>
-            <p class="persona-rol">Internet de las cosas (IoT)</p>
-            <p>Sensores, nodo ESP32 y su conexión con el sitio.</p>
+        <h2 class="titulo-seccion">Cómo crece y se implementa el proyecto: dos etapas claras</h2>
+        <ol class="ruta">
+          <li class="paso">
+            <span class="paso-numero">1</span>
+            <div>
+              <h3>{{ icono('chip') }} Hoy: prototipo 1 activo</h3>
+              <p>Un nodo <strong>ESP32</strong> en una maceta de tomates mide la humedad del suelo y la temperatura, envía
+                una medición cada 30 segundos por HTTPS y, si se corta el WiFi, las guarda y las reenvía. Ya calcula la
+                tendencia de secado (regresión lineal).</p>
+            </div>
           </li>
-          <li class="persona">
-            <span class="persona-avatares" aria-hidden="true"><span class="persona-iniciales">JM</span><span
-              class="persona-iniciales">MO</span><span class="persona-iniciales">GE</span></span>
-            <h3>Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</h3>
-            <p class="persona-rol">Gestión y análisis de datos</p>
-            <p>Datos del huerto, tendencias y su uso para decidir.</p>
+          <li class="paso">
+            <span class="paso-numero">2</span>
+            <div>
+              <h3>{{ icono('nube') }} Próxima etapa en el colegio</h3>
+              <p>Un nodo en cada cama, un equipo central (Raspberry Pi) en el mismo colegio funcionando de forma
+                <strong>híbrida</strong>, sensores de aire y de luz, paneles solares y alertas en el celular del docente.</p>
+            </div>
           </li>
-        </ul>
-        <div class="contexto-equipo">
-          <div>
-            <h3>Articulación con el colegio</h3>
-            <p>Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay
-              un proyecto interespecialidad para potenciar el espacio Yuschamau, y smartYusChaMau busca aportar a esa mejora.</p>
-          </div>
-          <div>
-            <h3>¿Por qué «smartYusChaMau»?</h3>
-            <p>Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a
-              <strong>smartYusChaMau</strong>: «YusChaMau» por el espacio del colegio, que se llama Yuschamau, y «smart»
-              por la inteligencia aplicada al aprendizaje.</p>
-          </div>
-        </div>
+        </ol>
+        <p class="accion-centrada"><a class="enlace-secundario" href="{{ url_for('tablero.montaje') }}#comparativa">Ver el detalle técnico de cada etapa →</a></p>
       </div>
     </section>
 
-    {# ------------------------------------------------------- 8. Formulario #}
+    {# ------------------------------------------------------- 6. Formulario #}
     <section class="seccion" id="sumate">
       <div class="contenedor angosto">
-        <h2 class="titulo-seccion">Hagamos que el espacio Yuschamau florezca con ciencia y comunidad</h2>
+        <h2 class="titulo-seccion">Hagamos que el espacio YusChaMau florezca con ciencia y comunidad</h2>
         <p class="intro">Ya construimos el prototipo y la plataforma web. Ahora necesitamos tu mirada para llevarlo a las
           camas reales del huerto. Según tu rol, sumarte significa:</p>
         <ul class="roles">
@@ -383,24 +229,4 @@
         {% endif %}
       </div>
     </section>
-  </main>
-
-  <footer class="pie">
-    <div class="contenedor pie-grilla">
-      <div class="pie-marca">
-        <img src="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}" alt="" width="48" height="48" loading="lazy">
-        <p><strong>smartYusChaMau</strong><span>Monitoreo de bajo costo de humedad del suelo, temperatura y luz para el
-          huerto escolar.</span></p>
-      </div>
-      <dl class="pie-datos">
-        <div><dt>Piloto</dt><dd>Espacio Yuschamau · Colegio Marista Marcelino Champagnat · La Pintana, Región Metropolitana, Chile</dd></div>
-        <div><dt>Proyecto académico</dt><dd>Proyecto Integrador de Ingeniería de Software · Magíster en Ingeniería en Informática, Universidad Andrés Bello · 2026</dd></div>
-        <div><dt>Equipo</dt><dd>Macarena Jamett, Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</dd></div>
-      </dl>
-    </div>
-  </footer>
-
-  <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
-</body>
-</html>
+{% endblock %}

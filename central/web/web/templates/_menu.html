@@ -1,5 +1,5 @@
-{# Menú principal en tres partes, para no abrumar al visitante:
-     1. «El proyecto» (submenú): las secciones de la portada, cada una con una línea que dice qué hay ahí.
+{# Menú principal en tres partes, para no abrumar al visitante (6 vistas en total):
+     1. «El proyecto» (submenú): las 4 páginas públicas, cada una con una línea que dice qué hay ahí.
      2. «Camas en vivo»: la acción principal para observar los datos (enlace directo).
      3. «Configuración»: al final y discreta, porque es para el equipo del proyecto (con PIN).
    La pantalla del huerto (?kiosco=1) no va aquí: mide las metas CQ-02/03 y solo debe abrirse en el
@@ -7,19 +7,22 @@
    Los grupos usan <details>: se abren con clic o teclado aunque falle el JavaScript;
    static/js/menu.js solo los cierra al hacer clic afuera, al elegir una opción o con Esc. #}
 {% macro menu_principal(activo='', clase='menu-principal') %}
-{% set en_proyecto = activo == 'proyecto' %}
-{% set inicio = url_for('tablero.inicio') %}
+{% set paginas = [
+  ('proyecto', url_for('tablero.inicio'), 'Inicio', 'El problema, la solución y cómo sumarse'),
+  ('montaje', url_for('tablero.montaje'), 'Cómo se montó', 'El prototipo paso a paso, con fotos'),
+  ('contexto', url_for('tablero.contexto'), 'Contexto: Huerto YusChaMau', 'El proyecto del colegio desde 2019'),
+  ('equipo', url_for('tablero.equipo'), 'Equipo e historia', 'Quiénes lo desarrollamos y por qué'),
+] %}
+{% set en_proyecto = activo in ('proyecto', 'montaje', 'contexto', 'equipo') %}
 <nav class="{{ clase }}" aria-label="Menú principal">
   <ul>
     <li>
       <details class="submenu">
         <summary{% if en_proyecto %} class="activo"{% endif %}>El proyecto</summary>
         <ul>
-          <li><a href="{{ inicio }}" {% if en_proyecto %}aria-current="page"{% endif %}>Inicio<small>Qué es smartYusChaMau</small></a></li>
-          <li><a href="{{ inicio }}#solucion">Cómo funciona<small>Suelo y temperatura en un semáforo</small></a></li>
-          <li><a href="{{ inicio }}#prototipo">El prototipo<small>Cómo lo armamos, paso a paso y con fotos</small></a></li>
-          <li><a href="{{ inicio }}#ruta">Hoja de ruta<small>Lo que funciona hoy y la próxima etapa</small></a></li>
-          <li><a href="{{ inicio }}#equipo">Equipo<small>Quiénes lo desarrollamos</small></a></li>
+          {% for clave, enlace, nombre, ayuda in paginas %}
+          <li><a href="{{ enlace }}" {% if activo == clave %}aria-current="page"{% endif %}>{{ nombre }}<small>{{ ayuda }}</small></a></li>
+          {% endfor %}
         </ul>
       </details>
     </li>
