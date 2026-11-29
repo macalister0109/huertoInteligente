@@ -19,19 +19,23 @@
   }
 
   // --------------------------------------------------- simulador de la cama
+  // Mismas etiquetas y acciones que las tarjetas reales de «Camas en vivo» (tablero.js)
   const ESTADOS = {
     verde: {
-      nombre: "Cama A", cultivo: "Tomates · zona central", icono: "✔", mensaje: "Todo bien: cultivo protegido",
-      humedad: "54 %", ideal: "ideal 30 a 70 %", temp: "24 °C", luz: "6,8 h", pie: "Medido hace 1 min",
+      nombre: "Cama A", cultivo: "Tomates · zona central", icono: "✔", etiqueta: "Todo bien · cultivo protegido",
+      accion: "No hace falta regar ahora",
+      humedad: "54 %", ideal: "ideal 30–70 %", temp: "24 °C", luz: "6,8 h", pie: "Medido hace 1 min",
       nota: "Verde: humedad, temperatura y luz están en rango óptimo. Nadie riega de más.",
     },
     rojo: {
-      nombre: "Cama B", cultivo: "Tomates · zona central", icono: "!", mensaje: "Revisar: Cama B seca (22 %)",
-      humedad: "22 %", ideal: "ideal 30 a 70 %", temp: "31 °C", luz: "7,2 h", pie: "Aviso generado en menos de 5 min",
+      nombre: "Cama B", cultivo: "Tomates · zona central", icono: "!", etiqueta: "Acción necesaria · Cama B seca (22 %)",
+      accion: "Regar esta cama ahora",
+      humedad: "22 %", ideal: "ideal 30–70 %", temp: "31 °C", luz: "7,2 h", pie: "Aviso generado en menos de 5 min",
       nota: "Rojo: el calor de la tarde secó la cama. El aviso aparece una sola vez mientras siga seca, evitando alertas repetitivas.",
     },
     gris: {
-      nombre: "Cama C", cultivo: "Lechugas · zona central", icono: "?", mensaje: "Sensor sin conexión",
+      nombre: "Cama C", cultivo: "Lechugas · zona central", icono: "?", etiqueta: "Sin lectura reciente",
+      accion: "Revisar el sensor o el WiFi antes de regar",
       humedad: "—", ideal: "sin lecturas", temp: "—", luz: "—", pie: "Última lectura hace más de 2 h",
       nota: "Gris: el sensor lleva más de 2 horas sin enviar datos. Así nadie toma decisiones a ciegas con lecturas viejas.",
     },

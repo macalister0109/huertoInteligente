@@ -19,14 +19,22 @@ def test_la_pagina_principal_es_la_del_proyecto(cliente):
     html = r.get_data(as_text=True)
     assert r.status_code == 200
     assert "laboratorio vivo sin sumar carga a los docentes" in html
-    assert "Quiero sumarme al piloto del colegio" in html
+    assert "Quiero participar en el piloto" in html and "Sumarme al piloto" in html
     assert 'id="sumate"' in html and 'href="#sumate"' in html
     for seccion in ("El valor educativo de un huerto muere", "pedagogía de la sencillez",
-                    "dos etapas claras", "Compromisos de calidad", "Quiero sumarme al piloto smartYusChaMau"):
+                    "dos etapas claras", "Compromisos de calidad", "Quiero ser parte del piloto smartYusChaMau"):
         assert seccion in html
     # El dato del 33 % / 32 % va con su fuente y su alcance
     assert "Trees.com (enero de 2022)" in html and "evidencia indirecta" in html
-    assert 'href="/tablero"' in html and "Ver las camas reales en vivo" in html
+    assert 'href="/tablero"' in html and "Ver las mediciones reales en vivo" in html
+    # Sin códigos internos de ingeniería a la vista del visitante
+    assert "HU-0" not in html and "Meta CQ" not in html
+    for etiqueta in ("Reacción en clase", "Lectura instantánea", "Cero manuales", "Privacidad total"):
+        assert etiqueta in html
+    # Orden de persuasión: problema → solución → prototipo → hoja de ruta → calidad → equipo → formulario
+    orden = ['id="solucion"', 'id="prototipo"', 'id="ruta"', "Compromisos de calidad", 'id="equipo"', 'id="sumate"']
+    posiciones = [html.index(marca) for marca in orden]
+    assert posiciones == sorted(posiciones)
 
 
 def test_la_direccion_anterior_redirige_al_inicio(cliente):
@@ -46,7 +54,8 @@ def test_pagina_sin_recursos_externos(cliente):
 def test_menu_con_las_opciones_actuales(cliente):
     for pagina in ("/", "/tablero"):
         html = cliente.get(pagina).get_data(as_text=True)
-        for texto, enlace in (("Inicio", "/"), ("El prototipo", "/#prototipo"), ("Equipo", "/#equipo"),
+        for texto, enlace in (("Inicio", "/"), ("Cómo funciona", "/#solucion"), ("El prototipo", "/#prototipo"),
+                              ("Hoja de ruta", "/#ruta"), ("Equipo", "/#equipo"),
                               ("Camas en vivo", "/tablero"), ("Configuración", "/configuracion/")):
             assert f'href="{enlace}"' in html and texto in html
         # La pantalla del huerto mide CQ-02/03: no se ofrece a los visitantes

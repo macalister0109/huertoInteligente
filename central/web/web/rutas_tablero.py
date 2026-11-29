@@ -109,9 +109,13 @@ def api_tablero():
             if estados is None:
                 estados = consultas.ultimos_estados(conn)
             tarjeta = _tarjeta_desde_bd(conn, cama, estados.get(cama["id"]))
-        # Nombre y cultivo siempre desde la BD (pueden haber cambiado recién)
+        # Nombre, cultivo y rango ideal siempre desde la BD (pueden haber cambiado recién)
+        rango = rango_efectivo(cama)
         camas.append({**tarjeta, "cama_id": cama["id"], "nombre": cama["nombre"],
                       "cultivo": cama["cultivo_nombre"],
+                      "rango": {"humedad_min": rango.humedad_min, "humedad_max": rango.humedad_max,
+                                "temp_min": rango.temp_min, "temp_max": rango.temp_max,
+                                "horas_luz_min": rango.horas_luz_min},
                       "conexion": ctx.difusor.conexiones.get(cama["nodo_id"])})
     return jsonify(camas=camas, central_conectada=ctx.difusor.conectado,
                    hora_servidor=iso(ctx.reloj()))

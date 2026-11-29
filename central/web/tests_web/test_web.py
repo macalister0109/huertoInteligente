@@ -39,6 +39,16 @@ def test_modo_kiosco(cliente):
     assert r.status_code == 302 and r.headers["Location"].endswith("/tablero?kiosco=1")
 
 
+def test_camas_en_vivo_explica_que_hacer(cliente):
+    html = " ".join(cliente.get("/tablero").get_data(as_text=True).split())
+    assert "Camas en vivo · Huerto del colegio" in html
+    assert "Si una tarjeta pasa a rojo, actúa según la indicación" in html
+    assert 'id="estado-vivo"' in html
+    # Leyenda de colores: verde, rojo y gris (más de 2 h sin datos)
+    for texto in ("<strong>Verde:</strong>", "<strong>Rojo:</strong>", "<strong>Gris:</strong> más de 2 h sin datos"):
+        assert texto in html
+
+
 # =========================================================================
 # API del tablero
 # =========================================================================
@@ -55,6 +65,8 @@ def test_tablero_usa_la_tarjeta_del_procesador(cliente, datos, difusor):
     assert (t["color"], t["mensaje"], t["horas_luz_hoy"]) == ("rojo", "Revisar: humedad 22 %", 3.5)
     assert t["nombre"] == "Cama A"            # el nombre siempre viene fresco de la BD
     assert t["cultivo"] == "tomate" and t["conexion"] == "online"
+    # El rango ideal viene de la BD para mostrar «ideal 30 a 70 %» bajo cada valor
+    assert set(t["rango"]) == {"humedad_min", "humedad_max", "temp_min", "temp_max", "horas_luz_min"}
 
 
 def test_tablero_sin_tarjeta_usa_la_bd(cliente, datos):

@@ -19,6 +19,17 @@ const Huerto = (() => {
     return esHoy(fecha) ? texto : `${formatoDia.format(fecha)} ${texto}`;
   }
 
+  /** «hace menos de 1 min», «hace 12 min», «hace 3 h», «hace 2 días» (lenguaje simple). */
+  function hace(iso) {
+    if (!iso) return "—";
+    const minutos = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+    if (minutos < 1) return "hace menos de 1 min";
+    if (minutos < 60) return `hace ${minutos} min`;
+    const horas = Math.floor(minutos / 60);
+    if (horas < 48) return `hace ${horas} h`;
+    return `hace ${Math.floor(horas / 24)} días`;
+  }
+
   /** "25 nov" (día en hora de Chile). */
   const dia = (iso) => (iso ? formatoDia.format(new Date(iso)) : "—");
 
@@ -93,5 +104,5 @@ const Huerto = (() => {
     document.querySelectorAll("time[data-iso]").forEach((t) => { t.textContent = hora(t.dataset.iso); });
   });
 
-  return { hora, dia, entero, decimal, el, avisoConexion, obtenerJson, enviarJson, dibujarAvisos };
+  return { hora, hace, dia, entero, decimal, el, avisoConexion, obtenerJson, enviarJson, dibujarAvisos };
 })();

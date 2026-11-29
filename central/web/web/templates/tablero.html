@@ -4,7 +4,18 @@
 {% block atributos_body %}data-kiosco="{{ '1' if kiosco else '0' }}"{% endblock %}
 {% block clase_main %}tablero{% endblock %}
 
+{% block titulo %}Camas en vivo · smartYusChaMau{% endblock %}
+
 {% block contenido %}
+<header class="tablero-cabecera">
+  <div>
+    <h1>Camas en vivo · Huerto del colegio</h1>
+    <p>Lecturas directas de los sensores de cada cama. Si una tarjeta pasa a rojo, actúa según la indicación; si está
+      en verde, las plantas están protegidas.</p>
+  </div>
+  <p id="estado-vivo" class="estado-vivo" role="status" aria-live="polite" hidden></p>
+</header>
+
 <section id="clima-exterior" class="clima-exterior" aria-label="Clima exterior de la zona" aria-live="polite" hidden></section>
 
 <section id="camas" class="camas" aria-label="Camas del huerto">
@@ -20,6 +31,15 @@
   <ul id="avisos-resueltos" class="lista-avisos resueltos">
     <li class="vacio">—</li>
   </ul>
+</aside>
+
+<aside class="leyenda" aria-label="Qué significa cada color">
+  <p><span class="leyenda-marca estado-verde" aria-hidden="true">✔</span><strong>Verde:</strong> todo en rango; nadie
+    riega de más.</p>
+  <p><span class="leyenda-marca estado-rojo" aria-hidden="true">!</span><strong>Rojo:</strong> hay que actuar hoy; la
+    tarjeta dice qué hacer.</p>
+  <p><span class="leyenda-marca estado-gris" aria-hidden="true">?</span><strong>Gris:</strong> más de 2 h sin datos;
+    revisar a mano antes de decidir.</p>
 </aside>
 {% endblock %}
 

@@ -27,13 +27,61 @@
 
   const ICONO = { verde: "✔", rojo: "!", gris: "?", sin_configurar: "⚙" };
 
+  // Microcopy de las tarjetas: qué significa el color y qué hacer, en menos de 5 segundos.
+  // Solo traduce el color y los avisos que ya calcula el procesador (no decide nada nuevo).
+  const ETIQUETA = {
+    verde: "Todo bien · cultivo protegido", rojo: "Acción necesaria",
+    gris: "Sin lectura reciente", sin_configurar: "Falta configurar el cultivo",
+  };
+  const ACCION_AVISO = {
+    suelo_seco: "Regar esta cama ahora",
+    suelo_encharcado: "No regar hoy: la tierra tiene exceso de agua",
+    helada: "Cubre la planta",
+    calor: "Dale sombra y revisa la humedad",
+    poca_luz: "Considera moverla a un lugar con más sol",
+  };
+  const ACCION_VERDE = "No hace falta regar ahora";
+  const ACCION_GRIS = "Revisa el sensor o la conexión WiFi antes de regar (no decidas a ciegas)";
+  // Igual que MINUTOS_SIN_DATOS_GRIS por defecto (120): pasado eso, la señal ya no es reciente
+  const MINUTOS_SIN_SENAL = 120;
+  const MINUTOS_EN_VIVO = 5;
+
+  const avisosPorCama = new Map(); // cama_id -> tipos de avisos abiertos
+  const estadoVivo = document.getElementById("estado-vivo");
+
   // ------------------------------------------------------------ tarjetas
 
-  function valor(etiqueta, numero, unidad, textoSinDato = "Sin dato") {
+  function valor(etiqueta, numero, unidad, textoSinDato = "Sin dato", ideal = null) {
     const sinDato = numero === null || numero === undefined;
     return H.el("div", {},
       H.el("dt", {}, etiqueta),
-      H.el("dd", { class: sinDato ? "sin-dato" : null }, sinDato ? textoSinDato : `${numero} ${unidad}`));
+      H.el("dd", { class: sinDato ? "sin-dato" : null }, sinDato ? textoSinDato : `${numero} ${unidad}`),
+      ideal && !sinDato ? H.el("small", { class: "ideal" }, ideal) : null);
+  }
+
+  /** «ideal 30–70 %», «ideal desde 30 %» o null si la cama no tiene rango. */
+  function textoIdeal(minimo, maximo, unidad) {
+    const n = (v) => H.entero(v);
+    if (minimo != null && maximo != null) return `ideal ${n(minimo)}–${n(maximo)} ${unidad}`;
+    if (minimo != null) return `ideal desde ${n(minimo)} ${unidad}`;
+    if (maximo != null) return `ideal hasta ${n(maximo)} ${unidad}`;
+    return null;
+  }
+
+  /** Qué hacer con una cama en rojo, según sus avisos abiertos. */
+  function accionRoja(t) {
+    const tipos = avisosPorCama.get(t.cama_id) || [];
+    const acciones = [...new Set(tipos.map((tipo) => ACCION_AVISO[tipo]).filter(Boolean))];
+    return acciones.length ? acciones.join(" · ") : "Revisa la cama según el aviso";
+  }
+
+  function lineaAccion(t) {
+    if (t.color === "rojo") {
+      return [H.el("p", { class: "accion" }, accionRoja(t)),
+        H.el("p", { class: "accion-nota" }, "Este aviso no se repite mientras la condición continúe.")];
+    }
+    if (t.color === "gris") return H.el("p", { class: "accion" }, ACCION_GRIS);
+    return null;
   }
 
   function textoLuz(t) {
@@ -43,24 +91,35 @@
 
   function crearTarjeta(t) {
     const l = t.lectura;
+    const r = t.rango || {};
     const [luz, unidadLuz, sinLuz] = textoLuz(t);
     const pie = [];
-    if (l) pie.push(H.el("span", {}, `Medido: ${H.hora(l.medido_en)}`));
-    else pie.push(H.el("span", {}, t.texto_lectura || "Sin lecturas"));
+    if (l) {
+      const cuando = `${H.hace(l.medido_en)} (${H.hora(l.medido_en)})`;
+      pie.push(H.el("span", {}, t.color === "gris" ? `Último dato válido: ${cuando}` : `Medido ${cuando}`));
+    } else pie.push(H.el("span", {}, t.texto_lectura || "Sin lecturas"));
     if (t.conexion === "offline") pie.push(H.el("span", { class: "desconectado" }, "Equipo desconectado"));
     pie.push(H.el("a", { href: `/cama/${t.cama_id}` }, "Ver gráficos"));
+
+    // En verde el mensaje del procesador («Todo bien») ya está en la etiqueta: se muestra la acción
+    const mensaje = t.color === "verde" ? ACCION_VERDE : t.mensaje;
+    const luzMin = r.horas_luz_min != null ? `mín. ${H.decimal(r.horas_luz_min)} h` : null;
 
     return H.el("article", { class: `tarjeta estado-${t.color}`, id: `cama-${t.nodo_id}`, "aria-live": "polite" },
       H.el("header", { class: "tarjeta-cabecera" },
         H.el("h2", {}, t.nombre),
         H.el("span", { class: "cultivo" }, t.cultivo ? t.cultivo : "sin cultivo")),
+      H.el("p", { class: "etiqueta-estado" }, ETIQUETA[t.color] || ""),
       H.el("p", { class: "mensaje" },
         H.el("span", { class: "icono", "aria-hidden": "true" }, ICONO[t.color] || "?"),
-        H.el("span", {}, t.mensaje)),
+        H.el("span", {}, mensaje)),
+      lineaAccion(t),
       H.el("dl", { class: "valores" },
-        valor("Humedad del suelo", l ? H.entero(l.suelo_prom) : null, "%"),
-        valor("Temperatura", l ? H.entero(l.temp) : null, "°C"),
-        valor("Luz hoy", luz, unidadLuz, sinLuz)),
+        valor("Humedad del suelo", l ? H.entero(l.suelo_prom) : null, "%", "Sin dato",
+          textoIdeal(r.humedad_min, r.humedad_max, "%")),
+        valor("Temperatura", l ? H.entero(l.temp) : null, "°C", "Sin dato",
+          textoIdeal(r.temp_min, r.temp_max, "°C")),
+        valor("Horas de luz hoy", luz, unidadLuz, sinLuz, luz !== null ? luzMin : null)),
       lineaTendencia(tendencias.get(t.nodo_id)),
       Clima ? Clima.lineaTarjeta(comparaciones.get(t.nodo_id)) : null,
       H.el("p", { class: "pie-tarjeta" }, pie));
@@ -83,16 +142,42 @@
     contenedor.replaceChildren(...(ordenadas.length
       ? ordenadas.map(crearTarjeta)
       : [H.el("p", { class: "vacio" }, "Todavía no hay camas. Aparecen solas cuando un equipo envía su primera medición.")]));
+    actualizarEstadoVivo();
   }
 
   function actualizarTarjeta(t) {
     const anterior = tarjetas.get(t.nodo_id) || {};
-    // La tarjeta del procesador no trae el estado de conexión: se conserva
-    const datos = { conexion: anterior.conexion, ...t };
+    // La tarjeta del procesador no trae el estado de conexión ni el rango ideal: se conservan
+    const datos = { conexion: anterior.conexion, rango: anterior.rango, ...t };
     tarjetas.set(t.nodo_id, datos);
     const nodo = document.getElementById(`cama-${t.nodo_id}`);
     if (nodo && anterior.nombre === datos.nombre) nodo.replaceWith(crearTarjeta(datos));
     else dibujarTodas();
+    actualizarEstadoVivo();
+  }
+
+  /** Indicador general: «En vivo», «Con retraso» o «Sin señal reciente», según la última medición. */
+  function actualizarEstadoVivo() {
+    if (!estadoVivo) return;
+    const fechas = [...tarjetas.values()]
+      .map((t) => t.lectura && t.lectura.medido_en).filter(Boolean)
+      .map((iso) => new Date(iso).getTime());
+    if (!fechas.length) { estadoVivo.hidden = true; return; }
+    const ultima = new Date(Math.max(...fechas)).toISOString();
+    const minutos = (Date.now() - Date.parse(ultima)) / 60000;
+    let clase, texto;
+    if (minutos <= MINUTOS_EN_VIVO) {
+      clase = "vivo"; texto = `En vivo · Actualizado ${H.hace(ultima)} (el nodo envía cada 30 s)`;
+    } else if (minutos <= MINUTOS_SIN_SENAL) {
+      clase = "retraso"; texto = `Con retraso · Última medición ${H.hace(ultima)}`;
+    } else {
+      clase = "sin-senal";
+      texto = `Sin señal reciente · Última medición ${H.hace(ultima)}. Si el nodo perdió el WiFi, guarda las ` +
+        "mediciones y las envía al reconectarse";
+    }
+    estadoVivo.className = `estado-vivo ${clase}`;
+    estadoVivo.textContent = texto;
+    estadoVivo.hidden = false;
   }
 
   // ------------------------------------------------- mediciones de calidad
@@ -142,6 +227,13 @@
   async function cargarAvisos() {
     try {
       const datos = await H.obtenerJson("/api/alertas");
+      // Las tarjetas en rojo dicen qué hacer según sus avisos abiertos
+      avisosPorCama.clear();
+      for (const a of datos.abiertas) {
+        if (!avisosPorCama.has(a.cama_id)) avisosPorCama.set(a.cama_id, []);
+        avisosPorCama.get(a.cama_id).push(a.tipo);
+      }
+      if (tarjetas.size) dibujarTodas();
       H.dibujarAvisos(listaAbiertos, datos.abiertas, "No hay avisos. ¡Todo en orden!");
       H.dibujarAvisos(listaResueltos, datos.resueltas_hoy, "Ninguno por ahora.");
       confirmarAvisosVisibles(datos.abiertas);
@@ -220,4 +312,6 @@
   // Respaldo por si se pierde algún evento
   setInterval(cargarTablero, RECARGA_MS);
   setInterval(cargarAvisos, RECARGA_MS);
+  // «hace X min» del indicador general avanza aunque no lleguen lecturas
+  setInterval(actualizarEstadoVivo, 30_000);
 })();

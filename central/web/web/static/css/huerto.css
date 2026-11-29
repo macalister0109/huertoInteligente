@@ -390,3 +390,48 @@ button:active { transform: translateY(0); }
 .tabla-zonas input { min-width: 4.5rem; padding: 0.4rem 0.5rem; }
 .tabla-zonas td { padding: 0.25rem 0.35rem; }
 .tabla-zonas input::placeholder { color: #94a3b8; }
+
+/* Submenú mejorado: cada opción con una línea de ayuda; Configuración discreta (es para el equipo) */
+.submenu > ul { min-width: 19rem; }
+.submenu > ul a small { display: block; margin-top: 0.1rem; font-size: 0.74rem; opacity: 0.72; white-space: normal;
+  text-decoration: none; }
+.submenu > ul a { line-height: 1.25; }
+.menu-equipo { opacity: 0.7; font-size: 0.85em; }
+.menu-equipo:hover, .menu-equipo[aria-current="page"] { opacity: 1; }
+/* ------------------------------------------- Camas en vivo: encabezado, estados y leyenda */
+.tablero-cabecera { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.5rem 1.5rem; }
+.tablero-cabecera h1 { margin: 0 0 0.2rem; font-size: clamp(1.4rem, 2.6vw, 2rem); letter-spacing: -0.01em; }
+.tablero-cabecera p { margin: 0; color: var(--texto-suave); max-width: 46rem; font-size: 0.95rem; }
+.estado-vivo { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.9rem; border-radius: 999px;
+  font-size: 0.85rem; font-weight: 700; border: 2px solid currentColor; }
+.estado-vivo::before { content: ""; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: currentColor; flex: none; }
+.estado-vivo.vivo { color: var(--ok-fuerte); background: #ecfdf5; }
+.estado-vivo.vivo::before { animation: latido 2s ease-in-out infinite; }
+.estado-vivo.retraso { color: #92400e; background: #fffbeb; }
+.estado-vivo.sin-senal { color: var(--sin-conexion-fuerte); background: #f1f5f9; }
+@keyframes latido { 50% { opacity: 0.35; } }
+
+/* Etiqueta del estado (el color nunca va solo: palabra + ícono) */
+.etiqueta-estado { margin: 0; padding: 0.6rem 0.9rem 0; font-size: 0.75rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.05em; }
+.estado-verde .etiqueta-estado { color: var(--ok-fuerte); }
+.estado-rojo .etiqueta-estado { color: var(--atencion-fuerte); }
+.estado-gris .etiqueta-estado { color: var(--sin-conexion-fuerte); }
+.estado-sin_configurar .etiqueta-estado { color: var(--azul); }
+.tarjeta .mensaje { padding-top: 0.3rem; }
+.accion { margin: 0 0.9rem 0.3rem; padding: 0.45rem 0.7rem; border-radius: 10px; font-weight: 800; font-size: 1rem; }
+.estado-rojo .accion { background: #fef2f2; color: var(--atencion-fuerte); border-left: 5px solid var(--atencion); }
+.estado-gris .accion { background: #f1f5f9; color: var(--sin-conexion-texto); border-left: 5px solid var(--sin-conexion); font-size: 0.9rem; }
+.accion-nota { margin: 0 0.9rem 0.4rem; font-size: 0.75rem; color: var(--texto-suave); }
+.valores small.ideal { display: block; font-size: 0.68rem; color: var(--texto-suave); white-space: nowrap; }
+
+/* Leyenda compacta de colores */
+.leyenda { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; padding: 0.7rem 1.1rem;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); font-size: 0.85rem; }
+.leyenda p { margin: 0; display: flex; align-items: center; gap: 0.45rem; }
+.leyenda-marca { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; font-size: 0.8em;
+  font-weight: 800; }
+.leyenda-marca.estado-verde { background: var(--ok); color: var(--ok-texto); }
+.leyenda-marca.estado-rojo { background: var(--atencion); color: var(--atencion-texto); }
+.leyenda-marca.estado-gris { background: var(--sin-conexion); color: var(--sin-conexion-texto); }
