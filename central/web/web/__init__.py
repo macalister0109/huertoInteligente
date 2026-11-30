@@ -99,9 +99,21 @@ def crear_app(cfg: Optional[ConfigWeb] = None, difusor: Optional[Difusor] = None
 
     @app.context_processor
     def variables_plantillas():
-        return {"zona_horaria": cfg.zona_horaria}
+        return {"zona_horaria": cfg.zona_horaria,
+                # Cada cuánto mide el nodo (INTERVALO_LECTURA_S), para los textos y el «En vivo»
+                "intervalo_lectura_s": int(cfg.bd.intervalo_lectura_s),
+                "intervalo_lectura": texto_intervalo(cfg.bd.intervalo_lectura_s)}
 
     return app
+
+
+def texto_intervalo(segundos: float) -> str:
+    """300 -> «5 minutos», 30 -> «30 segundos», 60 -> «1 minuto»."""
+    segundos = int(round(segundos))
+    if segundos % 60 == 0:
+        minutos = segundos // 60
+        return f"{minutos} minuto{'s' if minutos != 1 else ''}"
+    return f"{segundos} segundo{'s' if segundos != 1 else ''}"
 
 
 def contexto() -> Contexto:

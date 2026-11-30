@@ -44,7 +44,12 @@
   const ACCION_GRIS = "Revisa el sensor o la conexión WiFi antes de regar (no decidas a ciegas)";
   // Igual que MINUTOS_SIN_DATOS_GRIS por defecto (120): pasado eso, la señal ya no es reciente
   const MINUTOS_SIN_SENAL = 120;
-  const MINUTOS_EN_VIVO = 5;
+  // Cada cuánto mide el nodo (INTERVALO_LECTURA_S del servidor). «En vivo» mientras
+  // no falten más de dos mediciones (y al menos 5 min).
+  const INTERVALO_S = Number(document.body.dataset.intervaloS) || 300;
+  const MINUTOS_EN_VIVO = Math.max(5, (2 * INTERVALO_S) / 60);
+  const TEXTO_INTERVALO = INTERVALO_S % 60 === 0
+    ? `${INTERVALO_S / 60} min` : `${INTERVALO_S} s`;
 
   const avisosPorCama = new Map(); // cama_id -> tipos de avisos abiertos
   const estadoVivo = document.getElementById("estado-vivo");
@@ -170,7 +175,7 @@
     const minutos = (Date.now() - Date.parse(ultima)) / 60000;
     let clase, texto;
     if (minutos <= MINUTOS_EN_VIVO) {
-      clase = "vivo"; texto = `En vivo · Actualizado ${H.hace(ultima)} (el nodo envía cada 30 s)`;
+      clase = "vivo"; texto = `En vivo · Actualizado ${H.hace(ultima)} (el nodo mide cada ${TEXTO_INTERVALO})`;
     } else if (minutos <= MINUTOS_SIN_SENAL) {
       clase = "retraso"; texto = `Con retraso · Última medición ${H.hace(ultima)}`;
     } else {

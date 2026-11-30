@@ -168,7 +168,7 @@
             <div>
               <h3>{{ icono('chip') }} Hoy: prototipo 1 activo</h3>
               <p>Un nodo <strong>ESP32</strong> en una maceta de tomates mide la humedad del suelo y la temperatura, envía
-                una medición cada 30 segundos por HTTPS y, si se corta el WiFi, las guarda y las reenvía. Ya calcula la
+                una medición cada {{ intervalo_lectura }} por HTTPS y, si se corta el WiFi, las guarda y las reenvía. Ya calcula la
                 tendencia de secado (regresión lineal).</p>
             </div>
           </li>

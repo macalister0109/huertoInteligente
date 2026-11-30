@@ -8,7 +8,7 @@
   <link rel="icon" type="image/webp" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/huerto.css') }}">
 </head>
-<body data-zona="{{ zona_horaria }}" {% block atributos_body %}{% endblock %}>
+<body data-zona="{{ zona_horaria }}" data-intervalo-s="{{ intervalo_lectura_s }}" {% block atributos_body %}{% endblock %}>
   <header class="barra">
     <a class="marca" href="{{ url_for('tablero.inicio') }}">
       <img src="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}" alt="" width="40" height="40">

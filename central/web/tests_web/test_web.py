@@ -293,3 +293,12 @@ def test_formulario_acepta_coma_decimal_y_rechaza_fuera_de_rango():
 def test_formulario_texto_no_numerico():
     _, errores = validar_cultivo({"nombre": "x", "horas_luz_min": "mucha"}, set())
     assert errores == ["Horas de luz mínimas: «mucha» no es un número."]
+
+
+def test_el_intervalo_de_lectura_sale_de_la_configuracion(cliente):
+    """El tablero y las páginas dicen lo que realmente mide el nodo (INTERVALO_LECTURA_S)."""
+    from web import texto_intervalo
+    assert texto_intervalo(300) == "5 minutos" and texto_intervalo(30) == "30 segundos"
+    assert texto_intervalo(60) == "1 minuto"
+    pagina = cliente.get("/tablero").get_data(as_text=True)
+    assert 'data-intervalo-s="30"' in pagina          # la configuración de los tests

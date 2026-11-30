@@ -43,7 +43,7 @@
             <figure>
               <img src="{{ url_for('static', filename='img/prototipo-4-wifi.webp') }}" width="599" height="800" loading="lazy"
                    decoding="async" alt="Pantalla del prototipo con el texto WiFi OK, la hora 16:30, 25 °C y suelo 100 % agua.">
-              <figcaption><span class="bitacora-numero">4</span><strong>Conectado a internet</strong>«WiFi OK» y la hora tomada de internet. Cada 30 segundos el nodo envía su medición al sitio por una conexión segura (HTTPS).</figcaption>
+              <figcaption><span class="bitacora-numero">4</span><strong>Conectado a internet</strong>«WiFi OK» y la hora tomada de internet. Cada {{ intervalo_lectura }} el nodo envía su medición al sitio por una conexión segura (HTTPS).</figcaption>
             </figure>
           </li>
           <li class="bitacora-paso">
@@ -86,7 +86,7 @@
               <ul class="lista-ruta">
                 <li>Un nodo <strong>ESP32</strong> con una sonda de humedad de suelo y un sensor <strong>DHT11</strong>
                   (temperatura y humedad del aire), en una maceta de tomates.</li>
-                <li>Envía una medición cada 30 segundos por <strong>HTTPS</strong> a nuestro servidor. Si se corta el
+                <li>Envía una medición cada {{ intervalo_lectura }} por <strong>HTTPS</strong> a nuestro servidor. Si se corta el
                   WiFi, las guarda en una cola local y las reenvía al volver la conexión.</li>
                 <li>Tarjetas de colores en «Camas en vivo», con gráficos e historial descargable para las clases.</li>
                 <li>Tendencia de secado y tiempo estimado hasta el próximo riego (<strong>regresión lineal</strong>), y
