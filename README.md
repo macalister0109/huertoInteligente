@@ -34,10 +34,9 @@ patitas en fila: **S** (señal), **V** (3,3 V) y **G** (tierra). El puente de vo
 | Temperatura y humedad del aire | DHT11 (KY-015, 3 patitas) | S | S del **GPIO 4** |
 | | | + | V del GPIO 4 |
 | | | − | G del GPIO 4 |
-| Humedad del suelo | Sonda YL-69 + módulo LM393 (4 patitas) | AO | S del **GPIO 34** |
-| | | VCC | V (3,3 V) |
-| | | GND | G |
-| | | DO | sin conectar |
+| Humedad del suelo | DFRobot Moisture Sensor V2 (cable Gravity de 3 colores) | Azul (señal A) | S de la fila P34 → **GPIO 34** |
+| | | Rojo (VCC) | S de la fila P25 → **GPIO 25** (el ESP32 la enciende solo al medir) |
+| | | Negro (GND) | G |
 | Pantalla | OLED SSD1306 128×64 | SDA | **GPIO 21** |
 | | | SCL | **GPIO 22** |
 | | | VCC / GND | V / G |
@@ -54,8 +53,29 @@ Límites de los sensores:
 
 - **DHT11:** mide de 0 a 50 °C (±2 °C) y no mide bajo cero. Si marca 0 °C, puede estar
   más frío.
-- **Sonda YL-69:** es resistiva y se corroe con el uso. Si después mueves su VCC al pin S del
-  GPIO 25 y pones `SUELO_ALIM_GPIO 25` en `config.h`, el ESP32 la enciende solo mientras mide.
+- **Sonda DFRobot V2:** es resistiva (electrodos dorados). Con corriente continua sus electrodos
+  se corroen, como le pasó a la YL-69 que se usaba antes
+  ([docs/hallazgo_corrosion_yl69.md](docs/hallazgo_corrosion_yl69.md)). Por eso su cable rojo va al
+  pin **S** del GPIO 25 y no al pin V: el ESP32 la enciende unos 200 ms en cada lectura (cada 30 s)
+  y la deja apagada el resto del tiempo, también al arrancar o después de un reinicio.
+- **Corriente del GPIO 25:** una salida del ESP32 entrega con seguridad unos 20 mA y la sonda puede
+  pedir más (DFRobot indica hasta ~35 mA, probablemente a 5 V). El firmware pone el pin en su
+  capacidad máxima de salida. Si la sonda no alcanza a encenderse bien, ver la sección 5.3.
+
+### Hardware del prototipo y del piloto
+
+| | Prototipo 1 (hoy, Cama A) | Piloto (previsto) |
+| --- | --- | --- |
+| Humedad del suelo | DFRobot Moisture Sensor V2, **resistiva**, encendida solo al medir (GPIO 25). Antes: YL-69 + LM393, retirada por corrosión el 30-11-2026 | Sonda **capacitiva** (electrodos aislados, no se corroe), con VCC fijo; o una sonda **industrial** 4-20 mA o RS485 (Modbus) si el piloto necesita más precisión y durabilidad |
+| Temperatura y humedad del aire | DHT11 (0 a 50 °C, ±2 °C) | Un sensor que mida bajo 0 °C (para avisar de heladas), por ejemplo BME280 o SHT31 |
+| Luz | Sin sensor | Sensor de luz (HU-04) |
+| Placa | ESP32 en placa base con pines S/V/G | ESP32 en caja estanca, con alimentación estable |
+
+El firmware ya está preparado para la sonda capacitiva: en `config.h` se cambia
+`SUELO_TIPO CAPACITIVO`, `SUELO_ALIM_GPIO -1` (cable rojo al pin **V**), `SUELO_SENSOR` (ej.
+`"capacitivo_v1.2"`) y se vuelve a calibrar. Cada cambio de sonda se registra en el equipo central
+(sección 5.4). Una sonda 4-20 mA o RS485 necesita otro circuito de entrada y otro código: no está
+implementada.
 
 ---
 
@@ -137,7 +157,8 @@ Para deshacerlo: `Remove-NetFirewallRule -DisplayName "Huerto API 8080"`.
    - `WIFI_SSID` y `WIFI_PASS`;
    - `API_URL`;
    - `API_TOKEN`;
-   - `SUELO_MV_MOJADO` (si no lo has medido, ve la sección 5).
+   - la sonda de suelo: `SUELO_TIPO`, `SUELO_SENSOR` y `SUELO_ALIM_GPIO` (sección 1);
+   - `SUELO_MV_SECO` y `SUELO_MV_MOJADO` (déjalos en `-1` hasta calibrar: sección 5).
 2. **Cierra el Monitor Serie del Arduino IDE.** Si está abierto, la subida falla porque el puerto
    está ocupado.
 
@@ -163,7 +184,7 @@ Librerías (Herramientas → Administrar bibliotecas): «DHT sensor library», �
 
 ```
 [WiFi] Conectado. IP 192.168.0.57, señal -58 dBm
-[Lectura] {"nodo_id":"cama-a","seq":12,"medido_en":"2026-11-27T18:00:00Z","temp":23,...}
+[Lectura] {"nodo_id":"cama-a","seq":12,"medido_en":"2026-11-27T18:00:00Z","temp":23,...,"suelo_sensor":"dfrobot_v2"}
 [API] seq=12 -> HTTP 201 guardada
 ```
 
@@ -171,7 +192,7 @@ Comandos que puedes escribir en el Monitor Serie:
 
 - `ESTADO`: muestra la red, el buffer y el último código HTTP.
 - `LEER`: mide en ese momento.
-- `CAL`: entra al modo calibración.
+- `CAL`: entra al modo calibración (ahí también están `DIAG` y `VCC`, sección 5).
 
 En la línea de arriba de la OLED aparece el estado de la red:
 
@@ -184,20 +205,39 @@ En la línea de arriba de la OLED aparece el estado de la red:
 
 ## 5. Calibrar la sonda de suelo (modo CAL)
 
-La sonda entrega milivolts (mV): **más agua = menos mV**. Hay que medir dos puntos.
+Cada sonda tiene su propia calibración: **cada vez que cambies la sonda, vuelve a calibrar.**
+La sonda entrega milivolts (mV) en el GPIO 34: **más agua = menos mV** (en la resistiva y en la
+capacitiva).
 
-1. Abre el Monitor Serie y escribe `CAL` + Enter. Los mV aparecen cada segundo, también en la
-   OLED.
-2. Con la sonda **al aire**, limpia y seca, espera que el número se estabilice y escribe `SECO`.
-3. Mete la sonda en un **vaso con agua** hasta la línea, sin mojar el módulo LM393, y escribe
+Mientras `SUELO_MV_MOJADO` sea `-1` (sin calibrar), el % se envía como `null` y la OLED muestra
+**«Calibrar»** en la fila del suelo. Nunca muestra 100 % por falta de calibración.
+
+### 5.1 Paso a paso
+
+1. Conecta la placa al PC por el USB-C del módulo ESP32, abre el Monitor Serie (115200 baudios,
+   «Nueva línea») y escribe `CAL` + Enter. Los mV aparecen cada segundo, también en la OLED.
+2. **Seco:** saca la sonda de la tierra, límpiala con un paño y déjala **al aire**, seca y sin
+   tocar los electrodos. Espera que el número se estabilice (unos 10 s) y escribe `SECO`.
+3. **Mojado:** mete la sonda en un **vaso con agua** hasta la línea de los electrodos, **sin mojar
+   la electrónica** (la parte con componentes y el conector). Espera que se estabilice y escribe
    `MOJADO`.
-4. Copia en `config.h` las dos líneas `#define SUELO_MV_SECO ...` y `#define SUELO_MV_MOJADO ...`
-   que aparecen.
-5. Escribe `FIN` y vuelve a subir el programa.
+4. El monitor imprime dos líneas como estas. Cópialas en `firmware/nodo/config.h`:
 
-Mientras falte `SUELO_MV_MOJADO`, la OLED muestra `CAL` junto al suelo y se envían solo los mV.
+   ```c
+   #define SUELO_MV_SECO 2950
+   #define SUELO_MV_MOJADO 1180
+   ```
 
-### Calibrar desde la web, sin conectar la placa
+   Si avisa que seco y mojado están a menos de 300 mV, revisa la sonda y el voltaje (5.3).
+5. **Opcional, como referencia:** entierra la sonda en tierra **recién regada** del mismo macetero
+   y anota los mV que muestra `CAL` (sin escribir `MOJADO`). Después, en tierra **seca** del mismo
+   macetero. Esos valores deberían quedar entre el seco y el mojado del vaso; sirven para saber
+   qué % marca la tierra real.
+6. Escribe `FIN`, cierra el Monitor Serie y vuelve a subir el programa (sección 4).
+7. Copia los mismos dos valores en la web (`/configuracion` → «Calibración de la sonda de suelo»),
+   para que el equipo central calcule el mismo % (siguiente apartado).
+
+### 5.2 Calibrar desde la web, sin conectar la placa
 
 Como el nodo envía siempre los mV, el equipo central puede calcular el % por su cuenta. En
 `/configuracion`, cada cama tiene el recuadro **«Calibración de la sonda de suelo»**:
@@ -207,11 +247,90 @@ Como el nodo envía siempre los mV, el equipo central puede calcular el % por su
   saturada unos 5 minutos antes de apretar el botón;
 - con **«Aplicar también a las lecturas ya guardadas»** marcado, se recalculan el historial, los
   gráficos, los agregados, los riegos y la tendencia;
-- **«Quitar calibración»** vuelve al % que envía la placa.
+- **«Quitar calibración»** deja el % vacío hasta volver a calibrar.
+
+La calibración de la web es **de la sonda instalada hoy** (tabla `historial_sensores`): solo
+recalcula las lecturas de esa sonda. Las de una sonda anterior conservan la calibración de su
+período, y las de la YL-69 corroída quedan marcadas `sensor_degradado`: se guardan, pero no cuentan
+para el estado, los avisos, los gráficos ni la tendencia.
 
 La calibración de la web solo cambia lo que se guarda y se muestra en el sitio. La OLED y el LED
 del nodo siguen usando `SUELO_MV_SECO` y `SUELO_MV_MOJADO` de `config.h`: para que coincidan, copia
 los mismos valores en `config.h` y vuelve a subir el programa cuando puedas.
+
+### 5.3 Diagnóstico del voltaje de la sonda
+
+Una salida del ESP32 entrega con seguridad unos 20 mA y la DFRobot V2 puede pedir más. Si el GPIO 25
+no alcanza, el voltaje de la sonda baja y sus mV quedan más bajos o inestables. Para revisarlo:
+
+1. **Con el firmware (sin multímetro):** en el modo `CAL`, escribe `DIAG` con la sonda **al aire** y
+   otra vez con la sonda **en agua**. Muestra los mV a los 10, 50, 100, 200, 500 y 1000 ms de
+   encenderla. Si a los 200 ms todavía cambian mucho respecto de los 500 ms, sube
+   `SUELO_T_ESTAB_MS` en `config.h`.
+2. **Con multímetro:**
+   1. Pon el multímetro en voltaje continuo (V⎓, escala de 20 V).
+   2. En el modo `CAL`, escribe `VCC`: la sonda queda **encendida 10 segundos** (se apaga sola).
+   3. Toca con la punta **roja** el cable **rojo** de la sonda (o el pin S de la fila P25) y con la
+      punta **negra** el cable **negro** (o un pin G).
+   4. Mide con la sonda **al aire** y repite con la sonda **en agua** (ahí consume más).
+   - **3,0 V o más:** el GPIO alcanza. No hay que cambiar nada.
+   - **Menos de ~3,0 V:** el pin no entrega la corriente que pide la sonda. Hay que encenderla con un
+     transistor (circuito alternativo, más abajo).
+3. **Comparar con alimentación fija (opcional):** anota los mV de `DIAG` al aire y en agua. Si
+   quieres comparar, puedes pasar el cable rojo **un momento** al pin **V** de la fila P25 (3,3 V
+   fijos), repetir `DIAG` y volver a dejarlo en **S**. Si con VCC fijo los mV son bastante distintos
+   (más de ~100 mV), el GPIO se está quedando corto. **No lo dejes en V:** así la sonda se corroe.
+
+#### Circuito alternativo con transistor (documentado, NO implementado)
+
+Si el GPIO no alcanza, el ESP32 puede encender la sonda a través de un transistor. Se conmuta el
+**negativo** (GND) de la sonda, así el firmware no cambia: `SUELO_ALIM_GPIO 25`, HIGH = encendida.
+
+```
+            3,3 V (pin V) ─────────────── cable ROJO de la sonda
+                                          cable AZUL  ─── S de P34 (GPIO 34)
+                                          cable NEGRO ─┐
+                                                       │ colector (C)
+  GPIO 25 (S de P25) ── R 1 kΩ ──┬──── base (B)   2N2222 (NPN)
+                                 │                     │ emisor (E)
+                              R 10 kΩ                  │
+                                 │                     │
+  G (tierra) ────────────────────┴─────────────────────┘
+```
+
+- **2N2222 (NPN):** 1 kΩ entre el GPIO 25 y la base (unos 2,6 mA de base, de sobra para 35 mA), y
+  10 kΩ de base a tierra, para que la sonda quede apagada mientras el ESP32 arranca. Entre colector
+  y emisor caen unos 0,1–0,2 V: los mV medidos se corren un poco, pero la calibración lo absorbe
+  (hay que **calibrar de nuevo** después del cambio).
+- **MOSFET de nivel lógico (canal N), ej. AO3400 o IRLZ44N:** mismo lugar que el 2N2222. Gate al
+  GPIO 25 con una resistencia de 100 Ω, 100 kΩ de gate a tierra, source a tierra y drain al cable
+  negro de la sonda. Casi no tiene caída de voltaje. Debe ser «logic level» (que conduzca bien con
+  3,3 V en el gate).
+- En los dos casos el cable rojo pasa al pin **V** (3,3 V fijo) y el negro al transistor. **Es un
+  cambio de cableado: hazlo solo si el diagnóstico lo pide**, y vuelve a calibrar después.
+
+### 5.4 Cambio de sonda: registrarlo en el equipo central
+
+El equipo central guarda qué sonda midió cada lectura (tabla `historial_sensores`) y calcula el %
+con la calibración de **esa** sonda. Al cambiar la sonda:
+
+1. En `config.h`, cambia `SUELO_SENSOR` (y `SUELO_TIPO` / `SUELO_ALIM_GPIO` si corresponde) y deja
+   `SUELO_MV_SECO` y `SUELO_MV_MOJADO` en `-1`. Sube el programa.
+2. En el servidor (desde `central/`), registra el cambio con la hora en que la cambiaste (hora de
+   Chile). Agrega `--degradado` si la sonda que sale estaba dañada:
+
+   ```bash
+   docker compose exec web python -m comun.sensores cambiar cama-a capacitivo_v1.2 "2026-12-15 09:00" \
+       --alimentacion "fija 3,3 V (pin V)" --nota "Capacitiva v1.2"
+   docker compose exec web python -m comun.sensores listar cama-a
+   ```
+
+3. Si la fecha quedó mal: `python -m comun.sensores corregir-cambio cama-a "2026-12-15 09:20"`.
+4. Calibra (5.1 y 5.2) y recalcula la capa de análisis de esos días:
+   `python -m comun.analitica.recalcular --desde 2026-12-15 --hasta 2026-12-15`.
+
+Si el nodo envía un `suelo_sensor` distinto del registrado, el % queda vacío (no se usa la
+calibración de otra sonda) y aparece una incidencia en `/configuracion`.
 
 ---
 
@@ -348,8 +467,10 @@ El significado de cada columna y las limitaciones de los sensores están en
 | **«Write timeout» o «Could not open port»** | Elegiste COM3 o COM4 (Bluetooth): usa COM5. O el Monitor Serie está abierto: ciérralo. |
 | **Se queda en «Connecting.....»** | Mantén apretado **Boot** durante la subida. |
 | **DHT11 «SIN DATO» / OLED muestra `--`** | Revisa que S esté en el GPIO 4 y que + y − no estén invertidos. Espera 2 s después de encender. |
-| **Suelo en 0 mV (OLED: `FALLA`)** | El cable AO está suelto o la sonda no tiene VCC. Revisa los cables entre la sonda y el LM393. |
-| **Suelo topado en ~3 100 mV aunque esté mojado** | La sonda está desconectada del LM393 o muy corroída. Límpiala o cámbiala, y vuelve a calibrar. |
+| **Suelo en 0 mV (OLED: `FALLA`)** | El cable azul está suelto o la sonda no tiene VCC: el rojo debe ir al pin **S** de la fila P25 (no al V) y el negro a G. Con `CAL` → `VCC`, mide el voltaje (sección 5.3). |
+| **OLED muestra «Calibrar» en el suelo** | La sonda aún no está calibrada (`SUELO_MV_MOJADO -1`): sección 5.1. El % se envía vacío; los mV sí llegan. |
+| **Suelo topado en 100 % o los mV bajan días seguidos sin regar** | La sonda resistiva se está corroyendo (le pasó a la YL-69: [docs/hallazgo_corrosion_yl69.md](docs/hallazgo_corrosion_yl69.md)). Revisa que se encienda solo al medir (`SUELO_ALIM_GPIO 25`), mira los electrodos y cámbiala si están oscuros o verdes. |
+| **Los mV al aire quedan bajos o cambian mucho** | El GPIO 25 puede no alcanzar a alimentar la sonda. Haz `DIAG` y mide con `VCC` (sección 5.3). |
 | **OLED negra** | Revisa SDA → 21, SCL → 22, VCC y GND. Prueba `DIRECCION_OLED 0x3D`. |
 | **`Sin WiFi` todo el rato** | La red es de 5 GHz, la clave está mal escrita o la red tiene portal de inicio de sesión (sección 3.3). |
 | **`Error API` con `HTTP 401`** | El `API_TOKEN` no coincide. Genera uno nuevo con `web.nodos crear cama-a --regenerar`. |

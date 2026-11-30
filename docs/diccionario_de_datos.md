@@ -29,7 +29,8 @@ Los datos sintéticos se generan con `python tools/generar_sinteticos.py`.
 | --- | --- | --- |
 | **DHT11** (prototipo 1) | Temperatura del aire | Error de **±2 °C** y resolución de **1 °C** (entrega números enteros). Mide de 0 a 50 °C: **no mide bajo cero**, así que no sirve para registrar la intensidad de una helada fuerte. |
 | **DHT11** | Humedad relativa del aire | Error de **±5 puntos** y resolución de 1 %. |
-| **Sonda resistiva YL-69** + LM393 | Humedad del suelo | El % es una **escala calibrada**: 0 % es la sonda seca en el aire y 100 % es la sonda en agua. **No es contenido volumétrico de agua** (m³/m³) y no se compara directo con el «% vol.» del clima de la zona. La sonda se corroe con el tiempo (deriva): conviene recalibrarla. |
+| **Sonda resistiva YL-69** + LM393 (Cama A, del 27-11-2026 al 30-11-2026) | Humedad del suelo | **Datos no confiables:** estuvo alimentada en forma continua y un electrodo se corroyó por electrólisis (marcaba 100 % con ~1609 mV). Sus lecturas de suelo tienen la marca `sensor_degradado` y deben **excluirse** del análisis. Ver [hallazgo_corrosion_yl69.md](hallazgo_corrosion_yl69.md). |
+| **Sonda resistiva DFRobot Moisture Sensor V2** (Cama A, desde el 30-11-2026) | Humedad del suelo | El % es una **escala calibrada**: 0 % es la sonda seca en el aire y 100 % es la sonda en agua. **No es contenido volumétrico de agua** (m³/m³) y no se compara directo con el «% vol.» del clima de la zona. Se enciende solo al medir para frenar la corrosión, pero sigue siendo resistiva: conviene revisar la deriva. **No compares % de sondas distintas**: separa los períodos con `suelo_sensor`. |
 | Clima de la zona (Open-Meteo) | Todas | Es un **modelo** para una celda de varios km, no una medición en el colegio. La humedad del suelo es el contenido volumétrico modelado entre 0 y 1 cm de profundidad. |
 
 ---
@@ -49,15 +50,17 @@ unida con `calidad_lecturas`.
 | seq | entero | — | nodo | ≥ 0 | Contador de lecturas del nodo. Si un `seq` se repite con otra hora, el contador se reinició. |
 | medido_en_utc | fecha y hora | UTC | reloj del nodo (NTP) | — | Cuándo se midió. |
 | recibido_en_utc | fecha y hora | UTC | equipo central | — | Cuándo llegó. Si es mucho más tarde que `medido_en_utc`, venía del buffer del nodo (corte de WiFi). |
-| suelo_pct | decimal | % calibrado | sonda YL-69 | 0 a 100 | Promedio de las sondas válidas. Si la cama tiene calibración en el servidor (`camas.cal_seco_mv` y `cal_mojado_mv`), se calcula desde `suelo_mv`. Vacío si se descartó. |
+| suelo_pct | decimal | % calibrado | sonda de suelo | 0 a 100 | Promedio de las sondas válidas. Si el nodo tiene historial de sensores, se calcula desde `suelo_mv` con la calibración **de la sonda que midió** (`historial_sensores`); vacío si esa sonda no estaba calibrada. Si no, con la calibración de la cama (`camas.cal_*`) o el % del nodo. Vacío si se descartó. |
 | suelo_mv | entero | mV | ADC del ESP32 | 0 a 3600 | Voltaje crudo de la sonda (sirve para calibrar y para ver la deriva). |
+| suelo_sensor | texto | — | nodo / historial | — | Sonda que midió el suelo, por ejemplo `yl69_lm393`, `dfrobot_v2` o `capacitivo_v1.2`. La envía el nodo (`SUELO_SENSOR`); para las lecturas anteriores a ese firmware se asignó según `historial_sensores`. **Úsala para separar los períodos de cada sonda.** |
+| suelo_calidad | texto | — | calidad | — | Marcas de calidad del suelo de esa lectura, separadas por `;`, por ejemplo `sensor_degradado` o `salto`. Vacía = sin marcas. |
 | temp_c | decimal | °C | DHT11 | 0 a 50 | Temperatura del aire. Vacía si se descartó. |
 | hum_aire_pct | decimal | % | DHT11 | 0 a 100 | Humedad relativa del aire. |
 | luz_lux | decimal | lux | BH1750 (prototipo 2) | ≥ 0 | Iluminancia. Vacía en el prototipo 1, que no tiene sensor de luz. |
 | valida | 0/1 | — | validación | — | 0 = la lectura completa no sirve (hora imposible o ningún dato utilizable). |
 | motivo_invalida | texto | — | validación | — | Por qué se descartó algún valor. |
 | marcas | texto | — | calidad | — | Marcas separadas por `;`, por ejemplo `suelo:pegado;lectura:hueco`. |
-| excluir_suelo / excluir_temp / excluir_hum_aire | 0/1 | — | calidad | — | 1 = no usar ese valor para analizar (tiene la marca rango, salto o pegado). |
+| excluir_suelo / excluir_temp / excluir_hum_aire | 0/1 | — | calidad | — | 1 = no usar ese valor para analizar (tiene la marca rango, salto, pegado o, en el suelo, sensor_degradado). |
 | hueco_antes | 0/1 | — | calidad | — | 1 = antes de esta lectura faltaron más de 2 lecturas seguidas. |
 
 **Marcas de calidad** (tabla `calidad_lecturas`):
@@ -68,6 +71,7 @@ unida con `calidad_lecturas`.
 | `salto` | suelo, temp, hum_aire | Cambio imposible respecto de la lectura anterior. El suelo solo se marca si **baja** más de 10 puntos por minuto (las subidas son riegos), la temperatura si cambia más de 3 °C por minuto y la humedad del aire si cambia más de 15 puntos por minuto. |
 | `pegado` | suelo, temp, hum_aire | El mismo valor exacto durante más de N horas: suelo 3 h, aire 6 h (`PEGADO_HORAS_*`). Un hueco de más de 1 h corta la racha. |
 | `hueco` | lectura | Faltaron más de `HUECO_LECTURAS_FALTANTES` (2) lecturas seguidas antes de esta. |
+| `sensor_degradado` | suelo | La lectura la tomó una sonda que `historial_sensores` marca como dañada (la YL-69 corroída de la Cama A). Los valores crudos se conservan, pero no se usan para el estado, los avisos, los gráficos, los agregados, los riegos ni la tendencia. La temperatura y la humedad del aire de esas lecturas **siguen siendo válidas**. |
 
 ## `agregados_hora` — resumen por hora
 
@@ -81,7 +85,7 @@ Una fila por cama, hora (UTC) y variable. Solo existen las horas con al menos un
 | media, minimo, maximo | decimal | la de la variable | cálculo | — | Solo con valores válidos y sin excluidos. |
 | desviacion | decimal | la de la variable | cálculo | ≥ 0 | Desviación estándar muestral. Vacía con menos de 2 valores. |
 | n_lecturas | entero | — | cálculo | ≥ 0 | Valores usados. |
-| n_excluidas | entero | — | cálculo | ≥ 0 | Valores descartados por las marcas rango, salto o pegado. |
+| n_excluidas | entero | — | cálculo | ≥ 0 | Valores descartados por las marcas rango, salto, pegado o sensor_degradado. |
 | n_esperadas | entero | — | cálculo | — | 3600 / `INTERVALO_LECTURA_S`. En la hora en curso, solo hasta ese momento. |
 | cobertura | decimal | fracción | cálculo | 0 a 1 | `n_lecturas / n_esperadas`. Meta CQ-04: 0,95 o más. |
 
@@ -150,7 +154,8 @@ Una instantánea por hora. Tabla `clima_referencia`; la vista `v_clima_hora` la 
 | `zonas_climaticas` | Zonas `norte`, `centro` y `sur`, con su descripción. |
 | `rangos_cultivo_zona` | Rango ideal de cada cultivo en cada zona. Son valores de **ejemplo** (`por_confirmar = 1`) que hay que confirmar con las fichas de INIA / INDAP. Una fila vacía significa que el cultivo usa su rango genérico en esa zona. |
 | `v_camas_zona` (vista) | Zona efectiva de cada cama: la suya o, si no tiene, la del huerto (por defecto `centro`). También entrega el rango del cultivo en esa zona. Cada campo del rango de una cama se toma en este orden: **el de la cama, luego el del cultivo en la zona y por último el del cultivo genérico**. |
-| `camas.cal_seco_mv`, `camas.cal_mojado_mv` | Calibración de la sonda de suelo en el servidor (migración 008), editable en `/configuracion`. Con los dos puntos, el % se calcula en el equipo central: `(seco − mV) × 100 / (seco − mojado)`, acotado a 0–100. Vacíos = se usa el % que envía la placa. `lecturas.suelo_detalle` siempre guarda el % de la placa tal como llegó. |
+| `camas.cal_seco_mv`, `camas.cal_mojado_mv` | Calibración de la sonda de suelo en el servidor (migración 008), editable en `/configuracion`. Con los dos puntos, el % se calcula en el equipo central: `(seco − mV) × 100 / (seco − mojado)`, acotado a 0–100. Vacíos = se usa el % que envía la placa. `lecturas.suelo_detalle` siempre guarda el % de la placa tal como llegó. Desde la migración 009, si la cama tiene historial de sensores, estos campos muestran la calibración de la **sonda instalada hoy** y la que se usa es la de `historial_sensores`. |
+| `historial_sensores` | Qué sensor midió cada variable (`suelo`, `temp_aire`, `hum_aire`) de cada nodo y cuándo (migración 009): modelo, `fecha_inicio` (incluida) y `fecha_fin` (excluida; vacía = instalado hoy), calibración seco/mojado en mV (suelo), método de alimentación, `marca_calidad` (ej. `sensor_degradado`) y una nota. Se consulta con `python -m comun.sensores listar`. |
 | `tiempos_tendencia` | CQ-13: cuánto tardó cada predicción (`duracion_ms`), con su estado, las horas estimadas, la pendiente y el R². |
 | `luz_diaria` | Horas de luz por día y cama (HU-04). |
 | `eventos_alerta`, `latencias_pantalla` | Mediciones de CQ-02 y CQ-03. |

@@ -1,10 +1,15 @@
 # Estado del despliegue — Huerto Inteligente, prototipo 1
 
-**Actualizado:** 28-11-2026, 12:50  ·  **Equipo central en uso:** servidor `huerto.mjvirtual.cl`
-(VPS Debian)  ·  **Desarrollo:** PC con Windows 11 (Docker Desktop 29.9.3)  ·  **Versión:** `main`,
-commit `502664a` (desplegado en el servidor el 28-11-2026; la última migración es la 008)
+**Actualizado:** 30-11-2026  ·  **Equipo central en uso:** servidor `huerto.mjvirtual.cl`
+(VPS Debian)  ·  **Desarrollo:** PC con Windows 11 (Docker Desktop 29.9.3)  ·  **Versión:** `main`
+(en el servidor sigue `502664a`, con la migración 008; **falta desplegar** el cambio de sonda y la
+migración 009)
 
-> **Para continuar el lunes 30-11-2026:** ver [NOTA_LUNES_30-11.md](NOTA_LUNES_30-11.md).
+> **30-11-2026: se cambió la sonda de suelo de la Cama A.** La YL-69 se corroyó por electrólisis
+> ([hallazgo_corrosion_yl69.md](hallazgo_corrosion_yl69.md)) y se reemplazó por una DFRobot
+> Moisture Sensor V2 encendida solo al medir. Los pasos pendientes están en
+> «[Cambio de sonda: pendiente](#cambio-de-sonda-de-la-cama-a-pendiente-30-11-2026)». La
+> [NOTA_LUNES_30-11.md](NOTA_LUNES_30-11.md) quedó superada en los pasos 3 y 4.
 
 > Este archivo no contiene claves. Las credenciales están solo en archivos que no se suben al
 > repositorio: `central/.env`, `central/mosquitto/config/passwd` y `firmware/nodo/config.h`.
@@ -20,14 +25,65 @@ commit `502664a` (desplegado en el servidor el 28-11-2026; la última migración
 | Página principal, camas y configuración | ✅ Inicio (presentación del proyecto) en https://huerto.mjvirtual.cl, con «Así construimos el primer prototipo» (6 fotos, `#prototipo`) y «Quiénes somos» (`#equipo`), ambas en el menú · camas en `/tablero` · kiosco en `/tablero?kiosco=1` |
 | Clima exterior de referencia (Open-Meteo) | ✅ Responde con `estado: ok` desde el servidor |
 | Tendencias y predicción (RF-15) | ✅ Se calcula de nuevo desde la calibración en el servidor: la Cama A muestra «Subiendo» (+0,33 pts/h a las 12:45; sin tendencia clara, no se está secando). Alerta preventiva **desactivada** (por defecto) |
-| Tests automáticos | ✅ 452 de 452 en verde (pytest, en el PC, 28-11-2026 12:50) |
+| Tests automáticos | ✅ 485 de 485 en verde (pytest, en el PC, 30-11-2026; incluye 30 tests nuevos del cambio de sonda) |
 | Firmware del nodo | ✅ La placa envía lecturas al servidor (la Cama A en https://huerto.mjvirtual.cl; del 27-11 23:40 al 28-11 10:43 pasó de seq 896 a 2206, unas 1310 de 1326 esperadas a 30 s; llegan en unos 3 s) |
-| Calibración de la sonda | ⚠️ **Provisional, en el servidor:** seco 3160 mV, mojado 980 mV (el mínimo registrado, 27-11 17:42), con el historial recalculado. A las 12:45: 1441 mV → 78,9 %. **Lunes 30-11-2026:** con la tierra saturada, «Usar la lectura actual como mojado» en `/configuracion`. La placa (OLED y LED) sigue con `config.h` (mojado 2042 mV) y muestra 100 % |
+| Sonda de suelo | 🔄 **Cambiada el 30-11-2026:** YL-69 + LM393 retirada por corrosión; ahora DFRobot Moisture Sensor V2 (rojo → S de P25 / GPIO 25, azul → S de P34 / GPIO 34, negro → G). Firmware nuevo compilado (`SUELO_ALIM_GPIO 25`, `SUELO_SENSOR "dfrobot_v2"`), ⏳ **falta subirlo a la placa** |
+| Calibración de la sonda | ⏳ **Sin calibrar** (`SUELO_MV_SECO` y `SUELO_MV_MOJADO` en `-1`): el % va vacío y la OLED muestra «Calibrar». Calibrar con `CAL` (README, sección 5) y copiar los valores en `/configuracion`. La calibración provisional de la YL-69 (seco 3160, mojado 980 mV) queda solo en su período |
+| Datos de la YL-69 | ⏳ Al aplicar la migración 009 quedan marcados `sensor_degradado` (no cuentan para estado, avisos, gráficos ni tendencia; los crudos se conservan) |
 | Red (firewall y perfil privado del PC) | ➖ Ya no hace falta con el servidor: el ESP32 solo necesita salir a internet |
 | Formulario de contacto de la portada | ✅ El servidor envía la solicitud por SMTP (cuenta `mensajeria@mjvirtual.cl` del hosting) a `macarena@mjamett.cl`; no guarda los datos. Probado el 28-11-2026 a las 12:18: llegó a la bandeja de entrada de Gmail (Workspace) |
 | Prueba con la placa real y corte de WiFi | ⏳ Pendiente |
 | Evaluación del modelo (CQ-10 a CQ-13) | ⏳ Faltan semanas de lecturas reales: `tools/evaluar_tendencia.py` |
 | Rangos por zona | ⏳ Valores de ejemplo: confirmar con fichas INIA/INDAP |
+
+## Cambio de sonda de la Cama A: pendiente (30-11-2026)
+
+**Hecho en el repositorio** (commits del 30-11-2026):
+
+- Firmware: la sonda se enciende por el GPIO 25 solo al medir (200 ms de estabilización, 10
+  muestras, sin bloquear la pantalla ni el envío), `SUELO_TIPO`, `SUELO_SENSOR`, `suelo_sensor` en
+  cada lectura, buffer en formato 2 (migra las lecturas pendientes del formato 1), «Calibrar» en la
+  OLED y comandos `DIAG` y `VCC` en el modo `CAL`. Compila sin advertencias (87 % de la memoria de
+  programa) en las variantes resistiva y capacitiva.
+- Migración **009** (reversible): `historial_sensores`, `lecturas.suelo_sensor` y la marca
+  `sensor_degradado`. Registra la YL-69 (de la primera lectura de la Cama A al cambio, con la nota
+  «Retirada por corrosión del electrodo (electrólisis por alimentación continua)»), la DFRobot V2
+  desde el cambio y el DHT11; marca las lecturas de suelo de la YL-69; deja sin calibración la
+  cama (la de la YL-69 no sirve para la sonda nueva) y cierra los avisos de suelo abiertos.
+- **Fecha del cambio:** la migración usa la primera lectura del 30-11-2026 que llegue con el
+  firmware nuevo (mV sin % o `suelo_sensor = dfrobot_v2`); si aún no hay ninguna, la hora en que
+  se aplica. Se corrige con `python -m comun.sensores corregir-cambio cama-a "2026-11-30 HH:MM"`.
+- Tablero: línea vertical «Cambio de sensor» en el gráfico de humedad del suelo; «Calibrar» en la
+  tarjeta y en `/api/camas/cama-a/ultima`; la calibración de `/configuracion` solo se aplica a la
+  sonda instalada.
+- Exportaciones con `suelo_sensor` y `suelo_calidad` (CSV de la cama y `tools/exportar.py`).
+
+**Pasos pendientes, en orden:**
+
+1. **Placa:** cerrar el Monitor Serie y subir el firmware por COM5 (README, sección 4). En el
+   Monitor Serie debe aparecer `Sonda de suelo: dfrobot_v2 (resistiva)`, `Calibración: FALTA` y
+   `Sonda alimentada solo al medir (GPIO 25, estabiliza 200 ms)`.
+2. **Diagnóstico:** `CAL` → `DIAG` al aire y en agua; `VCC` y multímetro entre el cable rojo y el
+   negro (≥ 3,0 V). README, sección 5.3.
+3. **Calibrar:** `CAL` → `SECO` (al aire) → `MOJADO` (en agua). Copiar los dos valores en
+   `config.h` y volver a subir (README, sección 5.1).
+4. **Servidor:** desplegar con la guía de mantenimiento
+   ([DESPLIEGUE_MJVIRTUAL.md](DESPLIEGUE_MJVIRTUAL.md), sección 3). Con la web nueva y antes de
+   migrar, `POST /api/lecturas` falla unos segundos (la columna `suelo_sensor` aún no existe): el
+   ESP32 guarda esas lecturas en su buffer y las reenvía. Después:
+
+   ```bash
+   docker compose exec web python -m comun.sensores listar cama-a     # revisar la fecha del cambio
+   docker compose exec web python -m comun.sensores corregir-cambio cama-a "2026-11-30 HH:MM"   # solo si no calza
+   docker compose exec web python -m comun.analitica.recalcular --desde 2026-11-27 --hasta 2026-11-30
+   ```
+
+5. **Calibración en el servidor:** en `/configuracion`, escribir los mismos seco y mojado del paso 3
+   (con «Aplicar también a las lecturas ya guardadas»). Solo cambia las lecturas de la DFRobot.
+6. **Verificar:** `/api/camas/cama-a/ultima` con `suelo_sensor: "dfrobot_v2"` y un % razonable; en
+   `/cama/1`, la línea «Cambio de sensor» y la curva de la YL-69 ya no aparece; el CSV de la cama
+   con `suelo_calidad = sensor_degradado` en las lecturas anteriores al cambio.
+7. Agregar la foto del electrodo corroído en `docs/evidencias/` (sin EXIF).
 
 ## Servidor mjvirtual: en marcha
 
