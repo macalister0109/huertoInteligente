@@ -173,23 +173,49 @@ static void capturarLuz(int &destino, const char *nombre) {
 // DIAG: mV a distintos tiempos tras encender la sonda de suelo
 // ---------------------------------------------------------------------------
 static void diagnosticarSuelo() {
-  static const uint16_t TIEMPOS_MS[] = {10, 50, 100, 200, 500, 1000};
-  Serial.println(F("[DIAG] -------- diagnóstico de la sonda de suelo --------"));
+  // Hasta 10 s: algunas sondas (la DFRobot V2) tardan segundos en estabilizarse
+  static const uint16_t TIEMPOS_MS[] = {50, 200, 500, 1000, 1500, 2000, 3000, 4000,
+                                        5000, 6000, 8000, 10000};
+  static const size_t N = sizeof(TIEMPOS_MS) / sizeof(TIEMPOS_MS[0]);
+  int valores[N];
+  Serial.println(F("[DIAG] -------- diagnóstico de la sonda de suelo (10 s) --------"));
+  Serial.println(F("[DIAG] No toques la sonda ni los cables mientras mide."));
   imprimirAlimentacion();
   apagarVcc(F(" (otro comando)."));
   descartarMedicionSuelo();
 
   uint32_t inicio = millis();
   encenderSondaSuelo();
-  for (uint16_t t : TIEMPOS_MS) {
-    while (millis() - inicio < t) delay(1);
-    Serial.printf("[DIAG]  %4u ms encendida: %4d mV\n", t, muestrearPin(PIN_SUELO, 10).mv);
+  for (size_t i = 0; i < N; i++) {
+    while (millis() - inicio < TIEMPOS_MS[i]) delay(1);
+    valores[i] = muestrearPin(PIN_SUELO, 10).mv;
+    Serial.printf("[DIAG]  %5u ms encendida: %4d mV\n", TIEMPOS_MS[i], valores[i]);
   }
   apagarSondaSuelo();
   delay(50);
   Serial.printf("[DIAG]  apagada (50 ms después): %4d mV\n", muestrearPin(PIN_SUELO, 10).mv);
-  Serial.println(F("[DIAG] Haz DIAG con la sonda AL AIRE y otra vez EN AGUA. Si a los 200 ms"));
-  Serial.println(F("[DIAG] el valor sigue cambiando mucho, sube SUELO_T_ESTAB_MS (README 5)."));
+
+  // Primer tiempo desde el que la señal queda a menos de 50 mV (o 5 %) del valor final
+  int final = valores[N - 1];
+  int margen = max(50, abs(final) / 20);
+  size_t estable = N - 1;
+  for (size_t i = N; i-- > 0;) {
+    if (abs(valores[i] - final) > margen) break;
+    estable = i;
+  }
+  if (final <= MV_CASI_CERO + 100) {
+    Serial.println(F("[DIAG] La señal casi no sube: si la sonda está EN AGUA, revisa cables y"));
+    Serial.println(F("[DIAG] el voltaje con VCC. Al aire, la DFRobot puede dar ~0 mV (es normal)."));
+  } else if (TIEMPOS_MS[estable] > SUELO_T_ESTAB_MS) {
+    Serial.printf("[DIAG] La señal se estabiliza recién a los %u ms y config.h espera %d ms.\n",
+                  TIEMPOS_MS[estable], SUELO_T_ESTAB_MS);
+    Serial.printf("[DIAG] Sugerencia: #define SUELO_T_ESTAB_MS %u\n",
+                  (unsigned)(TIEMPOS_MS[estable] + TIEMPOS_MS[estable] / 2));
+  } else {
+    Serial.printf("[DIAG] OK: estable a los %u ms (config.h espera %d ms).\n",
+                  TIEMPOS_MS[estable], SUELO_T_ESTAB_MS);
+  }
+  Serial.println(F("[DIAG] Haz DIAG con la sonda EN AGUA y otra vez AL AIRE."));
   Serial.println(F("[DIAG] ---------------------------------------------------"));
 }
 
