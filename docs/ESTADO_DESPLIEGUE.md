@@ -36,54 +36,80 @@ migración 009)
 | Evaluación del modelo (CQ-10 a CQ-13) | ⏳ Faltan semanas de lecturas reales: `tools/evaluar_tendencia.py` |
 | Rangos por zona | ⏳ Valores de ejemplo: confirmar con fichas INIA/INDAP |
 
-## Cambio de sonda de la Cama A: pendiente (30-11-2026)
+## Montaje v2 de la Cama A y borrón y cuenta nueva: pendiente en el servidor (30-11-2026)
 
-**Hecho en el repositorio** (commits del 30-11-2026):
+**Placa (hecho el 30-11-2026):**
 
-- Firmware: la sonda se enciende por el GPIO 25 solo al medir (200 ms de estabilización, 10
-  muestras, sin bloquear la pantalla ni el envío), `SUELO_TIPO`, `SUELO_SENSOR`, `suelo_sensor` en
-  cada lectura, buffer en formato 2 (migra las lecturas pendientes del formato 1), «Calibrar» en la
-  OLED y comandos `DIAG` y `VCC` en el modo `CAL`. Compila sin advertencias (87 % de la memoria de
-  programa) en las variantes resistiva y capacitiva.
-- Migración **009** (reversible): `historial_sensores`, `lecturas.suelo_sensor` y la marca
-  `sensor_degradado`. Registra la YL-69 (de la primera lectura de la Cama A al cambio, con la nota
-  «Retirada por corrosión del electrodo (electrólisis por alimentación continua)»), la DFRobot V2
-  desde el cambio y el DHT11; marca las lecturas de suelo de la YL-69; deja sin calibración la
-  cama (la de la YL-69 no sirve para la sonda nueva) y cierra los avisos de suelo abiertos.
-- **Fecha del cambio:** la migración usa la primera lectura del 30-11-2026 que llegue con el
-  firmware nuevo (mV sin % o `suelo_sensor = dfrobot_v2`); si aún no hay ninguna, la hora en que
-  se aplica. Se corrige con `python -m comun.sensores corregir-cambio cama-a "2026-11-30 HH:MM"`.
-- Tablero: línea vertical «Cambio de sensor» en el gráfico de humedad del suelo; «Calibrar» en la
-  tarjeta y en `/api/camas/cama-a/ultima`; la calibración de `/configuracion` solo se aplica a la
-  sonda instalada.
-- Exportaciones con `suelo_sensor` y `suelo_calidad` (CSV de la cama y `tools/exportar.py`).
+- Firmware montaje v2 (commits `d80ff58`, `99ff42a`, `618e71f`):
+  - lecturas cada 5 min;
+  - luz KY-018 en el GPIO 35;
+  - OLED en dos pantallas;
+  - modo `CAL` con suelo, luz y `PINES`.
+- **DFRobot V2 alimentada siempre** (rojo en V, `SUELO_ALIM_GPIO -1`). El GPIO 25 no alcanza a
+  dar su corriente: con el rojo en S de P25 la señal quedaba fija en ~142 mV (0 V). Para volver a
+  encenderla solo al medir hace falta un transistor NPN.
+- **Calibrada en la placa:** seco 142 mV (al aire), mojado 1408 mV (en agua); más agua = MÁS mV.
+- **Las «fallas» de la sonda eran cables dupont defectuosos.** La sonda funcionaba bien en un
+  Arduino Leonardo.
+- **KY-018 dañado:** da 0 V incluso en el Leonardo; el GPIO 35 está bien. La luz queda en `null`
+  hasta reemplazarlo.
 
-**Pasos pendientes, en orden:**
+**Repositorio:** migración **010** (commit `c2cd0ce`):
+- columnas de luz;
+- calibración en ambos sentidos;
+- marca `sin_alimentacion`;
+- DFRobot calibrada y KY-018 marcado.
 
-1. **Placa:** cerrar el Monitor Serie y subir el firmware por COM5 (README, sección 4). En el
-   Monitor Serie debe aparecer `Sonda de suelo: dfrobot_v2 (resistiva)`, `Calibración: FALTA` y
-   `Sonda alimentada solo al medir (GPIO 25, estabiliza 200 ms)`.
-2. **Diagnóstico:** `CAL` → `DIAG` al aire y en agua; `VCC` y multímetro entre el cable rojo y el
-   negro (≥ 3,0 V). README, sección 5.3.
-3. **Calibrar:** `CAL` → `SECO` (al aire) → `MOJADO` (en agua). Copiar los dos valores en
-   `config.h` y volver a subir (README, sección 5.1).
-4. **Servidor:** desplegar con la guía de mantenimiento
-   ([DESPLIEGUE_MJVIRTUAL.md](DESPLIEGUE_MJVIRTUAL.md), sección 3). Con la web nueva y antes de
-   migrar, `POST /api/lecturas` falla unos segundos (la columna `suelo_sensor` aún no existe): el
-   ESP32 guarda esas lecturas en su buffer y las reenvía. Después:
+Además, `python -m comun.reiniciar` para el borrón y cuenta nueva.
+
+**Borrón y cuenta nueva.** Las mediciones anteriores no sirven:
+- la YL-69 estaba corroída y con el puente en 5V;
+- la DFRobot estuvo sin alimentación;
+- las de hoy son pruebas de banco (sonda al aire y en un vaso con agua).
+
+Por eso se borran todas y las mediciones parten con la DFRobot calibrada **en la cama**. Se
+conservan:
+- la configuración, con la calibración;
+- los nodos y sus tokens: la placa no se toca;
+- el clima de referencia;
+- el historial de sensores.
+
+**Pasos en el servidor, en este orden:**
+
+1. Actualizar y migrar con la guía de mantenimiento
+   ([DESPLIEGUE_MJVIRTUAL.md](DESPLIEGUE_MJVIRTUAL.md), sección 3). Esa guía ya incluye el
+   **respaldo** antes de migrar, y ese respaldo es la única copia de lo que se borra: la
+   evidencia de la corrosión. Se aplican la 009 y la 010. La 010 tiene que correr **antes** de
+   borrar, porque registra los sensores a partir de las lecturas; `comun.reiniciar` lo verifica.
+2. En `central/.env`, `INTERVALO_LECTURA_S=300`. Después, `docker compose up -d web procesador`.
+3. Revisar los sensores:
 
    ```bash
-   docker compose exec web python -m comun.sensores listar cama-a     # revisar la fecha del cambio
-   docker compose exec web python -m comun.sensores corregir-cambio cama-a "2026-11-30 HH:MM"   # solo si no calza
-   docker compose exec web python -m comun.analitica.recalcular --desde 2026-11-27 --hasta 2026-11-30
+   docker compose exec web python -m comun.sensores listar cama-a
    ```
 
-5. **Calibración en el servidor:** en `/configuracion`, escribir los mismos seco y mojado del paso 3
-   (con «Aplicar también a las lecturas ya guardadas»). Solo cambia las lecturas de la DFRobot.
-6. **Verificar:** `/api/camas/cama-a/ultima` con `suelo_sensor: "dfrobot_v2"` y un % razonable; en
-   `/cama/1`, la línea «Cambio de sensor» y la curva de la YL-69 ya no aparece; el CSV de la cama
-   con `suelo_calidad = sensor_degradado` en las lecturas anteriores al cambio.
-7. Agregar la foto del electrodo corroído en `docs/evidencias/` (sin EXIF).
+   Debe aparecer:
+   - `dfrobot_v2` con «fija 3,3 V» y «seco 142 / mojado 1408 mV»;
+   - `ky018_ldr` marcado.
+4. Con la sonda **ya enterrada en la cama**:
+
+   ```bash
+   docker compose exec web python -m comun.reiniciar                   # muestra qué borraría
+   docker compose exec web python -m comun.reiniciar --confirmo-borrar
+   docker compose restart procesador web
+   ```
+
+5. Verificar en `/api/camas/cama-a/ultima`, con la próxima lectura (máximo 5 min):
+   - `suelo_sensor: "dfrobot_v2"`;
+   - un `suelo_pct` razonable;
+   - `luz_pct: null`.
+
+   El tablero parte sin historia.
+
+**Pendiente en el repositorio:**
+- horas de luz con `luz_pct` (HU-04);
+- tablero con luz;
+- documentación del hallazgo de voltaje y del checklist de montaje.
 
 ## Servidor mjvirtual: en marcha
 

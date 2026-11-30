@@ -35,7 +35,7 @@ def huerto_con_datos(bd):
     _, alerta = sql(bd, """INSERT INTO alertas (cama_id, tipo, variable, mensaje, iniciada_en, actualizada_en)
                            VALUES (%s, 'suelo_encharcado', 'suelo', 'falsa', %s, %s)""", (cama, T, T))
     sql(bd, """INSERT INTO eventos_alerta (alerta_id, evento, lectura_medida_en, procesado_en)
-               VALUES (%s, 'abierta', %s, %s)""", (alerta, T, T))
+               VALUES (%s, 'apertura', %s, %s)""", (alerta, T, T))
     sql(bd, """INSERT INTO historial_sensores (nodo_id, variable, modelo, fecha_inicio, cal_seco_mv,
                    cal_mojado_mv, alimentacion) VALUES ('cama-a', 'suelo', 'dfrobot_v2', %s, 142, 1408, 'fija 3,3 V')""",
         (T,))
