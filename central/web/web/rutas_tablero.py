@@ -9,7 +9,7 @@ from typing import Any, Optional
 from flask import (Blueprint, Response, abort, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
-from comun import mensajes
+from comun import mensajes, sensores
 from comun.fechas import inicio_del_dia_utc, iso, parsear_iso_utc
 from comun.analitica import repositorio as repo_analitica
 from comun.rangos import rango_efectivo
@@ -102,6 +102,7 @@ def _tarjeta_desde_bd(conn, cama: dict, estado: Optional[dict]) -> dict:
     if actual:
         lectura = {"seq": actual["seq"], "medido_en": iso(actual["medido_en"]),
                    "suelo_prom": _num(actual["suelo_prom"]), "suelo": actual["suelo_detalle"],
+                   "suelo_aviso": sensores.aviso_suelo(conn, cama["nodo_id"], actual),
                    "temp": _num(actual["temp"]), "hum_aire": _num(actual["hum_aire"]),
                    "lux": _num(actual["lux"], 0)}
     return {
@@ -189,6 +190,14 @@ def api_serie(cama_id: int):
         conn.commit()
     except Exception:              # BD sin la migración 005: el gráfico sale igual, sin riegos
         conn.rollback()
+    # Cambios de sonda de suelo dentro del período: línea vertical «Cambio de sensor»
+    cambios_sensor = []
+    if sensores.disponible(conn):
+        cambios_sensor = [
+            {"t": int(c["en"].replace(tzinfo=timezone.utc).timestamp() * 1000), "en": iso(c["en"]),
+             "anterior": c["anterior"], "nuevo": c["nuevo"], "texto": "Cambio de sensor"}
+            for c in sensores.cambios_de_sensor(conn, cama["nodo_id"], sensores.SUELO, desde, hasta)]
+        conn.commit()
     return jsonify(
         cama={"id": cama["id"], "nombre": cama["nombre"], "cultivo": cama["cultivo_nombre"],
               "zona": cama.get("zona_nombre") or cama["zona_climatica"]},
@@ -199,6 +208,7 @@ def api_serie(cama_id: int):
         desde=iso(desde), hasta=iso(hasta),
         puntos=puntos,
         riegos=riegos,
+        cambios_sensor=cambios_sensor,
         alertas=[_alerta(a) for a in alertas],
     )
 

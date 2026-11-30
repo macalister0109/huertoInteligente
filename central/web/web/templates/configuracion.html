@@ -94,7 +94,14 @@
       <p class="ayuda">El servidor calcula el % de humedad desde los milivolts (mV) de la sonda, así
         que puedes recalibrar sin conectar la placa. En esta sonda, <strong>más agua = menos mV</strong>.
         «Seco» es la sonda en tierra seca o al aire (0 %) y «mojado», en la tierra de la cama
-        saturada (100 %). Si dejas los dos vacíos, se usa el % que calcula la placa.</p>
+        saturada (100 %).
+        {% set sensor = sensores_actuales.get(cama.id) %}
+        {% if sensor %}Sin calibración, el % queda vacío y el tablero muestra «Calibrar».{% else %}Si dejas los dos vacíos, se usa el % que calcula la placa.{% endif %}</p>
+      {% if sensor %}
+      <p class="ayuda">Sonda instalada: <strong>{{ sensor.modelo }}</strong> desde {{ iso(sensor.fecha_inicio) }}
+        ({{ sensor.alimentacion }}). La calibración se aplica <strong>solo a las lecturas de esta
+        sonda</strong>: las de sondas anteriores conservan la suya.</p>
+      {% endif %}
       <p class="ayuda">
         {% if actual %}Ahora la sonda marca <strong>{{ actual.mv }} mV</strong>
           (promedio de {{ actual.lecturas }} lecturas){% if cal %}, que con esta calibración es

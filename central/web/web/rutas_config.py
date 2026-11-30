@@ -16,7 +16,7 @@ from functools import wraps
 from flask import (Blueprint, abort, flash, redirect, render_template, request, session,
                    url_for)
 
-from comun import ajustes, calibracion
+from comun import ajustes, calibracion, sensores
 from comun.analitica.proceso import recalcular
 from comun.clima import DESACTUALIZADO, NO_CONFIGURADO, OK
 from comun.clima.proveedores import nombres as nombres_proveedores
@@ -88,10 +88,12 @@ def inicio():
         return render_template("ingresar.html", pin_configurado=contexto().cfg.pin_configurado)
     conn, ctx = bd(), contexto()
     vigentes = ajustes.leer(conn, ctx.cfg.bd)
+    camas = consultas.camas(conn, solo_activas=False)
+    sensores_actuales = _sensores_actuales(conn, camas)
     conn.commit()
     return render_template(
         "configuracion.html",
-        camas=consultas.camas(conn, solo_activas=False),
+        camas=camas,
         cultivos=consultas.cultivos(conn),
         incidencias=consultas.incidencias_pendientes(conn),
         iso=iso,
@@ -99,11 +101,29 @@ def inicio():
         proveedores=_estado_proveedores(vigentes),
         zonas=consultas.zonas(conn),
         rangos_zona=consultas.rangos_por_zona(conn),
-        mv_actuales={c["id"]: calibracion.mv_actual(conn, c["id"])
-                     for c in consultas.camas(conn, solo_activas=False)},
+        mv_actuales={c["id"]: calibracion.mv_actual(
+                         conn, c["id"], desde=_inicio_sensor(sensores_actuales.get(c["id"])))
+                     for c in camas},
+        sensores_actuales=sensores_actuales,
         porcentaje_cal=calibracion.porcentaje,
         calibracion_de=calibracion.de_cama,
     )
+
+
+def _sensores_actuales(conn, camas: list[dict]) -> dict:
+    """Sonda de suelo instalada hoy en cada cama (historial_sensores), si la hay."""
+    if not sensores.disponible(conn):
+        return {}
+    actuales = {}
+    for c in camas:
+        p = sensores.periodo_actual(conn, c["nodo_id"], sensores.SUELO)
+        if p is not None:
+            actuales[c["id"]] = p
+    return actuales
+
+
+def _inicio_sensor(periodo) -> datetime | None:
+    return periodo.fecha_inicio if periodo is not None else None
 
 
 def _estado_proveedores(vigentes: dict) -> list[dict]:
@@ -193,10 +213,14 @@ def guardar_calibracion(cama_id: int):
     if cama is None:
         abort(404)
     destino = url_for("config.inicio") + f"#calibracion-{cama_id}"
+    # Con historial de sensores, la calibración es de la sonda instalada HOY:
+    # solo se aplica a sus lecturas, nunca a las de una sonda anterior.
+    periodo = (sensores.periodo_actual(conn, cama["nodo_id"], sensores.SUELO)
+               if sensores.disponible(conn) else None)
     accion = request.form.get("accion", "guardar")
     seco, mojado = request.form.get("cal_seco_mv", ""), request.form.get("cal_mojado_mv", "")
     if accion in ("seco_actual", "mojado_actual"):
-        actual = calibracion.mv_actual(conn, cama_id)
+        actual = calibracion.mv_actual(conn, cama_id, desde=_inicio_sensor(periodo))
         if actual is None:
             flash(f"{cama['nombre']}: todavía no hay lecturas con mV para usar.", "error")
             return redirect(destino)
@@ -216,14 +240,21 @@ def guardar_calibracion(cama_id: int):
 
     ahora = ctx.reloj()
     calibracion.guardar(conn, cama_id, cal, ahora)
+    if periodo is not None:
+        sensores.guardar_calibracion(conn, periodo.id, cal)
+        periodo = sensores.periodo_actual(conn, cama["nodo_id"], sensores.SUELO)
     cambiadas = None
     if request.form.get("recalcular"):
-        cambiadas = (calibracion.recalcular_lecturas(conn, cama_id, cal) if cal
-                     else calibracion.restaurar_lecturas(conn, cama_id))
+        if periodo is not None:
+            cambiadas = sensores.recalcular_periodo(conn, cama_id, periodo)
+        else:
+            cambiadas = (calibracion.recalcular_lecturas(conn, cama_id, cal) if cal
+                         else calibracion.restaurar_lecturas(conn, cama_id))
     conn.commit()
     if cambiadas is not None:
-        # Agregados, calidad y riegos salen de suelo_prom: se recalculan todos los días
-        primera = calibracion.primera_lectura(conn, cama_id)
+        # Agregados, calidad y riegos salen de suelo_prom: se recalculan los días
+        # de la sonda actual (o todos, sin historial)
+        primera = _inicio_sensor(periodo) or calibracion.primera_lectura(conn, cama_id)
         if primera is not None:
             dia = lambda t: t.replace(tzinfo=timezone.utc).astimezone(ctx.zona).date()
             recalcular(conn, ajustes.config_vigente(conn, ctx.cfg.bd), dia(primera), dia(ahora),
@@ -234,7 +265,9 @@ def guardar_calibracion(cama_id: int):
         texto = (f"Calibración de {cama['nombre']} guardada: seco {cal.seco_mv} mV = 0 %, "
                  f"mojado {cal.mojado_mv} mV = 100 %.")
     else:
-        texto = f"{cama['nombre']}: sin calibración en el servidor; se usa el % que envía la placa."
+        texto = (f"{cama['nombre']}: sin calibración; el % queda vacío hasta calibrar la sonda."
+                 if periodo is not None else
+                 f"{cama['nombre']}: sin calibración en el servidor; se usa el % que envía la placa.")
     if cambiadas is not None:
         texto += f" Historial actualizado: {cambiadas} lecturas cambiaron."
     flash(texto, "ok")

@@ -6,7 +6,7 @@
   const H = Huerto;
   const camaId = document.body.dataset.camaId;
   const RECARGA_MS = 60_000;
-  const COLORES = { suelo: "#0f2c59", temp: "#c4570c", luz: "#a87a00", ideal: "rgba(22, 163, 74, 0.14)", borde: "rgba(21, 128, 61, 0.7)", exterior: "#5b6066", riego: "#0b7fab", recta: "#7b2cbf" };
+  const COLORES = { cambio: "#b42318", suelo: "#0f2c59", temp: "#c4570c", luz: "#a87a00", ideal: "rgba(22, 163, 74, 0.14)", borde: "rgba(21, 128, 61, 0.7)", exterior: "#5b6066", riego: "#0b7fab", recta: "#7b2cbf" };
   const graficos = {};
   let horas = 24;
   // Clima exterior (opcional): si no hay, el gráfico de temperatura queda igual
@@ -16,6 +16,8 @@
   let opcionesSuelo = null;
   let riegos = [];
   let recta = null;
+  // Cambios de sonda de suelo en el período (línea vertical «Cambio de sensor»)
+  let cambiosSensor = [];
   const TEXTO_PERIODO = { 24: "Últimas 24 horas", 168: "Últimos 7 días", 720: "Últimos 30 días" };
 
   // En períodos largos el eje muestra el día; en 24 h, la hora
@@ -30,6 +32,37 @@
   Chart.defaults.color = "#0f172a";
   Chart.defaults.borderColor = "#e2e8f0";
   Chart.defaults.animation = false;
+
+  // Línea vertical con texto en los momentos indicados en options.plugins.lineasVerticales.
+  // Chart.js no la trae de serie; así no hace falta otra librería.
+  const pluginLineasVerticales = {
+    id: "lineasVerticales",
+    afterDatasetsDraw(chart, _args, opciones) {
+      const lineas = (opciones && opciones.lineas) || [];
+      const { ctx, chartArea, scales } = chart;
+      lineas.forEach((l) => {
+        const x = scales.x.getPixelForValue(l.t);
+        if (!(x >= chartArea.left && x <= chartArea.right)) return;
+        ctx.save();
+        ctx.strokeStyle = COLORES.cambio;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = COLORES.cambio;
+        ctx.font = `600 13px ${Chart.defaults.font.family}`;
+        // El texto va al lado de la línea, hacia donde haya espacio
+        const ancho = ctx.measureText(l.texto).width;
+        const aLaDerecha = x + 6 + ancho <= chartArea.right;
+        ctx.textAlign = aLaDerecha ? "left" : "right";
+        ctx.fillText(l.texto, aLaDerecha ? x + 6 : x - 6, chartArea.top + 14);
+        ctx.restore();
+      });
+    },
+  };
 
   function lineaHorizontal(etiqueta, y, desde, hasta, extra = {}) {
     return {
@@ -69,8 +102,10 @@
 
   function dibujar(id, opciones, unidad) {
     const datasets = conjuntos(opciones);
+    const lineas = opciones.lineas || [];
     if (graficos[id]) {
       graficos[id].data.datasets = datasets;
+      graficos[id].options.plugins.lineasVerticales.lineas = lineas;
       graficos[id].options.scales.x.min = opciones.desde;
       graficos[id].options.scales.x.max = opciones.hasta;
       graficos[id].options.scales.x.ticks.callback = etiquetaEje;
@@ -80,6 +115,7 @@
     graficos[id] = new Chart(document.getElementById(id), {
       type: "line",
       data: { datasets },
+      plugins: [pluginLineasVerticales],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -92,6 +128,7 @@
           y: { ticks: { callback: (v) => `${H.entero(v)} ${unidad}` } },
         },
         plugins: {
+          lineasVerticales: { lineas },
           legend: { labels: { filter: (item) => !item.text.startsWith("_") } },
           tooltip: {
             filter: (item) => item.dataset.esSerie === true,
@@ -122,6 +159,7 @@
     opcionesSuelo = { ...base, clave: "suelo", etiqueta: "Humedad del suelo", color: COLORES.suelo,
       minimo: r.humedad_min, maximo: r.humedad_max };
     riegos = datos.riegos || [];
+    cambiosSensor = datos.cambios_sensor || [];
     dibujarSuelo();
     opcionesTemp = { ...base, clave: "temp", etiqueta: "Temperatura", color: COLORES.temp,
       minimo: r.temp_min, maximo: r.temp_max };
@@ -159,7 +197,7 @@
     if (!opcionesSuelo) return;
     // La recta puede llegar al futuro (hasta el cruce): el eje se estira para mostrarla
     const hasta = recta ? Math.max(opcionesSuelo.hasta, Date.parse(recta[1].t)) : opcionesSuelo.hasta;
-    dibujar("grafico-suelo", { ...opcionesSuelo, hasta, extras: extrasSuelo() }, "%");
+    dibujar("grafico-suelo", { ...opcionesSuelo, hasta, extras: extrasSuelo(), lineas: cambiosSensor }, "%");
   }
 
   async function cargarTendencia() {
