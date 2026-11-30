@@ -56,30 +56,48 @@
 // Pines (montaje verificado: NO cambiar sin revisar el cableado)
 // ---------------------------------------------------------------------------
 #define PIN_DHT 4      // DHT11 (KY-015), pin S
-#define PIN_SUELO 34   // YL-69 + LM393, pin AO. Solo entrada, ADC1 (sirve con WiFi)
+#define PIN_SUELO 34   // Sonda de suelo, cable azul (señal A) -> S de P34. Solo entrada, ADC1 (sirve con WiFi)
 #define PIN_LED 2      // LED azul integrado del ESP32
 #define PIN_SDA 21     // OLED SSD1306
 #define PIN_SCL 22
 #define DIRECCION_OLED 0x3C   // si la pantalla queda negra, prueba 0x3D
 
-// Alimentación de la sonda de suelo:
-//   -1 = VCC fijo a 3.3 V (montaje actual).
-//   25 = VCC conectado al pin S del GPIO 25: el nodo la enciende solo
-//        durante la lectura para que no se corroa.
-#define SUELO_ALIM_GPIO -1
-// Espera tras encender la sonda antes de medir (ms)
-#define SUELO_ESPERA_ALIM_MS 100
+// ---------------------------------------------------------------------------
+// Sonda de humedad del suelo
+// ---------------------------------------------------------------------------
+// Tipo de sonda:
+//   RESISTIVO  = electrodos expuestos (DFRobot Moisture Sensor V2, YL-69).
+//                Se corroen si quedan alimentados: SIEMPRE con SUELO_ALIM_GPIO.
+//   CAPACITIVO = electrodos aislados (Capacitive Soil Moisture v1.2/v2.0).
+//                No se corroe: va con VCC fijo en el pin V y SUELO_ALIM_GPIO -1.
+// En ambos tipos: más agua = MENOS mV.
+#define SUELO_TIPO RESISTIVO
+
+// Identificador del sensor que se envía en cada lectura ("suelo_sensor").
+// Máximo 16 caracteres. Ejemplos: "dfrobot_v2", "capacitivo_v1.2".
+// Cámbialo SIEMPRE que cambies la sonda: el central usa la calibración de ese sensor.
+#define SUELO_SENSOR "dfrobot_v2"
+
+// Alimentación de la sonda:
+//   25 = cable rojo (VCC) en el pin S de la fila P25: el ESP32 la enciende
+//        solo mientras mide (resistiva).
+//   -1 = VCC fijo a 3,3 V en el pin V (obligatorio con CAPACITIVO).
+#define SUELO_ALIM_GPIO 25
+// Tiempo de estabilización tras encender la sonda, antes de medir (ms)
+#define SUELO_T_ESTAB_MS 200
 
 // ---------------------------------------------------------------------------
 // Calibración de la sonda de suelo (en milivolts, medir con el modo CAL)
-// Más agua = MENOS voltaje.
+// Más agua = MENOS voltaje. -1 = sin calibrar: el % se envía como null y la
+// pantalla muestra «Calibrar» (nunca un porcentaje inventado).
+// ¡Cada sonda tiene su propia calibración! Al cambiarla, vuelve a -1 y calibra.
 // ---------------------------------------------------------------------------
-#define SUELO_MV_SECO 3160     // sonda al aire (medido)
-#define SUELO_MV_MOJADO -1     // sonda en agua. -1 = aún sin calibrar: no se calcula el %
+#define SUELO_MV_SECO -1       // sonda al aire, limpia y seca
+#define SUELO_MV_MOJADO -1     // sonda en agua hasta la línea de los electrodos
 
 // Muestras que se promedian en cada lectura del suelo
 #define MUESTRAS_SUELO 10
-// Bajo este voltaje la lectura se considera falla (cable AO suelto o sin VCC)
+// Bajo este voltaje la lectura se considera falla (cable azul suelto o sin VCC)
 #define SUELO_MV_MIN_VALIDO 50
 
 // ---------------------------------------------------------------------------

@@ -87,13 +87,20 @@ void mostrarLectura(const LecturaAire &aire, const LecturaSuelo &suelo, EstadoRe
   pantalla.print(F("%"));
 
   fila(48, F("Suelo"));
+  if (suelo.mvValido && !suelo.pctValido) {
+    // Hay medición pero no calibración: NUNCA se muestra un porcentaje inventado
+    pantalla.setTextSize(1);
+    pantalla.setCursor(46, 52);
+    pantalla.print(F("Calibrar"));
+    pantalla.display();
+    return;
+  }
   if (suelo.pctValido) pantalla.print(suelo.pct);
   else pantalla.print(F("--"));
   pantalla.print(F("%"));
 
   // Aviso a la derecha de la humedad del suelo
   const char *aviso = !suelo.mvValido         ? "FALLA"
-                      : !suelo.pctValido       ? "CAL"
                       : suelo.pct < SUELO_MIN  ? "SECO"
                       : suelo.pct > SUELO_MAX  ? "AGUA"
                                                : "OK";
@@ -122,9 +129,9 @@ void mostrarCalibracion(int mv, int pct) {
     pantalla.print(pct);
     pantalla.print(F(" %"));
   } else {
-    pantalla.print(F("Sin calibrar"));
+    pantalla.print(F("Calibrar"));
   }
   pantalla.setCursor(0, 54);
-  pantalla.print(F("SECO / MOJADO / FIN"));
+  pantalla.print(F("SECO/MOJADO/DIAG/FIN"));
   pantalla.display();
 }

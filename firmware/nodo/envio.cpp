@@ -29,6 +29,12 @@ size_t armarJson(const Registro &r, char *destino, size_t largo) {
   else doc["suelo_pct"] = r.sueloPct;
   if (r.sueloMv == SIN_VALOR) doc["suelo_mv"] = nullptr;
   else doc["suelo_mv"] = r.sueloMv;
+  // Qué sensor de suelo midió (el central usa la calibración de ese sensor)
+  char sensor[sizeof(r.sueloSensor) + 1];
+  memcpy(sensor, r.sueloSensor, sizeof(r.sueloSensor));
+  sensor[sizeof(r.sueloSensor)] = '\0';
+  if (sensor[0] == '\0') doc["suelo_sensor"] = nullptr;
+  else doc["suelo_sensor"] = sensor;
   doc["luz"] = nullptr;  // sin sensor de luz en el prototipo 1
   return serializeJson(doc, destino, largo);
 }

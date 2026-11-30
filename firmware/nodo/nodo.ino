@@ -8,7 +8,8 @@
  *
  * Montaje (verificado):
  *   DHT11 (KY-015)   S -> GPIO 4  · + -> V (3.3 V) · - -> G
- *   YL-69 + LM393    AO -> GPIO 34 · VCC -> V (3.3 V) · GND -> G · DO libre
+ *   Suelo DFRobot V2 azul (señal) -> S de GPIO 34 · rojo (VCC) -> S de GPIO 25
+ *                    (el ESP32 la enciende solo al medir) · negro -> G
  *   OLED SSD1306     SDA -> GPIO 21 · SCL -> GPIO 22 · dirección 0x3C
  *   LED integrado    GPIO 2
  *
@@ -78,6 +79,8 @@ static bool primeraHecha = false;
 static uint32_t ultimoRefresco = 0;
 static LecturaAire ultimoAire;
 static LecturaSuelo ultimoSuelo;
+// Hay una lectura pedida esperando que la sonda de suelo se estabilice
+static bool lecturaPendiente = false;
 
 static uint32_t proximoEnvio = 0;
 static uint32_t esperaEnvio = REINTENTO_ENVIO_MIN_MS;
@@ -110,13 +113,15 @@ static int16_t aDecimas(bool valido, float valor) {
 }
 
 static Registro armarRegistro(const Lectura &l) {
-  Registro r;
+  Registro r = {};
   r.seq = tomarSeq();
   r.medidoEn = 0;
   r.temp10 = aDecimas(l.aire.tempValida, l.aire.temp);
   r.hum10 = aDecimas(l.aire.humValida, l.aire.hum);
   r.sueloPct = l.suelo.pctValido ? (int16_t)l.suelo.pct : SIN_VALOR;
   r.sueloMv = l.suelo.mvValido ? (int16_t)l.suelo.mv : SIN_VALOR;
+  // Máx. 16 caracteres (si mide justo 16 queda sin terminador: envio.cpp lo maneja)
+  strncpy(r.sueloSensor, SUELO_SENSOR, sizeof(r.sueloSensor));
   return r;
 }
 
@@ -127,8 +132,17 @@ static void encolar(const Registro &r) {
   if (wifiConectado()) enviarLectura(r);
 }
 
-static void tomarLectura() {
-  Lectura l = leerTodo();
+// Paso 1: enciende la sonda de suelo. La lectura se arma en completarLectura()
+// cuando la sonda ya se estabilizó (SUELO_T_ESTAB_MS), sin trancar el loop.
+static void pedirLectura() {
+  if (lecturaPendiente) return;
+  if (pedirMedicionSuelo(MUESTRAS_SUELO)) lecturaPendiente = true;
+}
+
+static void tomarLectura(const MedicionSuelo &suelo) {
+  Lectura l;
+  l.aire = leerAire();    // si un sensor falla, los demás se leen igual
+  l.suelo = interpretarSuelo(suelo);
   ultimoAire = l.aire;
   ultimoSuelo = l.suelo;
   Registro r = armarRegistro(l);
@@ -218,13 +232,23 @@ static void actualizarIndicadores() {
   else ponerModoLed(ModoLed::APAGADO);
 }
 
+// Paso 2: cuando la medición del suelo está lista, se arma y guarda la lectura
+static void completarLectura() {
+  if (!lecturaPendiente) return;
+  MedicionSuelo m;
+  if (!tomarMedicionSuelo(m)) return;
+  lecturaPendiente = false;
+  tomarLectura(m);
+  actualizarIndicadores();
+}
+
 static void refrescarPantalla() {
   ultimoAire = leerAire();
-#if SUELO_ALIM_GPIO < 0
-  // Con VCC fijo se puede medir seguido. Si la sonda se alimenta por GPIO,
-  // solo se mide en cada lectura (para que se corroa menos).
-  ultimoSuelo = leerSuelo();
-#endif
+  // Con VCC fijo (sonda capacitiva) se puede medir seguido. Si la sonda se
+  // alimenta por GPIO, solo se mide en cada lectura (para que no se corroa).
+  if (!sueloAlimentadaPorGpio() && !lecturaPendiente) {
+    ultimoSuelo = interpretarSuelo(medirSuelo(MUESTRAS_SUELO));
+  }
   actualizarIndicadores();
 }
 
@@ -251,21 +275,25 @@ static void atenderSerial() {
     return;
   }
   if (comando == "CAL") {
-    if (!enModoCal()) entrarModoCal();
+    if (!enModoCal()) {
+      lecturaPendiente = false;  // la medición en curso la descarta el modo CAL
+      entrarModoCal();
+    }
   } else if (comando == "LEER") {
-    tomarLectura();
-    actualizarIndicadores();
+    pedirLectura();
   } else if (comando == "ESTADO") {
     imprimirEstado();
   } else {
     Serial.printf("Comando desconocido: %s. Usa CAL, LEER, ESTADO%s\n", comando.c_str(),
-                  enModoCal() ? ", SECO, MOJADO o FIN" : "");
+                  enModoCal() ? ", SECO, MOJADO, DIAG o FIN" : "");
   }
 }
 
 // ---------------------------------------------------------------------------
 
 void setup() {
+  // Lo primero: sonda de suelo APAGADA (también después de un reinicio o watchdog)
+  apagarSondaSuelo();
   Serial.begin(115200);
   delay(200);  // da tiempo a que el Monitor Serie se conecte
 
@@ -282,13 +310,19 @@ void setup() {
   Serial.printf(" Motivo del último reinicio: %s\n", motivoReinicio());
   Serial.printf(" Intervalo de lectura: %lu s · API: %s\n",
                 (unsigned long)(INTERVALO_EFECTIVO_MS / 1000), API_URL);
-  Serial.printf(" Sonda de suelo: seco=%d mV, mojado=%s\n", SUELO_MV_SECO,
-                sueloCalibrado() ? String(SUELO_MV_MOJADO).c_str() : "SIN CALIBRAR");
-#if SUELO_ALIM_GPIO >= 0
-  Serial.printf(" Sonda alimentada solo al medir (GPIO %d)\n", SUELO_ALIM_GPIO);
-#else
-  Serial.println(F(" Sonda alimentada siempre (VCC fijo a 3.3 V)"));
-#endif
+  Serial.printf(" Sonda de suelo: %s (%s)\n", SUELO_SENSOR,
+                SUELO_TIPO == CAPACITIVO ? "capacitiva" : "resistiva");
+  if (sueloCalibrado()) {
+    Serial.printf(" Calibración: seco=%d mV, mojado=%d mV\n", SUELO_MV_SECO, SUELO_MV_MOJADO);
+  } else {
+    Serial.println(F(" Calibración: FALTA (el % va como null). Usa el comando CAL."));
+  }
+  if (sueloAlimentadaPorGpio()) {
+    Serial.printf(" Sonda alimentada solo al medir (GPIO %d, estabiliza %d ms)\n",
+                  SUELO_ALIM_GPIO, SUELO_T_ESTAB_MS);
+  } else {
+    Serial.println(F(" Sonda alimentada siempre (VCC fijo a 3.3 V)"));
+  }
 
   cargarSeq();
   iniciarBuffer();
@@ -308,6 +342,7 @@ void loop() {
   atenderSerial();
   fecharLecturasEnEspera();
   enviarPendientes();  // el buffer se vacía también durante la calibración
+  actualizarMedicionSuelo();  // apaga la sonda apenas termina de medir
 
   if (enModoCal()) {
     actualizarModoCal();
@@ -317,12 +352,12 @@ void loop() {
   uint32_t ahora = millis();
   bool toca = primeraHecha ? (ahora - ultimaLectura >= INTERVALO_EFECTIVO_MS)
                            : (ahora >= ESPERA_PRIMERA_LECTURA_MS);
+  completarLectura();
   if (toca) {
     ultimaLectura = ahora;
     ultimoRefresco = ahora;
     primeraHecha = true;
-    tomarLectura();
-    actualizarIndicadores();
+    pedirLectura();
   } else if (primeraHecha && ahora - ultimoRefresco >= REFRESCO_EFECTIVO_MS) {
     ultimoRefresco = ahora;
     refrescarPantalla();

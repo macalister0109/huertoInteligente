@@ -4,6 +4,8 @@
 //   CAL     entra al modo: muestra los mV del suelo cada segundo
 //   SECO    guarda el valor actual como "sonda al aire"
 //   MOJADO  guarda el valor actual como "sonda en agua"
+//   DIAG    diagnóstico de la alimentación: mV a distintos tiempos tras
+//           encender la sonda (al aire y en agua, para comparar con VCC fijo)
 //   FIN     sale y vuelve a las lecturas normales
 // Al capturar SECO y MOJADO imprime las líneas listas para config.h.
 #pragma once
@@ -18,7 +20,7 @@ bool enModoCal();
 void entrarModoCal();
 void salirModoCal();
 
-// Procesa un comando del modo CAL (SECO, MOJADO, FIN). Devuelve true si lo usó.
+// Procesa un comando del modo CAL (SECO, MOJADO, DIAG, FIN). Devuelve true si lo usó.
 bool atenderComandoCal(const String &comando);
 
 // Llamar en cada vuelta de loop(): imprime cada segundo mientras está activo.
