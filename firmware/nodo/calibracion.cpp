@@ -15,6 +15,18 @@ static uint32_t ultimaImpresion = 0;
 static int capturaSeco = -1;
 static int capturaMojado = -1;
 static String bufferEntrada;
+// Comando VCC: sonda encendida un rato fijo para medir su voltaje con el multímetro
+static const uint32_t VCC_DURACION_MS = 10000;
+static uint32_t vccDesde = 0;
+static bool vccEncendida = false;
+
+static void apagarVcc(const __FlashStringHelper *motivo) {
+  if (!vccEncendida) return;
+  vccEncendida = false;
+  apagarSondaSuelo();
+  Serial.print(F("[VCC] Sonda apagada"));
+  Serial.println(motivo);
+}
 
 bool leerComando(String &comando) {
   while (Serial.available() > 0) {
@@ -55,6 +67,7 @@ void entrarModoCal() {
   Serial.println(F("    electrodos (sin mojar la electrónica) y escribe  MOJADO"));
   Serial.println(F(" 3. Copia las líneas #define que aparecen en config.h"));
   Serial.println(F(" DIAG: diagnóstico de la alimentación (al aire y en agua)."));
+  Serial.println(F(" VCC: deja la sonda encendida 10 s para medirla con el multímetro."));
   Serial.println(F(" Escribe  FIN  para volver a las lecturas normales."));
   Serial.printf(" Calibración actual: seco=%d mV, mojado=%d mV%s\n",
                 SUELO_MV_SECO, SUELO_MV_MOJADO,
@@ -64,6 +77,7 @@ void entrarModoCal() {
 
 void salirModoCal() {
   activo = false;
+  apagarVcc(F(" (fin del modo CAL)."));
   // Si quedó una medición a medias, se termina y se descarta (sonda apagada)
   MedicionSuelo descartada;
   while (midiendoSuelo()) actualizarMedicionSuelo();
@@ -119,8 +133,28 @@ static void diagnosticar() {
 }
 
 bool atenderComandoCal(const String &comando) {
+  if (comando != "VCC" && (comando == "FIN" || comando == "DIAG" || comando == "SECO" ||
+                           comando == "MOJADO")) {
+    apagarVcc(F(" (otro comando)."));
+  }
   if (comando == "FIN") {
     salirModoCal();
+    return true;
+  }
+  if (comando == "VCC") {
+    if (!sueloAlimentadaPorGpio()) {
+      Serial.println(F("[VCC] La sonda tiene VCC fijo (pin V): ya está encendida siempre."));
+      return true;
+    }
+    MedicionSuelo descartada;
+    while (midiendoSuelo()) actualizarMedicionSuelo();
+    tomarMedicionSuelo(descartada);
+    encenderSondaSuelo();
+    vccEncendida = true;
+    vccDesde = millis();
+    Serial.printf("[VCC] Sonda ENCENDIDA por %lu s. Mide con el multímetro (DC, 20 V) entre el\n",
+                  (unsigned long)(VCC_DURACION_MS / 1000));
+    Serial.println(F("[VCC] cable ROJO (+) y el NEGRO (-). Debe dar 3,0 V o más (README 5.3)."));
     return true;
   }
   if (comando == "DIAG") {
@@ -150,6 +184,20 @@ bool atenderComandoCal(const String &comando) {
 
 void actualizarModoCal() {
   if (!activo) return;
+
+  // Mientras dure el comando VCC no se mide (medir apagaría la sonda)
+  if (vccEncendida) {
+    uint32_t ahora = millis();
+    if (ahora - vccDesde >= VCC_DURACION_MS) {
+      apagarVcc(F(" (pasaron los 10 s)."));
+      ultimaImpresion = ahora;
+    } else if (ahora - ultimaImpresion >= PERIODO_CAL_MS) {
+      ultimaImpresion = ahora;
+      Serial.printf("[VCC] encendida · señal en GPIO %d: %u mV\n", PIN_SUELO,
+                    (unsigned)analogReadMilliVolts(PIN_SUELO));
+    }
+    return;
+  }
 
   // Resultado de la medición pedida en la vuelta anterior (sin bloquear)
   MedicionSuelo m;

@@ -285,7 +285,7 @@ static void atenderSerial() {
     imprimirEstado();
   } else {
     Serial.printf("Comando desconocido: %s. Usa CAL, LEER, ESTADO%s\n", comando.c_str(),
-                  enModoCal() ? ", SECO, MOJADO, DIAG o FIN" : "");
+                  enModoCal() ? ", SECO, MOJADO, DIAG, VCC o FIN" : "");
   }
 }
 
