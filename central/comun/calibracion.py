@@ -124,17 +124,22 @@ def primera_lectura(conn, cama_id: int) -> Optional[datetime]:
     return fila["t"] if fila else None
 
 
-def mv_actual(conn, cama_id: int, lecturas: int = 10, minutos: int = 10) -> Optional[dict]:
+def mv_actual(conn, cama_id: int, lecturas: int = 10, minutos: int = 10,
+              desde: Optional[datetime] = None) -> Optional[dict]:
     """mV actuales de la cama (para «usar la lectura actual»).
 
     Promedia las últimas `lecturas` con mV de los `minutos` anteriores a la
     más reciente (unos 5 min a 30 s): una sola lectura de la YL-69 es ruidosa.
+    `desde`: solo lecturas del sensor instalado hoy (inicio de su período), para
+    no calibrar una sonda con los mV de la anterior.
     Devuelve {"mv": int, "lecturas": n, "medido_en": hora de la última} o None.
     """
     with conn.cursor() as cur:
         cur.execute("""SELECT suelo_mv, medido_en FROM lecturas
                         WHERE cama_id = %s AND valida = 1 AND suelo_mv IS NOT NULL
-                        ORDER BY medido_en DESC, id DESC LIMIT %s""", (cama_id, lecturas))
+                          AND medido_en >= %s
+                        ORDER BY medido_en DESC, id DESC LIMIT %s""",
+                    (cama_id, desde or datetime(1970, 1, 1), lecturas))
         filas = list(cur.fetchall())
     if not filas:
         return None

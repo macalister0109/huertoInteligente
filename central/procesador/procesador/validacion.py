@@ -66,6 +66,7 @@ class DatosLectura:
     lux: Any
     nodo_id_mensaje: Optional[str] = None
     suelo_mv: Any = None           # mV crudos de la sonda (para calibrar y ver deriva)
+    suelo_sensor: Optional[str] = None  # modelo de la sonda que informa el nodo, ej. dfrobot_v2
 
 
 @dataclass
@@ -88,6 +89,7 @@ class LecturaValidada:
     hum_aire: Optional[float]
     lux: Optional[float]
     suelo_mv: Optional[int] = None
+    suelo_sensor: Optional[str] = None
     valida: bool = True
     invalidos: dict = field(default_factory=dict)
     motivo: Optional[str] = None
@@ -144,7 +146,19 @@ def interpretar(nodo_id: str, payload: bytes | str) -> DatosLectura:
         lux=datos.get("lux", datos.get("luz")),
         nodo_id_mensaje=datos.get("nodo_id"),
         suelo_mv=datos.get("suelo_mv"),
+        suelo_sensor=_texto_sensor(datos.get("suelo_sensor")),
     )
+
+
+LARGO_MAX_SENSOR = 40
+
+
+def _texto_sensor(valor: Any) -> Optional[str]:
+    """suelo_sensor del nodo: texto corto o None (un valor raro no invalida la lectura)."""
+    if not isinstance(valor, str):
+        return None
+    valor = valor.strip()
+    return valor[:LARGO_MAX_SENSOR] if valor else None
 
 
 # ---------------------------------------------------------------------------
@@ -168,10 +182,15 @@ def _fmt(valor: Any) -> str:
 
 def validar(datos: DatosLectura, anterior: Optional[ValoresAnteriores],
             recibido_en: datetime, cfg: Config,
-            calibracion: Optional[Calibracion] = None) -> LecturaValidada:
+            calibracion: Optional[Calibracion] = None,
+            solo_calibracion_central: bool = False) -> LecturaValidada:
     """`calibracion`: la de la cama (comun/calibracion.py). Si viene y la
     lectura trae mV válidos, el % de suelo se calcula desde los mV y no se usa
-    el % del nodo (que queda igual en suelo_detalle)."""
+    el % del nodo (que queda igual en suelo_detalle).
+
+    `solo_calibracion_central`: el nodo tiene historial de sensores
+    (comun/sensores.py). Entonces el % sale SOLO de la calibración del sensor
+    de ese período; sin calibración queda None (nunca el % del nodo)."""
     invalidos: dict[str, dict] = {}
     detalles: list[str] = []
 
@@ -206,13 +225,16 @@ def validar(datos: DatosLectura, anterior: Optional[ValoresAnteriores],
     lux = en_rango("lux", datos.lux, "lux")
     suelo_mv = en_rango("suelo_mv", datos.suelo_mv, "suelo_mv")
 
-    # --- Calibración de la cama en el servidor (una sola sonda con mV) ---
-    if calibracion is not None and suelo_mv is not None and len(datos.suelo or []) <= 1:
+    # --- Calibración en el servidor (una sola sonda con mV) ---
+    usa_central = len(datos.suelo or []) <= 1 and (
+        solo_calibracion_central or (calibracion is not None and suelo_mv is not None))
+    if usa_central:
         if "suelo_sonda_1" in invalidos:
-            # el % del nodo venía malo, pero los mV sirven: se usan los mV
+            # el % del nodo no se usa: si venía malo, no es un problema de esta lectura
             invalidos.pop("suelo_sonda_1")
             detalles[:] = [d for d in detalles if not d.startswith("suelo_sonda_1")]
-        suelo_prom = porcentaje(suelo_mv, calibracion)
+        suelo_prom = (porcentaje(suelo_mv, calibracion)
+                      if calibracion is not None and suelo_mv is not None else None)
 
     # --- Saltos imposibles respecto de la lectura anterior en el tiempo ---
     if anterior is not None:
@@ -243,6 +265,7 @@ def validar(datos: DatosLectura, anterior: Optional[ValoresAnteriores],
         suelo_detalle=datos.suelo, suelo_prom=suelo_prom,
         temp=temp, hum_aire=hum_aire, lux=lux, invalidos=invalidos,
         suelo_mv=None if suelo_mv is None else int(round(suelo_mv)),
+        suelo_sensor=datos.suelo_sensor,
     )
 
     # --- Validez de la lectura completa ---

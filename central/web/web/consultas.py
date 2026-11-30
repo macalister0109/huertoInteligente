@@ -8,6 +8,12 @@ from typing import Any, Iterator, Optional, Sequence
 
 import pymysql.cursors
 
+from comun.sensores import suelo_util
+
+# % de suelo sin las lecturas de un sensor degradado (no cuentan para estado,
+# gráficos ni resumen; el CSV sí las trae, con su marca)
+_SUELO = suelo_util("lecturas")
+
 from comun.rangos import SELECT_CAMA
 
 _SELECT_CAMA = SELECT_CAMA      # cama + cultivo + zona (comun/rangos.py)
@@ -135,9 +141,9 @@ def ultimos_estados(conn) -> dict[int, dict]:
 
 
 def lectura_actual(conn, cama_id: int) -> Optional[dict]:
-    fila = _fila(conn, """
-        SELECT seq, medido_en, recibido_en, suelo_prom, suelo_detalle, suelo_mv,
-               temp, hum_aire, lux
+    fila = _fila(conn, f"""
+        SELECT seq, medido_en, recibido_en, {_SUELO} AS suelo_prom, suelo_detalle, suelo_mv,
+               suelo_sensor, temp, hum_aire, lux
           FROM lecturas WHERE cama_id = %s AND valida = 1
          ORDER BY medido_en DESC, id DESC LIMIT 1""", (cama_id,))
     if fila and isinstance(fila["suelo_detalle"], (str, bytes)):
@@ -147,9 +153,9 @@ def lectura_actual(conn, cama_id: int) -> Optional[dict]:
 
 def serie(conn, cama_id: int, desde: datetime, hasta: datetime, segundos_balde: int) -> list[dict]:
     """Promedios por intervalo (para que el gráfico de 24 h no tenga miles de puntos)."""
-    return _filas(conn, """
+    return _filas(conn, f"""
         SELECT FLOOR(UNIX_TIMESTAMP(medido_en) / %s) * %s AS t,
-               AVG(suelo_prom) AS suelo, AVG(temp) AS temp,
+               AVG({_SUELO}) AS suelo, AVG(temp) AS temp,
                AVG(hum_aire) AS hum_aire, AVG(lux) AS lux
           FROM lecturas
          WHERE cama_id = %s AND valida = 1 AND medido_en >= %s AND medido_en < %s
@@ -160,7 +166,7 @@ def serie(conn, cama_id: int, desde: datetime, hasta: datetime, segundos_balde: 
 def resumen_por_hora(conn, cama_id: int, desde: datetime, hasta: datetime) -> list[dict]:
     """Suma, cuenta, mínimo y máximo por hora (UTC) de las lecturas válidas.
     La web junta las horas en días de Chile (ver rutas_historial.resumen_diario)."""
-    return _filas(conn, """
+    return _filas(conn, f"""
         SELECT FLOOR(UNIX_TIMESTAMP(medido_en) / 3600) * 3600 AS hora,
                COUNT(*) AS lecturas,
                SUM(suelo_prom) AS suelo_suma, COUNT(suelo_prom) AS suelo_n,
@@ -169,8 +175,9 @@ def resumen_por_hora(conn, cama_id: int, desde: datetime, hasta: datetime) -> li
                MIN(temp) AS temp_min, MAX(temp) AS temp_max,
                SUM(hum_aire) AS hum_aire_suma, COUNT(hum_aire) AS hum_aire_n,
                MIN(hum_aire) AS hum_aire_min, MAX(hum_aire) AS hum_aire_max
-          FROM lecturas
-         WHERE cama_id = %s AND valida = 1 AND medido_en >= %s AND medido_en < %s
+          FROM (SELECT medido_en, {_SUELO} AS suelo_prom, temp, hum_aire
+                  FROM lecturas
+                 WHERE cama_id = %s AND valida = 1 AND medido_en >= %s AND medido_en < %s) l
          GROUP BY 1 ORDER BY 1""", (cama_id, desde, hasta))
 
 
@@ -184,7 +191,11 @@ def lecturas_para_csv(conn, cama_id: int, desde: datetime, hasta: datetime) -> I
     """
     with conn.cursor(pymysql.cursors.SSDictCursor) as cur:
         cur.execute("""
-            SELECT medido_en, seq, suelo_prom, suelo_mv, temp, hum_aire, lux, valida, motivo_invalida
+            SELECT medido_en, seq, suelo_prom, suelo_mv, suelo_sensor,
+                   (SELECT GROUP_CONCAT(q.marca ORDER BY q.marca SEPARATOR ';')
+                      FROM calidad_lecturas q
+                     WHERE q.lectura_id = lecturas.id AND q.variable = 'suelo') AS suelo_calidad,
+                   temp, hum_aire, lux, valida, motivo_invalida
               FROM lecturas
              WHERE cama_id = %s AND medido_en >= %s AND medido_en < %s
              ORDER BY medido_en, id""", (cama_id, desde, hasta))

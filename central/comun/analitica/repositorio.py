@@ -9,7 +9,7 @@ from typing import Iterable, Optional
 
 from ..rangos import SELECT_CAMA as _SELECT_CAMA_COMUN
 from .agregados import Agregado
-from .calidad import LecturaCruda, Marca
+from .calidad import LecturaCruda, Marca, TramoMarcado
 from .riego import DETECTADO, EventoRiego
 
 SELECT_CAMA = _SELECT_CAMA_COMUN      # cama + cultivo + zona (comun/rangos.py)
@@ -32,7 +32,7 @@ def lecturas_entre(conn, cama_id: int, desde: datetime, hasta: datetime) -> list
     """Lecturas medidas en [desde, hasta), en orden. Incluye las inválidas
     (cuentan para los huecos y la cobertura; sus valores ya vienen en NULL)."""
     with conn.cursor() as cur:
-        cur.execute("""SELECT id, medido_en, suelo_prom, temp, hum_aire, campos_invalidos
+        cur.execute("""SELECT id, medido_en, suelo_prom, temp, hum_aire, campos_invalidos, suelo_mv
                          FROM lecturas
                         WHERE cama_id = %s AND medido_en >= %s AND medido_en < %s
                         ORDER BY medido_en, id""", (cama_id, desde, hasta))
@@ -46,8 +46,26 @@ def lecturas_entre(conn, cama_id: int, desde: datetime, hasta: datetime) -> list
             except ValueError:
                 invalidos = {}
         resultado.append(LecturaCruda(f["id"], f["medido_en"], _num(f["suelo_prom"]),
-                                      _num(f["temp"]), _num(f["hum_aire"]), invalidos or {}))
+                                      _num(f["temp"]), _num(f["hum_aire"]), invalidos or {},
+                                      f["suelo_mv"]))
     return resultado
+
+
+def tramos_marcados(conn, nodo_id: str) -> list[TramoMarcado]:
+    """Períodos de sensores de suelo con marca de calidad (historial_sensores).
+    Sin la migración 009 no hay ninguno."""
+    with conn.cursor() as cur:
+        cur.execute("""SELECT 1 FROM information_schema.tables
+                        WHERE table_schema = DATABASE() AND table_name = 'historial_sensores'""")
+        if cur.fetchone() is None:
+            return []
+        cur.execute("""SELECT fecha_inicio, fecha_fin, marca_calidad, modelo, nota
+                         FROM historial_sensores
+                        WHERE nodo_id = %s AND variable = 'suelo' AND marca_calidad IS NOT NULL
+                        ORDER BY fecha_inicio""", (nodo_id,))
+        return [TramoMarcado(f["fecha_inicio"], f["fecha_fin"], f["marca_calidad"],
+                             f"{f['modelo']}: {f['nota'] or 'sensor degradado'}")
+                for f in cur.fetchall()]
 
 
 def reemplazar_marcas(conn, cama_id: int, desde: datetime, hasta: datetime,

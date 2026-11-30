@@ -26,13 +26,13 @@ from typing import Iterable, Iterator, Optional
 from zoneinfo import ZoneInfo
 
 from .agregados import limites_dia_local
+from .calidad import EXCLUYEN
 
 ORIGEN = "real"
-EXCLUYEN = ("rango", "salto", "pegado")
 
 COLUMNAS = {
     "lecturas": ["origen", "lectura_id", "cama_id", "cama", "nodo_id", "seq", "medido_en_utc",
-                 "recibido_en_utc", "suelo_pct", "suelo_mv", "temp_c", "hum_aire_pct", "luz_lux",
+                 "recibido_en_utc", "suelo_pct", "suelo_mv", "suelo_sensor", "suelo_calidad", "temp_c", "hum_aire_pct", "luz_lux",
                  "valida", "motivo_invalida", "marcas", "excluir_suelo", "excluir_temp",
                  "excluir_hum_aire", "hueco_antes"],
     "agregados_hora": ["origen", "cama_id", "cama", "hora_inicio_utc", "variable", "media", "minimo",
@@ -92,7 +92,7 @@ def _lecturas(conn, inicio, fin, desde, hasta, cama_id, lote):
     extra, args = _filtro_cama("l", cama_id)
     sql = f"""
         SELECT l.id, l.cama_id, c.nombre AS cama, c.nodo_id, l.seq, l.medido_en, l.recibido_en,
-               l.suelo_prom, l.suelo_mv, l.temp, l.hum_aire, l.lux, l.valida, l.motivo_invalida,
+               l.suelo_prom, l.suelo_mv, l.suelo_sensor, l.temp, l.hum_aire, l.lux, l.valida, l.motivo_invalida,
                GROUP_CONCAT(CONCAT(q.variable, ':', q.marca) ORDER BY q.variable, q.marca SEPARATOR ';') AS marcas
           FROM lecturas l
           JOIN camas c ON c.id = l.cama_id
@@ -107,7 +107,10 @@ def _lecturas(conn, inicio, fin, desde, hasta, cama_id, lote):
             "origen": ORIGEN, "lectura_id": f["id"], "cama_id": f["cama_id"], "cama": f["cama"],
             "nodo_id": f["nodo_id"], "seq": f["seq"], "medido_en_utc": f["medido_en"],
             "recibido_en_utc": f["recibido_en"], "suelo_pct": _num(f["suelo_prom"]),
-            "suelo_mv": f["suelo_mv"], "temp_c": _num(f["temp"]), "hum_aire_pct": _num(f["hum_aire"]),
+            "suelo_mv": f["suelo_mv"], "suelo_sensor": f["suelo_sensor"],
+            # Marcas del suelo sin el prefijo, ej. «sensor_degradado» o «salto;sensor_degradado»
+            "suelo_calidad": ";".join(m.split(":", 1)[1] for m in lista if m.startswith("suelo:")) or None,
+            "temp_c": _num(f["temp"]), "hum_aire_pct": _num(f["hum_aire"]),
             "luz_lux": _num(f["lux"]), "valida": int(f["valida"]), "motivo_invalida": f["motivo_invalida"],
             "marcas": marcas or None,
             **{f"excluir_{v}": int(any(m in lista for m in (f"{v}:{x}" for x in EXCLUYEN)))

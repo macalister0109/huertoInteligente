@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Callable, Optional
@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 
 import pymysql
 
-from comun import mensajes
+from comun import mensajes, sensores
 from comun.config import Config
 from comun.db import ERRORES_CONEXION, ahora_utc
 from comun.rangos import rango_efectivo
@@ -144,7 +144,12 @@ class Procesador:
         r = ingreso.guardar_lectura(self.conn, nodo_id, payload, ahora, self.cfg)
         if r.estado != ingreso.GUARDADA:
             return Resultado(r.estado, r.lectura_id)
-        return self._despues_de_guardar(r.cama, r.lectura, r.lectura_id, ahora)
+        lectura = r.lectura
+        if r.suelo_degradado:
+            # Sensor de suelo degradado: la lectura queda guardada, pero su suelo no
+            # cuenta para alertas ni estado (como las que llegan por la API)
+            lectura = replace(lectura, suelo_prom=None)
+        return self._despues_de_guardar(r.cama, lectura, r.lectura_id, ahora)
 
     def procesar_lectura_guardada(self, lectura_id: int) -> Resultado:
         """La web ya guardó la lectura (llegó por HTTP): faltan las alertas y el estado."""
@@ -450,6 +455,8 @@ class Procesador:
                 "seq": actual["seq"],
                 "medido_en": iso(actual["medido_en"]),
                 "suelo_prom": actual["suelo_prom"],
+                # «Calibrar» o «Sensor dañado» en vez de un % que no existe
+                "suelo_aviso": sensores.aviso_suelo(self.conn, cama["nodo_id"], actual),
                 "suelo": actual["suelo_detalle"],
                 "temp": actual["temp"],
                 "hum_aire": actual["hum_aire"],

@@ -25,7 +25,7 @@ from typing import Any, Optional
 
 from flask import Blueprint, jsonify, request
 
-from comun import mensajes
+from comun import mensajes, sensores
 from comun.fechas import iso
 from procesador import ingreso
 
@@ -140,6 +140,9 @@ def ultima_lectura(nodo_id: str):
             "hum_aire": _num(lectura["hum_aire"]),
             "suelo_pct": _num(lectura["suelo_prom"]),
             "suelo_mv": lectura["suelo_mv"],
+            "suelo_sensor": lectura["suelo_sensor"],
+            # «Calibrar» (sonda sin calibrar) o «Sensor dañado»; None si hay %
+            "suelo_aviso": sensores.aviso_suelo(conn, nodo_id, lectura),
             "luz": _num(lectura["lux"], 0),
         },
     )

@@ -15,13 +15,13 @@ commit al registrar incidencias (mensaje inválido o seq reiniciado).
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Optional
 
 import pymysql
 
-from comun import calibracion
+from comun import calibracion, sensores
 from comun.config import Config
 
 from . import repositorio as repo
@@ -44,6 +44,9 @@ class Ingreso:
     lectura: Optional[LecturaValidada] = None
     lectura_id: Optional[int] = None
     error: Optional[str] = None
+    # El suelo de esta lectura es de un sensor marcado (ej. sensor_degradado):
+    # se guarda, pero no cuenta para alertas ni estado
+    suelo_degradado: bool = False
 
 
 def guardar_lectura(conn, nodo_id: str, payload, ahora: datetime, cfg: Config) -> Ingreso:
@@ -61,15 +64,47 @@ def guardar_lectura(conn, nodo_id: str, payload, ahora: datetime, cfg: Config) -
                     nodo_id, datos.nodo_id_mensaje)
 
     cama = repo.obtener_o_crear_cama(conn, nodo_id)
+    # Calibración: la del sensor vigente cuando se midió (historial_sensores).
+    # Sin historial, la de la cama o el % del nodo, como antes.
+    con_historial, cal, periodo = sensores.calibracion_para(conn, nodo_id, datos.medido_en,
+                                                            datos.suelo_sensor)
     fila_anterior = repo.lectura_anterior(conn, cama["id"], datos.medido_en)
     anterior = valores_anteriores_desde_fila(fila_anterior) if fila_anterior else None
-    lectura = validar(datos, anterior, ahora, cfg, calibracion.de_cama(cama))
+    if anterior is not None and periodo is not None and anterior.medido_en < periodo.fecha_inicio:
+        # La anterior la midió otro sensor: su % no sirve para detectar saltos
+        anterior = replace(anterior, suelo_prom=None)
+    if con_historial:
+        lectura = validar(datos, anterior, ahora, cfg, cal, solo_calibracion_central=True)
+        if periodo is not None and lectura.suelo_sensor is None:
+            lectura.suelo_sensor = periodo.modelo
+        if (periodo is not None and datos.suelo_sensor
+                and datos.suelo_sensor != periodo.modelo):
+            _sensor_no_coincide(conn, nodo_id, datos.suelo_sensor, periodo, datos.medido_en, ahora)
+    else:
+        lectura = validar(datos, anterior, ahora, cfg, calibracion.de_cama(cama))
 
     try:
         lectura_id = repo.insertar_lectura(conn, cama["id"], lectura, ahora)
     except pymysql.err.IntegrityError:
         return _seq_repetido(conn, cama, lectura, ahora)
-    return Ingreso(GUARDADA, cama, lectura, lectura_id)
+
+    degradada = (periodo is not None and periodo.marca_calidad is not None
+                 and (lectura.suelo_mv is not None or lectura.suelo_prom is not None))
+    if degradada:
+        sensores.marcar_lectura(conn, lectura_id, cama["id"], lectura.medido_en, periodo, ahora)
+    return Ingreso(GUARDADA, cama, lectura, lectura_id, suelo_degradado=degradada)
+
+
+def _sensor_no_coincide(conn, nodo_id: str, informado: str, periodo, medido_en: datetime,
+                        ahora: datetime) -> None:
+    """El nodo dice que midió con otro sensor que el del historial: el % queda
+    NULL (no se usa una calibración ajena) y se avisa al docente una vez por hora."""
+    detalle = (f"El nodo informa la sonda «{informado}» en una lectura de {iso(medido_en)}, pero "
+               f"historial_sensores dice «{periodo.modelo}» para esa hora. El % de suelo queda "
+               "vacío. Si cambiaste la sonda, regístrala: python -m comun.sensores cambiar "
+               "(o corrige la fecha con corregir-cambio).")
+    if repo.registrar_incidencia(conn, nodo_id, "otro", detalle, ahora):
+        log.warning("[%s] %s", nodo_id, detalle)
 
 
 def _seq_repetido(conn, cama: dict, lectura: LecturaValidada, ahora: datetime) -> Ingreso:

@@ -18,7 +18,7 @@ CFG = Config(
     db_nombre="huerto_test",
 )
 
-TABLAS = ["rangos_cultivo_zona", "zonas_climaticas", "tiempos_tendencia", "eventos_riego", "calidad_lecturas", "agregados_hora", "agregados_dia", "eventos_alerta", "alertas", "luz_diaria", "latencias_pantalla", "cambios_estado",
+TABLAS = ["historial_sensores", "rangos_cultivo_zona", "zonas_climaticas", "tiempos_tendencia", "eventos_riego", "calidad_lecturas", "agregados_hora", "agregados_dia", "eventos_alerta", "alertas", "luz_diaria", "latencias_pantalla", "cambios_estado",
           "lecturas", "nodos", "camas", "cultivos", "heartbeats", "conexiones_nodo", "incidencias",
           "configuracion_huerto", "clima_referencia"]
 

@@ -12,13 +12,19 @@ from typing import Any, Optional
 
 from comun.rangos import SELECT_CAMA
 
+from comun.sensores import suelo_util
+
 from .validacion import LecturaValidada
+
+# % de suelo sin las lecturas de un sensor degradado (comun/sensores.py)
+_SUELO = suelo_util("lecturas")
 
 # Columnas de la cama + las de su cultivo con prefijo, para rango_efectivo()
 _SELECT_CAMA = SELECT_CAMA      # cama + cultivo + zona (comun/rangos.py)
 
 # Una lectura válida "de un sensor" es una fila válida con esa columna no nula
-COLUMNA_SENSOR = {"suelo": "suelo_prom", "temperatura": "temp", "luz": "lux"}
+# (el suelo de un sensor degradado no cuenta como dato válido)
+COLUMNA_SENSOR = {"suelo": _SUELO, "temperatura": "temp", "luz": "lux"}
 
 
 def _json(valor: Any) -> Any:
@@ -86,11 +92,12 @@ def insertar_lectura(conn, cama_id: int, lv: LecturaValidada, recibido_en: datet
         cur.execute(
             """INSERT INTO lecturas
                    (cama_id, seq, medido_en, recibido_en, suelo_prom, suelo_detalle,
-                    temp, hum_aire, lux, suelo_mv, valida, campos_invalidos, motivo_invalida)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    temp, hum_aire, lux, suelo_mv, suelo_sensor, valida, campos_invalidos,
+                    motivo_invalida)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             (cama_id, lv.seq, lv.medido_en, recibido_en, lv.suelo_prom,
              None if lv.suelo_detalle is None else json.dumps(lv.suelo_detalle),
-             lv.temp, lv.hum_aire, lv.lux, lv.suelo_mv, int(lv.valida),
+             lv.temp, lv.hum_aire, lv.lux, lv.suelo_mv, lv.suelo_sensor, int(lv.valida),
              json.dumps(lv.invalidos) if lv.invalidos else None, lv.motivo),
         )
         return cur.lastrowid
@@ -106,7 +113,7 @@ def lectura_por_seq(conn, cama_id: int, seq: int) -> Optional[dict]:
 def lectura_por_id(conn, lectura_id: int) -> Optional[dict]:
     """Lo que necesitan las reglas de una lectura ya guardada (llegó por la API)."""
     with conn.cursor() as cur:
-        cur.execute("""SELECT id, cama_id, seq, medido_en, valida, suelo_prom, temp, motivo_invalida
+        cur.execute(f"""SELECT id, cama_id, seq, medido_en, valida, {_SUELO} AS suelo_prom, temp, motivo_invalida
                          FROM lecturas WHERE id = %s""", (lectura_id,))
         return cur.fetchone()
 
@@ -116,7 +123,7 @@ def lectura_anterior(conn, cama_id: int, medido_en: datetime) -> Optional[dict]:
     detectar saltos. Solo mira los últimos 30 minutos."""
     with conn.cursor() as cur:
         cur.execute(
-            """SELECT medido_en, suelo_prom, temp, hum_aire, campos_invalidos
+            f"""SELECT medido_en, {_SUELO} AS suelo_prom, temp, hum_aire, campos_invalidos
                  FROM lecturas
                 WHERE cama_id = %s AND medido_en < %s AND medido_en >= %s
                 ORDER BY medido_en DESC, id DESC LIMIT 1""",
@@ -141,7 +148,7 @@ def lectura_actual(conn, cama_id: int) -> Optional[dict]:
     """HU-01: la lectura válida de mayor medido_en (no la última en llegar)."""
     with conn.cursor() as cur:
         cur.execute(
-            """SELECT id, seq, medido_en, recibido_en, suelo_prom, suelo_detalle,
+            f"""SELECT id, seq, medido_en, recibido_en, {_SUELO} AS suelo_prom, suelo_detalle,
                       temp, hum_aire, lux, suelo_mv, campos_invalidos
                  FROM lecturas
                 WHERE cama_id = %s AND valida = 1

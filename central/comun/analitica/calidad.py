@@ -9,6 +9,8 @@
            N por variable: PEGADO_HORAS_SUELO / _TEMP / _HUM_AIRE.
 * hueco  : antes de esta lectura faltaron más de HUECO_LECTURAS_FALTANTES
            lecturas seguidas (con INTERVALO_LECTURA_S entre lecturas).
+* sensor_degradado : la lectura de suelo la tomó un sensor que historial_sensores
+           marca como dañado (ej. la YL-69 corroída). Variable «suelo».
 
 Las marcas no cambian las lecturas: se guardan aparte (calidad_lecturas).
 """
@@ -23,6 +25,9 @@ from ..config import Config
 
 VARIABLES = ("suelo", "temp", "hum_aire")
 RANGO, SALTO, PEGADO, HUECO = "rango", "salto", "pegado", "hueco"
+SENSOR_DEGRADADO = "sensor_degradado"
+# Marcas que sacan el valor de los agregados, los riegos y las tendencias
+EXCLUYEN = (RANGO, SALTO, PEGADO, SENSOR_DEGRADADO)
 LECTURA = "lectura"          # variable de la marca «hueco» (no es de un sensor)
 
 # Dos valores iguales separados por más que esto no cuentan como la misma
@@ -38,6 +43,7 @@ class LecturaCruda:
     temp: Optional[float]
     hum_aire: Optional[float]
     campos_invalidos: dict = field(default_factory=dict)
+    suelo_mv: Optional[int] = None
 
     def valor(self, variable: str) -> Optional[float]:
         return getattr(self, variable)
@@ -116,7 +122,36 @@ def marcas_pegado(lecturas: list[LecturaCruda], variable: str, horas: float) -> 
     return marcas
 
 
-def calcular_marcas(lecturas: Iterable[LecturaCruda], cfg: Config) -> list[Marca]:
+@dataclass(frozen=True)
+class TramoMarcado:
+    """Período de un sensor con marca de calidad (de historial_sensores)."""
+    inicio: datetime
+    fin: Optional[datetime]          # None = sigue instalado
+    marca: str
+    detalle: str
+
+    def contiene(self, t: datetime) -> bool:
+        return t >= self.inicio and (self.fin is None or t < self.fin)
+
+
+def marcas_de_sensor(lecturas: Iterable[LecturaCruda], tramos: Iterable[TramoMarcado]) -> list[Marca]:
+    """Marca el SUELO de las lecturas medidas dentro de un tramo marcado.
+    Solo las que traen algún dato de suelo (% o mV): temperatura y humedad del
+    aire no se tocan."""
+    tramos = list(tramos)
+    marcas = []
+    for l in lecturas:
+        if l.suelo is None and l.suelo_mv is None:
+            continue
+        for t in tramos:
+            if t.contiene(l.medido_en):
+                marcas.append(Marca(l.id, l.medido_en, "suelo", t.marca, t.detalle[:255]))
+                break
+    return marcas
+
+
+def calcular_marcas(lecturas: Iterable[LecturaCruda], cfg: Config,
+                    tramos: Iterable[TramoMarcado] = ()) -> list[Marca]:
     """Todas las marcas de un conjunto de lecturas de UNA cama."""
     ordenadas = sorted(lecturas, key=lambda l: (l.medido_en, l.id))
     marcas: list[Marca] = []
@@ -125,9 +160,10 @@ def calcular_marcas(lecturas: Iterable[LecturaCruda], cfg: Config) -> list[Marca
     marcas.extend(marcas_hueco(ordenadas, cfg.intervalo_lectura_s, cfg.hueco_lecturas_faltantes))
     for variable in VARIABLES:
         marcas.extend(marcas_pegado(ordenadas, variable, cfg.pegado_horas(variable)))
+    marcas.extend(marcas_de_sensor(ordenadas, tramos))
     return marcas
 
 
 def excluidas(marcas: Iterable[Marca]) -> set[tuple[int, str]]:
     """(lectura_id, variable) que NO se usan en los agregados ni las tendencias."""
-    return {(m.lectura_id, m.variable) for m in marcas if m.marca in (RANGO, SALTO, PEGADO)}
+    return {(m.lectura_id, m.variable) for m in marcas if m.marca in EXCLUYEN}

@@ -54,7 +54,7 @@ def recalcular_dia(conn, cfg: Config, cama: dict, fecha: date, ahora: datetime,
     inicio, fin = limites_dia_local(fecha, zona)
     margen = contexto(cfg)
     lecturas = repo.lecturas_entre(conn, cama["id"], inicio - margen, fin + margen)
-    marcas = calcular_marcas(lecturas, cfg)
+    marcas = calcular_marcas(lecturas, cfg, repo.tramos_marcados(conn, cama["nodo_id"]))
     del_dia = [l for l in lecturas if inicio <= l.medido_en < fin]
 
     r = Resumen(dias=1, camas={cama["id"]})

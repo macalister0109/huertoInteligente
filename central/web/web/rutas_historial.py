@@ -119,7 +119,7 @@ def api_diario(cama_id: int):
 # ---------------------------------------------------------------------------
 
 COLUMNAS_CSV = ["fecha_hora_chile", "fecha_hora_utc", "seq", "humedad_suelo_pct", "suelo_mv",
-                "temperatura_c", "humedad_aire_pct", "luz_lux", "valida", "motivo_invalida"]
+                "suelo_sensor", "suelo_calidad", "temperatura_c", "humedad_aire_pct", "luz_lux", "valida", "motivo_invalida"]
 
 
 def _numero(valor, decimales: int = 1) -> str:
@@ -161,6 +161,7 @@ def filas_csv(filas: Iterable[dict]) -> Iterator[str]:
         escritor.writerow([
             local.strftime("%Y-%m-%d %H:%M:%S"), utc.strftime("%Y-%m-%d %H:%M:%S"), f["seq"],
             _numero(f["suelo_prom"]), "" if f["suelo_mv"] is None else f["suelo_mv"],
+            f.get("suelo_sensor") or "", f.get("suelo_calidad") or "",
             _numero(f["temp"]), _numero(f["hum_aire"]), _numero(f["lux"], 0),
             "sí" if f["valida"] else "no", f["motivo_invalida"] or "",
         ])

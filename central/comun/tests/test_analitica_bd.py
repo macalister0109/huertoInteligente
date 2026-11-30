@@ -167,6 +167,9 @@ def test_migracion_004_se_revierte_sin_tocar_las_lecturas(bd):
     assert huella_lecturas(bd) == antes
     assert "004_calidad_agregados.sql" in migrar.migrar(bd)
     assert contar(bd, "agregados_hora") == 0
+    # La 009 amplía calidad_lecturas.marca: se vuelve a aplicar para dejar la BD al día
+    migrar.revertir(bd, "009_historial_sensores.sql")
+    assert "009_historial_sensores.sql" in migrar.migrar(bd)
 
 
 # ------------------------------------------------------------------- riegos

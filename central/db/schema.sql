@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS lecturas (
     hum_aire         DOUBLE          NULL COMMENT '%',
     lux              DOUBLE          NULL,
     suelo_mv         INT             NULL COMMENT 'mV crudos de la sonda de suelo (calibración y deriva)',
+    suelo_sensor     VARCHAR(40)     NULL COMMENT 'sensor que midió el suelo (del nodo o según historial_sensores)',
     valida           TINYINT(1)      NOT NULL DEFAULT 1,
     campos_invalidos JSON            NULL,
     motivo_invalida  VARCHAR(500)    NULL,
@@ -337,7 +338,7 @@ CREATE TABLE IF NOT EXISTS calidad_lecturas (
     cama_id      INT UNSIGNED    NOT NULL,
     medido_en    DATETIME        NOT NULL COMMENT 'UTC, copiado de la lectura (para filtrar sin JOIN)',
     variable     ENUM('suelo','temp','hum_aire','lectura') NOT NULL,
-    marca        ENUM('rango','salto','pegado','hueco') NOT NULL,
+    marca        ENUM('rango','salto','pegado','hueco','sensor_degradado') NOT NULL,
     detalle      VARCHAR(255)    NULL,
     calculado_en DATETIME        NOT NULL,
     PRIMARY KEY (lectura_id, variable, marca),
@@ -488,6 +489,33 @@ SELECT c.id AS cama_id,
 -- Migraciones aplicadas (python -m comun.migrar). Una BD creada con
 -- este archivo ya incluye todas las migraciones de db/migraciones/.
 -- -------------------------------------------------------------
+-- Historial de sensores (migración 009): qué sensor midió cada variable de
+-- cada nodo y cuándo. Un período [fecha_inicio, fecha_fin) por sensor.
+-- El % de suelo se calcula con la calibración del período de la lectura
+-- (comun/sensores.py); marca_calidad marca las lecturas del período en
+-- calidad_lecturas (ej. sensor_degradado) sin tocar sus valores crudos.
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS historial_sensores (
+    id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nodo_id        VARCHAR(40)  NOT NULL,
+    variable       ENUM('suelo','temp_aire','hum_aire') NOT NULL,
+    modelo         VARCHAR(40)  NOT NULL COMMENT 'mismo texto que suelo_sensor del nodo, ej. dfrobot_v2',
+    fecha_inicio   DATETIME     NOT NULL COMMENT 'UTC, incluida',
+    fecha_fin      DATETIME     NULL COMMENT 'UTC, excluida. NULL = sensor instalado hoy',
+    cal_seco_mv    SMALLINT UNSIGNED NULL COMMENT 'suelo: mV al aire o en suelo seco (0 %)',
+    cal_mojado_mv  SMALLINT UNSIGNED NULL COMMENT 'suelo: mV en agua o suelo saturado (100 %)',
+    alimentacion   VARCHAR(60)  NOT NULL COMMENT 'ej. fija 3,3 V · GPIO 25 solo al medir · 4-20 mA',
+    marca_calidad  ENUM('sensor_degradado') NULL COMMENT 'marca que reciben las lecturas del período',
+    nota           VARCHAR(500) NULL,
+    creado_en      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY ix_historial_nodo (nodo_id, variable, fecha_inicio),
+    CONSTRAINT ck_historial_fechas CHECK (fecha_fin IS NULL OR fecha_fin > fecha_inicio),
+    CONSTRAINT ck_historial_calibracion
+        CHECK (cal_seco_mv IS NULL OR cal_mojado_mv IS NULL OR cal_seco_mv > cal_mojado_mv)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS migraciones (
     nombre       VARCHAR(100) NOT NULL,
     aplicada_en  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -497,4 +525,5 @@ CREATE TABLE IF NOT EXISTS migraciones (
 INSERT IGNORE INTO migraciones (nombre) VALUES
     ('001_api_nodos.sql'), ('002_configuracion_huerto.sql'), ('003_clima_referencia.sql'),
     ('004_calidad_agregados.sql'), ('005_eventos_riego.sql'),
-    ('006_tendencias.sql'), ('007_zonas.sql'), ('008_calibracion_suelo.sql');
+    ('006_tendencias.sql'), ('007_zonas.sql'), ('008_calibracion_suelo.sql'),
+    ('009_historial_sensores.sql');
