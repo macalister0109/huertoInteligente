@@ -13,7 +13,8 @@ static const size_t LARGO_MAX_COMANDO = 32;
 static const int SEPARACION_SUELO_MV = 300;
 static const int SEPARACION_LUZ_MV = 200;
 // Lecturas que indican un pin «pegado» (posible daño por el período en 5 V)
-static const int MV_CASI_CERO = 50;
+// (con 11 dB el ADC no baja de ~142 mV: eso ya es 0 V en la entrada)
+static const int MV_CASI_CERO = 200;
 static const int MV_CASI_MAXIMO = 3100;
 
 enum class Vista { SUELO, LUZ };
@@ -203,7 +204,7 @@ static void diagnosticarSuelo() {
     if (abs(valores[i] - final) > margen) break;
     estable = i;
   }
-  if (final <= MV_CASI_CERO + 100) {
+  if (final <= MV_CASI_CERO) {
     Serial.println(F("[DIAG] La señal casi no sube: si la sonda está EN AGUA, revisa cables y"));
     Serial.println(F("[DIAG] el voltaje con VCC. Al aire, la DFRobot puede dar ~0 mV (es normal)."));
   } else if (TIEMPOS_MS[estable] > SUELO_T_ESTAB_MS) {
