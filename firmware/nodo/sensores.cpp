@@ -3,28 +3,7 @@
 #include <DHT.h>
 #include <driver/gpio.h>
 
-#include "config.h"
-
-// ---------------------------------------------------------------------------
-// Configuración de la sonda de suelo (revisada al compilar)
-// ---------------------------------------------------------------------------
-#ifndef SUELO_TIPO
-#error "Falta SUELO_TIPO en config.h (RESISTIVO o CAPACITIVO). Mira config.example.h"
-#endif
-#ifndef SUELO_SENSOR
-#error "Falta SUELO_SENSOR en config.h (ej. \"dfrobot_v2\"). Mira config.example.h"
-#endif
-#ifndef SUELO_T_ESTAB_MS
-#define SUELO_T_ESTAB_MS 200
-#endif
-
-#if SUELO_TIPO == CAPACITIVO
-#if SUELO_ALIM_GPIO >= 0
-#error "Con SUELO_TIPO CAPACITIVO usa SUELO_ALIM_GPIO -1: la sonda capacitiva va siempre alimentada (pin V)"
-#endif
-#elif SUELO_TIPO != RESISTIVO
-#error "SUELO_TIPO debe ser RESISTIVO o CAPACITIVO"
-#endif
+#include "ajustes.h"
 
 static DHT dht(PIN_DHT, DHT11);
 
@@ -54,9 +33,10 @@ void iniciarSensores() {
   apagarSondaSuelo();
   dht.begin();
 
-  // Suelo: atenuación de 11 dB para medir hasta ~3,1 V
+  // Suelo y luz: atenuación de 11 dB para medir hasta ~3,1 V
   analogReadResolution(12);
   analogSetPinAttenuation(PIN_SUELO, ADC_11db);
+  analogSetPinAttenuation(PIN_LUZ, ADC_11db);
 }
 
 // ---------------------------------------------------------------------------
@@ -79,18 +59,18 @@ LecturaAire leerAire() {
 }
 
 // ---------------------------------------------------------------------------
-// Suelo. El ADC del ESP32 no es lineal: se usa analogReadMilliVolts
-// (corregido de fábrica) y un promedio. Más agua = MENOS mV en ambos tipos.
+// Muestreo analógico. El ADC del ESP32 no es lineal: se usa
+// analogReadMilliVolts (corregido de fábrica) y un promedio.
 // ---------------------------------------------------------------------------
 
-// Toma las muestras (bloque corto: muestras × 0,5 ms) con la sonda ya estable
-static MedicionSuelo muestrear(int muestras) {
-  MedicionSuelo m;
+// Bloque corto y acotado: muestras × 0,5 ms (10 muestras = 5 ms)
+MedicionAnalogica muestrearPin(uint8_t pin, int muestras) {
+  MedicionAnalogica m;
   if (muestras < 1) muestras = 1;
   uint32_t suma = 0;
   int minimo = INT_MAX, maximo = 0;
   for (int i = 0; i < muestras; i++) {
-    int mv = (int)analogReadMilliVolts(PIN_SUELO);
+    int mv = (int)analogReadMilliVolts(pin);
     suma += mv;
     if (mv < minimo) minimo = mv;
     if (mv > maximo) maximo = mv;
@@ -99,6 +79,28 @@ static MedicionSuelo muestrear(int muestras) {
   m.mv = (int)((suma + muestras / 2) / muestras);
   m.mvMin = minimo;
   m.mvMax = maximo;
+  return m;
+}
+
+// % lineal entre dos puntos calibrados (cero = 0 %, cien = 100 %), acotado a
+// 0–100. Sirve en los dos sentidos (más agua o más luz = más o menos mV):
+// el sentido lo dan los propios puntos, no se supone.
+static int porcentajeDosPuntos(int mv, int cero, int cien) {
+  float pct = (float)(mv - cero) * 100.0f / (float)(cien - cero);
+  long redondeado = lroundf(pct);
+  return (int)constrain(redondeado, 0L, 100L);
+}
+
+static bool puntosValidos(int a, int b) {
+  return a >= 0 && b >= 0 && abs(a - b) >= CALIBRACION_DIFERENCIA_MIN_MV;
+}
+
+// ---------------------------------------------------------------------------
+// Suelo
+// ---------------------------------------------------------------------------
+
+static MedicionSuelo muestrear(int muestras) {
+  MedicionSuelo m = muestrearPin(PIN_SUELO, muestras);
   m.valida = m.mv >= SUELO_MV_MIN_VALIDO;
   return m;
 }
@@ -153,18 +155,13 @@ MedicionSuelo medirSuelo(int muestras) {
   return m;
 }
 
-bool sueloCalibrado() {
-  return SUELO_MV_SECO >= 0 && SUELO_MV_MOJADO >= 0 && SUELO_MV_SECO > SUELO_MV_MOJADO;
-}
+bool sueloCalibrado() { return puntosValidos(SUELO_MV_SECO, SUELO_MV_MOJADO); }
+
+bool sueloMasAguaMasMv() { return SUELO_MV_MOJADO > SUELO_MV_SECO; }
 
 int sueloPorcentaje(int mv) {
   if (!sueloCalibrado()) return -1;
-  // Más agua = menos voltaje: seco -> 0 %, mojado -> 100 %
-  long num = (long)(SUELO_MV_SECO - mv) * 100L;
-  long den = (long)(SUELO_MV_SECO - SUELO_MV_MOJADO);
-  long pct = (num + den / 2) / den;  // redondeo al entero más cercano
-  if (num < 0) pct = 0;
-  return (int)constrain(pct, 0L, 100L);
+  return porcentajeDosPuntos(mv, SUELO_MV_SECO, SUELO_MV_MOJADO);  // seco 0 %, mojado 100 %
 }
 
 LecturaSuelo interpretarSuelo(const MedicionSuelo &m) {
@@ -179,3 +176,33 @@ LecturaSuelo interpretarSuelo(const MedicionSuelo &m) {
   }
   return r;
 }
+
+// ---------------------------------------------------------------------------
+// Luz: fotorresistencia KY-018 (LDR) en GPIO 35. Mide luz RELATIVA, no lux.
+// Siempre alimentada (no tiene electrodos en la tierra: no se corroe).
+// ---------------------------------------------------------------------------
+
+bool luzCalibrada() { return puntosValidos(LUZ_MV_OSCURO, LUZ_MV_SOL); }
+
+bool luzMasLuzMasMv() { return LUZ_MV_SOL > LUZ_MV_OSCURO; }
+
+int luzPorcentaje(int mv) {
+  if (!luzCalibrada()) return -1;
+  return porcentajeDosPuntos(mv, LUZ_MV_OSCURO, LUZ_MV_SOL);       // oscuro 0 %, sol 100 %
+}
+
+MedicionAnalogica medirLuz(int muestras) { return muestrearPin(PIN_LUZ, muestras); }
+
+LecturaLuz interpretarLuz(const MedicionAnalogica &m) {
+  LecturaLuz r;
+  r.mvValido = true;          // 0 mV puede ser oscuridad total: no se descarta
+  r.mv = m.mv;
+  int pct = luzPorcentaje(m.mv);
+  if (pct >= 0) {
+    r.pctValido = true;
+    r.pct = pct;
+  }
+  return r;
+}
+
+LecturaLuz leerLuz() { return interpretarLuz(medirLuz(MUESTRAS_LUZ)); }

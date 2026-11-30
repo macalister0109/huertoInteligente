@@ -1,13 +1,18 @@
 // Pantalla OLED SSD1306 128×64 (I2C en GPIO 21/22).
 //
-//   ┌────────────────────────┐
-//   │WiFi OK  Pend:3    15:04│  <- estado de la red (letra chica)
-//   │Temp.   23°C            │
-//   │Aire    61%             │
-//   │Suelo   42%         OK  │  <- SECO / AGUA / OK según SUELO_MIN y SUELO_MAX
-//   └────────────────────────┘
+// Dos pantallas que se alternan cada PANTALLA_ALTERNAR_MS (5 s), con letra
+// grande para leer desde lejos. Arriba, siempre el estado de la red:
 //
-// Si la pantalla no está conectada, el nodo sigue funcionando igual.
+//   Pantalla 1 (aire)            Pantalla 2 (suelo y luz)
+//   ┌────────────────────────┐   ┌────────────────────────┐
+//   │WiFi OK  Pend:3    15:04│   │WiFi OK  Pend:3    15:04│
+//   │Temp.   23°C            │   │Suelo   42%         OK  │ <- SECO / OK / AGUA
+//   │Aire    61%             │   │Luz     80%             │
+//   │                     1/2│   │                     2/2│
+//   └────────────────────────┘   └────────────────────────┘
+//
+// Sin calibración se lee «Calibrar» (suelo) o «Calibrar luz»: nunca un %
+// inventado. Si la pantalla no está conectada, el nodo sigue funcionando igual.
 #pragma once
 
 #include <Arduino.h>
@@ -16,10 +21,18 @@
 
 enum class EstadoRed { CONECTANDO, WIFI_OK, SIN_WIFI, ERROR_API };
 
+static const uint8_t PAGINAS_PANTALLA = 2;
+
 bool iniciarPantalla();
-void mostrarLectura(const LecturaAire &aire, const LecturaSuelo &suelo, EstadoRed red,
-                    uint16_t pendientes);
-void mostrarCalibracion(int mv, int pct);
+// pagina: 0 = aire, 1 = suelo y luz
+void mostrarLectura(const LecturaAire &aire, const LecturaSuelo &suelo, const LecturaLuz &luz,
+                    EstadoRed red, uint16_t pendientes, uint8_t pagina);
+// Modo CAL: título («CAL SUELO», «CAL LUZ»), mV actuales, % (-1 = sin calibrar)
+// y la línea de comandos de abajo
+void mostrarCalibracion(const char *titulo, int mv, int pct, const char *comandos);
+// Texto libre de varias líneas (diagnóstico de pines)
+void mostrarTexto(const char *titulo, const char *linea1, const char *linea2,
+                  const char *linea3);
 
 // Texto corto del estado ("WiFi OK", "Sin WiFi", ...), también para el log
 const char *textoEstadoRed(EstadoRed red);

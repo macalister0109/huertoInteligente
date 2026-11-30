@@ -1,12 +1,10 @@
 // Sensores del nodo. Una función por sensor; para sumar otro sensor
-// (luz en el prototipo 2) se agrega su función y su campo en Lectura.
+// se agrega su función y su campo en Lectura.
 #pragma once
 
 #include <Arduino.h>
 
-// Tipos de sonda de suelo para SUELO_TIPO en config.h
-#define RESISTIVO 1   // electrodos expuestos (DFRobot V2, YL-69): se corroen con corriente continua
-#define CAPACITIVO 2  // electrodos aislados: puede quedar siempre alimentada
+#include "ajustes.h"   // RESISTIVO / CAPACITIVO y valores por defecto
 
 // Aire: DHT11 (0 a 50 °C, ±2 °C, resolución 1 °C)
 struct LecturaAire {
@@ -16,13 +14,14 @@ struct LecturaAire {
   float hum = NAN;        // % humedad del aire
 };
 
-// Medición cruda del suelo (promedio de varias muestras)
-struct MedicionSuelo {
+// Medición analógica cruda (promedio de varias muestras)
+struct MedicionAnalogica {
   bool valida = false;
   int mv = -1;            // promedio
   int mvMin = -1;
   int mvMax = -1;
 };
+using MedicionSuelo = MedicionAnalogica;
 
 // Suelo ya interpretado
 struct LecturaSuelo {
@@ -32,12 +31,18 @@ struct LecturaSuelo {
   int pct = -1;           // 0 a 100 %
 };
 
+// Luz relativa (KY-018): mV crudos y % entre los puntos OSCURO y SOL
+struct LecturaLuz {
+  bool mvValido = false;
+  int mv = -1;
+  bool pctValido = false; // false si aún no está calibrada
+  int pct = -1;           // 0 a 100 %
+};
+
 struct Lectura {
   LecturaAire aire;
   LecturaSuelo suelo;
-  // Luz: no hay sensor en el prototipo 1 (va null). Prototipo 2: HU-04.
-  bool luzValida = false;
-  float luz = NAN;
+  LecturaLuz luz;
 };
 
 // Deja la sonda de suelo APAGADA. Se llama lo primero en setup(), antes que
@@ -68,8 +73,20 @@ MedicionSuelo medirSuelo(int muestras);
 // mV -> lectura interpretada (porcentaje si hay calibración)
 LecturaSuelo interpretarSuelo(const MedicionSuelo &m);
 
-// Conversión lineal entre SUELO_MV_SECO y SUELO_MV_MOJADO, acotada a 0–100.
-// Devuelve -1 si la sonda no está calibrada: NUNCA se inventa un porcentaje.
+// Conversión lineal entre SUELO_MV_SECO (0 %) y SUELO_MV_MOJADO (100 %),
+// acotada a 0–100, en el sentido que den los dos puntos. Devuelve -1 si la
+// sonda no está calibrada: NUNCA se inventa un porcentaje.
 int sueloPorcentaje(int mv);
 bool sueloCalibrado();
+bool sueloMasAguaMasMv();
 bool sueloAlimentadaPorGpio();
+
+// --- Luz (KY-018 en PIN_LUZ, siempre alimentada; bloque corto de ~5 ms) ---
+MedicionAnalogica muestrearPin(uint8_t pin, int muestras);
+MedicionAnalogica medirLuz(int muestras);
+LecturaLuz interpretarLuz(const MedicionAnalogica &m);
+LecturaLuz leerLuz();
+// Entre LUZ_MV_OSCURO (0 %) y LUZ_MV_SOL (100 %); -1 sin calibrar
+int luzPorcentaje(int mv);
+bool luzCalibrada();
+bool luzMasLuzMasMv();

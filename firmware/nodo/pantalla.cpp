@@ -4,7 +4,7 @@
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
 
-#include "config.h"
+#include "ajustes.h"
 #include "hora.h"
 
 static Adafruit_SSD1306 pantalla(128, 64, &Wire, -1);
@@ -61,77 +61,126 @@ static void barraEstado(EstadoRed red, uint16_t pendientes) {
 }
 
 // Una fila: etiqueta chica a la izquierda y valor grande a la derecha
+static const int X_VALOR = 46;
+
 static void fila(int y, const __FlashStringHelper *etiqueta) {
   pantalla.setTextSize(1);
   pantalla.setCursor(0, y + 4);
   pantalla.print(etiqueta);
   pantalla.setTextSize(2);
-  pantalla.setCursor(46, y);
+  pantalla.setCursor(X_VALOR, y);
 }
 
-void mostrarLectura(const LecturaAire &aire, const LecturaSuelo &suelo, EstadoRed red,
-                    uint16_t pendientes) {
-  if (!hayPantalla) return;
-  pantalla.clearDisplay();
-  barraEstado(red, pendientes);
+// Texto chico en lugar del valor (ej. «Calibrar»), alineado con la etiqueta
+static void textoEnFila(int y, const __FlashStringHelper *texto) {
+  pantalla.setTextSize(1);
+  pantalla.setCursor(X_VALOR, y + 4);
+  pantalla.print(texto);
+}
 
-  fila(12, F("Temp."));
+// Aviso corto a la derecha de una fila (SECO / OK / AGUA / FALLA)
+static void avisoDerecha(int y, const char *aviso) {
+  pantalla.setTextSize(1);
+  pantalla.setCursor(128 - (int)strlen(aviso) * 6, y + 4);
+  pantalla.print(aviso);
+}
+
+static void indicadorPagina(uint8_t pagina) {
+  char texto[6];
+  snprintf(texto, sizeof(texto), "%u/%u", pagina + 1, PAGINAS_PANTALLA);
+  pantalla.setTextSize(1);
+  pantalla.setCursor(128 - (int)strlen(texto) * 6, 56);
+  pantalla.print(texto);
+}
+
+static const int FILA_1 = 14;
+static const int FILA_2 = 36;
+
+static void paginaAire(const LecturaAire &aire) {
+  fila(FILA_1, F("Temp."));
   if (aire.tempValida) pantalla.print(aire.temp, 0);
   else pantalla.print(F("--"));
   pantalla.write(SIMBOLO_GRADOS);
   pantalla.print(F("C"));
 
-  fila(30, F("Aire"));
+  fila(FILA_2, F("Aire"));
   if (aire.humValida) pantalla.print(aire.hum, 0);
   else pantalla.print(F("--"));
   pantalla.print(F("%"));
+}
 
-  fila(48, F("Suelo"));
-  if (suelo.mvValido && !suelo.pctValido) {
-    // Hay medición pero no calibración: NUNCA se muestra un porcentaje inventado
-    pantalla.setTextSize(1);
-    pantalla.setCursor(46, 52);
-    pantalla.print(F("Calibrar"));
-    pantalla.display();
-    return;
+static void paginaSueloLuz(const LecturaSuelo &suelo, const LecturaLuz &luz) {
+  fila(FILA_1, F("Suelo"));
+  if (!suelo.mvValido) {
+    pantalla.print(F("--%"));
+    avisoDerecha(FILA_1, "FALLA");
+  } else if (!suelo.pctValido) {
+    textoEnFila(FILA_1, F("Calibrar"));       // hay mV pero no calibración
+  } else {
+    pantalla.print(suelo.pct);
+    pantalla.print(F("%"));
+    avisoDerecha(FILA_1, suelo.pct < SUELO_MIN ? "SECO" : suelo.pct > SUELO_MAX ? "AGUA" : "OK");
   }
-  if (suelo.pctValido) pantalla.print(suelo.pct);
-  else pantalla.print(F("--"));
-  pantalla.print(F("%"));
 
-  // Aviso a la derecha de la humedad del suelo
-  const char *aviso = !suelo.mvValido         ? "FALLA"
-                      : suelo.pct < SUELO_MIN  ? "SECO"
-                      : suelo.pct > SUELO_MAX  ? "AGUA"
-                                               : "OK";
-  pantalla.setTextSize(1);
-  pantalla.setCursor(128 - (int)strlen(aviso) * 6, 52);  // alineado a la derecha
-  pantalla.print(aviso);
+  fila(FILA_2, F("Luz"));
+  if (!luz.mvValido) {
+    pantalla.print(F("--%"));
+  } else if (!luz.pctValido) {
+    textoEnFila(FILA_2, F("Calibrar luz"));
+  } else {
+    pantalla.print(luz.pct);
+    pantalla.print(F("%"));
+  }
+}
 
+void mostrarLectura(const LecturaAire &aire, const LecturaSuelo &suelo, const LecturaLuz &luz,
+                    EstadoRed red, uint16_t pendientes, uint8_t pagina) {
+  if (!hayPantalla) return;
+  pantalla.clearDisplay();
+  barraEstado(red, pendientes);
+  pagina %= PAGINAS_PANTALLA;
+  if (pagina == 0) paginaAire(aire);
+  else paginaSueloLuz(suelo, luz);
+  indicadorPagina(pagina);
   pantalla.display();
 }
 
-void mostrarCalibracion(int mv, int pct) {
+void mostrarCalibracion(const char *titulo, int mv, int pct, const char *comandos) {
   if (!hayPantalla) return;
   pantalla.clearDisplay();
   pantalla.setTextSize(1);
   pantalla.setCursor(0, 0);
-  pantalla.print(F("MODO CALIBRACION"));
+  pantalla.print(titulo);
   pantalla.drawFastHLine(0, 9, 128, SSD1306_WHITE);
   pantalla.setTextSize(2);
-  pantalla.setCursor(0, 18);
+  pantalla.setCursor(0, 16);
   pantalla.print(mv);
   pantalla.print(F(" mV"));
   pantalla.setTextSize(1);
-  pantalla.setCursor(0, 42);
+  pantalla.setCursor(0, 40);
   if (pct >= 0) {
-    pantalla.print(F("Suelo: "));
     pantalla.print(pct);
     pantalla.print(F(" %"));
   } else {
     pantalla.print(F("Calibrar"));
   }
   pantalla.setCursor(0, 54);
-  pantalla.print(F("SECO/MOJADO/DIAG/FIN"));
+  pantalla.print(comandos);
+  pantalla.display();
+}
+
+void mostrarTexto(const char *titulo, const char *linea1, const char *linea2,
+                  const char *linea3) {
+  if (!hayPantalla) return;
+  pantalla.clearDisplay();
+  pantalla.setTextSize(1);
+  pantalla.setCursor(0, 0);
+  pantalla.print(titulo);
+  pantalla.drawFastHLine(0, 9, 128, SSD1306_WHITE);
+  const char *lineas[] = {linea1, linea2, linea3};
+  for (int i = 0; i < 3; i++) {
+    pantalla.setCursor(0, 16 + i * 16);
+    pantalla.print(lineas[i] ? lineas[i] : "");
+  }
   pantalla.display();
 }

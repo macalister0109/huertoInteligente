@@ -42,10 +42,15 @@
 // ---------------------------------------------------------------------------
 // Lectura
 // ---------------------------------------------------------------------------
-// Cada cuánto se guarda y envía una lectura (milisegundos). 30000 = 30 s.
-#define INTERVALO_MS 30000
-// Cada cuánto se refresca la pantalla con datos nuevos (mínimo 2000: DHT11)
+// Cada cuánto se toma, guarda y envía una lectura (milisegundos). 300000 = 5 min.
+// La sonda de suelo se enciende SOLO en ese momento (~200 ms): lecturas más
+// espaciadas = menos tiempo con corriente = la sonda dura más.
+#define INTERVALO_MS 300000
+// Cada cuánto se refresca la pantalla con el aire y la luz (mínimo 2000: DHT11).
+// El suelo en pantalla se actualiza solo en cada lectura (cada INTERVALO_MS).
 #define REFRESCO_PANTALLA_MS 2500
+// Las dos pantallas de la OLED (aire / suelo y luz) se alternan cada:
+#define PANTALLA_ALTERNAR_MS 5000
 
 // Rango ideal de humedad del suelo para el aviso de la pantalla y el LED.
 // (Las alertas "oficiales" las calcula el equipo central con el rango de la cama.)
@@ -57,6 +62,7 @@
 // ---------------------------------------------------------------------------
 #define PIN_DHT 4      // DHT11 (KY-015), pin S
 #define PIN_SUELO 34   // Sonda de suelo, cable azul (señal A) -> S de P34. Solo entrada, ADC1 (sirve con WiFi)
+#define PIN_LUZ 35     // Fotorresistencia KY-018, pin S -> S de P35. Solo entrada, ADC1
 #define PIN_LED 2      // LED azul integrado del ESP32
 #define PIN_SDA 21     // OLED SSD1306
 #define PIN_SCL 22
@@ -70,13 +76,14 @@
 //                Se corroen si quedan alimentados: SIEMPRE con SUELO_ALIM_GPIO.
 //   CAPACITIVO = electrodos aislados (Capacitive Soil Moisture v1.2/v2.0).
 //                No se corroe: va con VCC fijo en el pin V y SUELO_ALIM_GPIO -1.
-// En ambos tipos: más agua = MENOS mV.
+// El sentido (más agua = más o menos mV) lo detecta la calibración: la YL-69
+// daba MENOS mV con agua y, según su ficha, la DFRobot V2 da MÁS.
 #define SUELO_TIPO RESISTIVO
 
 // Identificador del sensor que se envía en cada lectura ("suelo_sensor").
 // Máximo 16 caracteres. Ejemplos: "dfrobot_v2", "capacitivo_v1.2".
 // Cámbialo SIEMPRE que cambies la sonda: el central usa la calibración de ese sensor.
-#define SUELO_SENSOR "dfrobot_v2"
+#define SUELO_SENSOR_ID "dfrobot_v2"
 
 // Alimentación de la sonda:
 //   25 = cable rojo (VCC) en el pin S de la fila P25: el ESP32 la enciende
@@ -88,12 +95,12 @@
 
 // ---------------------------------------------------------------------------
 // Calibración de la sonda de suelo (en milivolts, medir con el modo CAL)
-// Más agua = MENOS voltaje. -1 = sin calibrar: el % se envía como null y la
-// pantalla muestra «Calibrar» (nunca un porcentaje inventado).
+// -1 = sin calibrar: el % se envía como null y la pantalla muestra «Calibrar»
+// (nunca un porcentaje inventado). Sirve en los dos sentidos.
 // ¡Cada sonda tiene su propia calibración! Al cambiarla, vuelve a -1 y calibra.
 // ---------------------------------------------------------------------------
-#define SUELO_MV_SECO -1       // sonda al aire, limpia y seca
-#define SUELO_MV_MOJADO -1     // sonda en agua hasta la línea de los electrodos
+#define SUELO_MV_SECO -1       // sonda al aire, limpia y seca (0 %)
+#define SUELO_MV_MOJADO -1     // sonda en agua hasta la línea de los electrodos (100 %)
 
 // Muestras que se promedian en cada lectura del suelo
 #define MUESTRAS_SUELO 10
@@ -101,9 +108,20 @@
 #define SUELO_MV_MIN_VALIDO 50
 
 // ---------------------------------------------------------------------------
+// Luz: fotorresistencia KY-018 (LDR). Mide luz RELATIVA (0–100 %), no lux.
+// Calibrar con CAL -> LUZ -> OSCURO (tapada) y SOL (a pleno sol). El sentido
+// (más luz = más o menos mV) depende del divisor del módulo: lo detecta la
+// calibración. -1 = sin calibrar: el % va null y la OLED dice «Calibrar luz».
+// ---------------------------------------------------------------------------
+#define LUZ_SENSOR_ID "ky018_ldr"
+#define LUZ_MV_OSCURO -1
+#define LUZ_MV_SOL -1
+#define MUESTRAS_LUZ 10
+
+// ---------------------------------------------------------------------------
 // Sistema
 // ---------------------------------------------------------------------------
-// Lecturas que caben en la memoria flash si no hay red (720 = 6 h a 30 s)
+// Lecturas que caben en la memoria flash si no hay red (720 = 60 h a 5 min)
 #define BUFFER_MAX_LECTURAS 720
 // Si el programa se cuelga más de este tiempo, el ESP32 se reinicia solo
 #define WATCHDOG_S 30

@@ -10,12 +10,15 @@
  *   DHT11 (KY-015)   S -> GPIO 4  · + -> V (3.3 V) · - -> G
  *   Suelo DFRobot V2 azul (señal) -> S de GPIO 34 · rojo (VCC) -> S de GPIO 25
  *                    (el ESP32 la enciende solo al medir) · negro -> G
+ *   Luz KY-018 (LDR) S -> GPIO 35 · + -> V (3.3 V) · - -> G
+ *   Puente de voltaje de la placa base en 3.3V (NUNCA en 5V: daña el ADC)
  *   OLED SSD1306     SDA -> GPIO 21 · SCL -> GPIO 22 · dirección 0x3C
  *   LED integrado    GPIO 2
  *
  * Cómo viaja una lectura:
- *   1. Cada INTERVALO_MS se mide y recibe un número `seq` (guardado en NVS,
- *      no se repite aunque el ESP32 se reinicie).
+ *   1. Cada INTERVALO_MS (5 min) se enciende la sonda de suelo, se miden
+ *      suelo, aire y luz, se apaga la sonda y la lectura recibe un número
+ *      `seq` (guardado en NVS, no se repite aunque el ESP32 se reinicie).
  *   2. Se guarda en el buffer de la memoria flash (LittleFS).
  *   3. Cuando hay WiFi, se envían en orden, de la más antigua a la más nueva.
  *      Solo se borra del buffer cuando la API confirma (201 o 200).
@@ -23,7 +26,8 @@
  *   le pone la hora real apenas se sincroniza (nunca una hora inventada).
  *
  * Monitor Serie a 115200 baudios, con "Nueva línea". Comandos:
- *   CAL (calibrar suelo) · LEER (medir ahora) · ESTADO (red y buffer)
+ *   CAL (calibrar suelo y luz, diagnóstico de pines) · LEER (medir ahora) ·
+ *   ESTADO (red y buffer)
  */
 
 #if !__has_include("config.h")
@@ -32,7 +36,7 @@
 
 #include <Preferences.h>
 
-#include "config.h"
+#include "ajustes.h"
 #include "buffer.h"
 #include "calibracion.h"
 #include "envio.h"
@@ -57,7 +61,7 @@ static const uint32_t PAUSA_ENTRE_ENVIOS_MS = 300;
 static const uint32_t REINTENTO_ENVIO_MIN_MS = 5000;
 static const uint32_t REINTENTO_ENVIO_MAX_MS = 60000;
 
-// Lecturas tomadas antes de tener hora NTP (quedan en RAM: 240 = 2 h a 30 s)
+// Lecturas tomadas antes de tener hora NTP (quedan en RAM: 240 = 20 h a 5 min)
 static const uint16_t MAX_SIN_HORA = 240;
 
 // ---------------------------------------------------------------------------
@@ -79,6 +83,10 @@ static bool primeraHecha = false;
 static uint32_t ultimoRefresco = 0;
 static LecturaAire ultimoAire;
 static LecturaSuelo ultimoSuelo;
+static LecturaLuz ultimaLuz;
+// Pantalla que se muestra (se alternan cada PANTALLA_ALTERNAR_MS)
+static uint8_t pagina = 0;
+static uint32_t ultimoCambioPagina = 0;
 // Hay una lectura pedida esperando que la sonda de suelo se estabilice
 static bool lecturaPendiente = false;
 
@@ -121,7 +129,10 @@ static Registro armarRegistro(const Lectura &l) {
   r.sueloPct = l.suelo.pctValido ? (int16_t)l.suelo.pct : SIN_VALOR;
   r.sueloMv = l.suelo.mvValido ? (int16_t)l.suelo.mv : SIN_VALOR;
   // Máx. 16 caracteres (si mide justo 16 queda sin terminador: envio.cpp lo maneja)
-  strncpy(r.sueloSensor, SUELO_SENSOR, sizeof(r.sueloSensor));
+  strncpy(r.sueloSensor, SUELO_SENSOR_ID, sizeof(r.sueloSensor));
+  r.luzPct = l.luz.pctValido ? (int16_t)l.luz.pct : SIN_VALOR;
+  r.luzMv = l.luz.mvValido ? (int16_t)l.luz.mv : SIN_VALOR;
+  strncpy(r.luzSensor, LUZ_SENSOR_ID, sizeof(r.luzSensor));
   return r;
 }
 
@@ -143,11 +154,13 @@ static void tomarLectura(const MedicionSuelo &suelo) {
   Lectura l;
   l.aire = leerAire();    // si un sensor falla, los demás se leen igual
   l.suelo = interpretarSuelo(suelo);
+  l.luz = leerLuz();
   ultimoAire = l.aire;
   ultimoSuelo = l.suelo;
+  ultimaLuz = l.luz;
   Registro r = armarRegistro(l);
 
-  char json[256];
+  char json[TAMANO_JSON];
   if (horaValida()) {
     r.medidoEn = ahoraUtc();
     armarJson(r, json, sizeof(json));
@@ -222,7 +235,7 @@ static uint16_t pendientesTotales() {
 
 static void actualizarIndicadores() {
   EstadoRed red = estadoRed();
-  mostrarLectura(ultimoAire, ultimoSuelo, red, pendientesTotales());
+  mostrarLectura(ultimoAire, ultimoSuelo, ultimaLuz, red, pendientesTotales(), pagina);
 
   // LED: parpadeo lento = sin conexión con el equipo central,
   //      fijo = suelo fuera del rango ideal, apagado = todo bien
@@ -243,7 +256,9 @@ static void completarLectura() {
 }
 
 static void refrescarPantalla() {
+  // Aire y luz van con VCC fijo (pin V): leerlos seguido no los desgasta
   ultimoAire = leerAire();
+  ultimaLuz = leerLuz();
   // Con VCC fijo (sonda capacitiva) se puede medir seguido. Si la sonda se
   // alimenta por GPIO, solo se mide en cada lectura (para que no se corroa).
   if (!sueloAlimentadaPorGpio() && !lecturaPendiente) {
@@ -285,7 +300,7 @@ static void atenderSerial() {
     imprimirEstado();
   } else {
     Serial.printf("Comando desconocido: %s. Usa CAL, LEER, ESTADO%s\n", comando.c_str(),
-                  enModoCal() ? ", SECO, MOJADO, DIAG, VCC o FIN" : "");
+                  enModoCal() ? ", SUELO, LUZ, PINES, MENU o FIN" : "");
   }
 }
 
@@ -310,7 +325,7 @@ void setup() {
   Serial.printf(" Motivo del último reinicio: %s\n", motivoReinicio());
   Serial.printf(" Intervalo de lectura: %lu s · API: %s\n",
                 (unsigned long)(INTERVALO_EFECTIVO_MS / 1000), API_URL);
-  Serial.printf(" Sonda de suelo: %s (%s)\n", SUELO_SENSOR,
+  Serial.printf(" Sonda de suelo: %s (%s)\n", SUELO_SENSOR_ID,
                 SUELO_TIPO == CAPACITIVO ? "capacitiva" : "resistiva");
   if (sueloCalibrado()) {
     Serial.printf(" Calibración: seco=%d mV, mojado=%d mV\n", SUELO_MV_SECO, SUELO_MV_MOJADO);
@@ -323,6 +338,14 @@ void setup() {
   } else {
     Serial.println(F(" Sonda alimentada siempre (VCC fijo a 3.3 V)"));
   }
+  if (luzCalibrada()) {
+    Serial.printf(" Luz: %s en GPIO %d · oscuro=%d mV, sol=%d mV (más luz = %s mV)\n",
+                  LUZ_SENSOR_ID, PIN_LUZ, LUZ_MV_OSCURO, LUZ_MV_SOL,
+                  luzMasLuzMasMv() ? "más" : "menos");
+  } else {
+    Serial.printf(" Luz: %s en GPIO %d · calibración FALTA (el %% va como null)\n",
+                  LUZ_SENSOR_ID, PIN_LUZ);
+  }
 
   cargarSeq();
   iniciarBuffer();
@@ -330,7 +353,7 @@ void setup() {
   iniciarHora();
 
   Serial.printf(" Próximo seq: %lu\n", (unsigned long)siguienteSeq);
-  Serial.println(F(" Comandos: CAL (calibrar suelo) · LEER (medir ahora) · ESTADO"));
+  Serial.println(F(" Comandos: CAL (calibrar y diagnosticar) · LEER (medir ahora) · ESTADO"));
   Serial.println();
 }
 
@@ -361,5 +384,11 @@ void loop() {
   } else if (primeraHecha && ahora - ultimoRefresco >= REFRESCO_EFECTIVO_MS) {
     ultimoRefresco = ahora;
     refrescarPantalla();
+  }
+  // Las dos pantallas (aire / suelo y luz) se alternan
+  if (primeraHecha && ahora - ultimoCambioPagina >= PANTALLA_ALTERNAR_MS) {
+    ultimoCambioPagina = ahora;
+    pagina = (pagina + 1) % PAGINAS_PANTALLA;
+    actualizarIndicadores();
   }
 }

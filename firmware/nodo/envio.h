@@ -15,5 +15,8 @@ struct ResultadoEnvio {
 
 ResultadoEnvio enviarLectura(const Registro &r);
 
+// Una lectura completa ocupa ~280 caracteres
+static const size_t TAMANO_JSON = 400;
+
 // Arma el JSON de la lectura (también se usa en el log)
 size_t armarJson(const Registro &r, char *destino, size_t largo);

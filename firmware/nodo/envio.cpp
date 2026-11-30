@@ -6,11 +6,17 @@
 #include <WiFiClientSecure.h>
 
 #include "ca_letsencrypt.h"  // CA_LETS_ENCRYPT, para usar en API_CA_CERT
-#include "config.h"
+#include "ajustes.h"
 #include "hora.h"
 
 static const uint16_t TIEMPO_CONEXION_MS = 4000;
 static const uint16_t TIEMPO_RESPUESTA_MS = 6000;
+
+// Texto de un char[16] que puede venir sin terminador
+static void copiarTexto(const char (&origen)[16], char (&destino)[17]) {
+  memcpy(destino, origen, sizeof(origen));
+  destino[sizeof(origen)] = '\0';
+}
 
 size_t armarJson(const Registro &r, char *destino, size_t largo) {
   char medido[24];
@@ -29,20 +35,28 @@ size_t armarJson(const Registro &r, char *destino, size_t largo) {
   else doc["suelo_pct"] = r.sueloPct;
   if (r.sueloMv == SIN_VALOR) doc["suelo_mv"] = nullptr;
   else doc["suelo_mv"] = r.sueloMv;
-  // Qué sensor de suelo midió (el central usa la calibración de ese sensor)
-  char sensor[sizeof(r.sueloSensor) + 1];
-  memcpy(sensor, r.sueloSensor, sizeof(r.sueloSensor));
-  sensor[sizeof(r.sueloSensor)] = '\0';
+  // Qué sensor midió (el central usa la calibración de ese sensor)
+  char sensor[17];
+  copiarTexto(r.sueloSensor, sensor);
   if (sensor[0] == '\0') doc["suelo_sensor"] = nullptr;
   else doc["suelo_sensor"] = sensor;
-  doc["luz"] = nullptr;  // sin sensor de luz en el prototipo 1
+  // Luz relativa de la fotorresistencia (KY-018): % calibrado y mV crudos
+  if (r.luzPct == SIN_VALOR) doc["luz_pct"] = nullptr;
+  else doc["luz_pct"] = r.luzPct;
+  if (r.luzMv == SIN_VALOR) doc["luz_mv"] = nullptr;
+  else doc["luz_mv"] = r.luzMv;
+  char sensorLuz[17];
+  copiarTexto(r.luzSensor, sensorLuz);
+  if (sensorLuz[0] == '\0') doc["luz_sensor"] = nullptr;
+  else doc["luz_sensor"] = sensorLuz;
+  doc["luz"] = nullptr;  // lux absolutos: no hay luxómetro (BH1750 en el piloto)
   return serializeJson(doc, destino, largo);
 }
 
 static bool esHttps() { return strncmp(API_URL, "https://", 8) == 0; }
 
 ResultadoEnvio enviarLectura(const Registro &r) {
-  char cuerpo[256];
+  char cuerpo[TAMANO_JSON];
   armarJson(r, cuerpo, sizeof(cuerpo));
 
   WiFiClient clientePlano;

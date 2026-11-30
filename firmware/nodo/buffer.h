@@ -18,10 +18,13 @@ struct Registro {
   int16_t hum10;      // % × 10
   int16_t sueloPct;   // 0 a 100
   int16_t sueloMv;    // mV crudos
-  // Sensor de suelo que tomó la lectura (SUELO_SENSOR al medir; "" = desconocido).
+  // Sensor de suelo que tomó la lectura (SUELO_SENSOR_ID al medir; "" = desconocido).
   // Va en cada registro para que una lectura guardada antes de cambiar el
   // sensor y el firmware se siga enviando con el sensor que la midió.
   char sueloSensor[16];
+  int16_t luzPct;     // 0 a 100 (luz relativa)
+  int16_t luzMv;      // mV crudos de la fotorresistencia
+  char luzSensor[16]; // LUZ_SENSOR_ID al medir ("" = sin sensor de luz)
 };
 
 bool iniciarBuffer();             // false si la memoria no se pudo montar

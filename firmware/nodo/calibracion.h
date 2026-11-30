@@ -1,14 +1,21 @@
-// Modo calibración de la sonda de suelo (sin recompilar).
+// Modo calibración y diagnóstico (sin recompilar).
 //
-// En el Monitor Serie (115200, "Nueva línea") escribe:
-//   CAL     entra al modo: muestra los mV del suelo cada segundo
-//   SECO    guarda el valor actual como "sonda al aire"
-//   MOJADO  guarda el valor actual como "sonda en agua"
-//   DIAG    diagnóstico de la alimentación: mV a distintos tiempos tras
-//           encender la sonda (al aire y en agua, para comparar con VCC fijo)
-//   VCC     deja la sonda encendida 10 s, para medir su voltaje con el multímetro
+// En el Monitor Serie (115200, "Nueva línea") escribe CAL. Después:
+//
+//   SUELO   muestra los mV del suelo cada segundo (vista inicial)
+//     SECO    guarda el valor actual: sonda al aire, limpia y seca (0 %)
+//     MOJADO  guarda el valor actual: sonda en agua hasta la línea (100 %)
+//     DIAG    mV a distintos tiempos tras encender la sonda
+//     VCC     deja la sonda encendida 10 s, para medirla con el multímetro
+//   LUZ     muestra los mV de la luz cada segundo
+//     OSCURO  guarda el valor actual: sensor tapado (0 %)
+//     SOL     guarda el valor actual: a pleno sol (100 %)
+//   PINES   diagnóstico de pines: GPIO 34 y 35, DHT11, escaneo I2C y GPIO 25
+//   MENU    vuelve a mostrar esta ayuda
 //   FIN     sale y vuelve a las lecturas normales
-// Al capturar SECO y MOJADO imprime las líneas listas para config.h.
+//
+// Con los dos puntos de suelo o de luz imprime las líneas para config.h y el
+// SENTIDO detectado (más agua / más luz = más o menos mV): no se supone.
 #pragma once
 
 #include <Arduino.h>
@@ -21,7 +28,7 @@ bool enModoCal();
 void entrarModoCal();
 void salirModoCal();
 
-// Procesa un comando del modo CAL (SECO, MOJADO, DIAG, VCC, FIN). Devuelve true si lo usó.
+// Procesa un comando del modo CAL. Devuelve true si lo usó.
 bool atenderComandoCal(const String &comando);
 
 // Llamar en cada vuelta de loop(): imprime cada segundo mientras está activo.
