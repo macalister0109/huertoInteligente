@@ -8,11 +8,12 @@ from typing import Any, Iterator, Optional, Sequence
 
 import pymysql.cursors
 
-from comun.sensores import suelo_util
+from comun.sensores import luz_marca, luz_util, suelo_util
 
 # % de suelo sin las lecturas de un sensor degradado (no cuentan para estado,
 # gráficos ni resumen; el CSV sí las trae, con su marca)
 _SUELO = suelo_util("lecturas")
+_LUZ = luz_util("lecturas")
 
 from comun.rangos import SELECT_CAMA
 
@@ -143,7 +144,7 @@ def ultimos_estados(conn) -> dict[int, dict]:
 def lectura_actual(conn, cama_id: int) -> Optional[dict]:
     fila = _fila(conn, f"""
         SELECT seq, medido_en, recibido_en, {_SUELO} AS suelo_prom, suelo_detalle, suelo_mv,
-               suelo_sensor, temp, hum_aire, lux
+               suelo_sensor, temp, hum_aire, lux, {_LUZ} AS luz_pct, luz_mv, luz_sensor
           FROM lecturas WHERE cama_id = %s AND valida = 1
          ORDER BY medido_en DESC, id DESC LIMIT 1""", (cama_id,))
     if fila and isinstance(fila["suelo_detalle"], (str, bytes)):
@@ -190,12 +191,13 @@ def lecturas_para_csv(conn, cama_id: int, desde: datetime, hasta: datetime) -> I
     el archivo, así un año de lecturas no llena la memoria del servidor.
     """
     with conn.cursor(pymysql.cursors.SSDictCursor) as cur:
-        cur.execute("""
+        cur.execute(f"""
             SELECT medido_en, seq, suelo_prom, suelo_mv, suelo_sensor,
                    (SELECT GROUP_CONCAT(q.marca ORDER BY q.marca SEPARATOR ';')
                       FROM calidad_lecturas q
                      WHERE q.lectura_id = lecturas.id AND q.variable = 'suelo') AS suelo_calidad,
-                   temp, hum_aire, lux, valida, motivo_invalida
+                   temp, hum_aire, lux, luz_pct, luz_mv, luz_sensor,
+                   {luz_marca("lecturas")} AS luz_calidad, valida, motivo_invalida
               FROM lecturas
              WHERE cama_id = %s AND medido_en >= %s AND medido_en < %s
              ORDER BY medido_en, id""", (cama_id, desde, hasta))

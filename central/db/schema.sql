@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS camas (
     temp_min       DECIMAL(5,2) NULL,
     temp_max       DECIMAL(5,2) NULL,
     horas_luz_min  DECIMAL(4,2) NULL,
+    umbral_luz_pct TINYINT UNSIGNED NOT NULL DEFAULT 70 COMMENT '% de luz desde el que se cuenta luz directa (HU-04)',
     cal_seco_mv    SMALLINT UNSIGNED NULL COMMENT 'mV de la sonda en suelo seco o al aire (0 %)',
     cal_mojado_mv  SMALLINT UNSIGNED NULL COMMENT 'mV de la sonda en suelo saturado (100 %)',
     cal_actualizada_en DATETIME NULL COMMENT 'UTC: último cambio de la calibración',
@@ -84,7 +85,9 @@ CREATE TABLE IF NOT EXISTS camas (
     CONSTRAINT ck_camas_hum_0_100 CHECK ((humedad_min IS NULL OR humedad_min BETWEEN 0 AND 100)
                                      AND (humedad_max IS NULL OR humedad_max BETWEEN 0 AND 100)),
     CONSTRAINT ck_camas_luz     CHECK (horas_luz_min IS NULL OR horas_luz_min BETWEEN 0 AND 24),
-    CONSTRAINT ck_camas_calibracion CHECK (cal_seco_mv IS NULL OR cal_mojado_mv IS NULL OR cal_seco_mv > cal_mojado_mv)
+    -- En ambos sentidos (migración 010): la YL-69 da menos mV con agua, la DFRobot V2 más
+    CONSTRAINT ck_camas_calibracion CHECK (cal_seco_mv IS NULL OR cal_mojado_mv IS NULL OR cal_seco_mv <> cal_mojado_mv),
+    CONSTRAINT ck_camas_umbral_luz CHECK (umbral_luz_pct BETWEEN 1 AND 100)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -------------------------------------------------------------
@@ -114,6 +117,9 @@ CREATE TABLE IF NOT EXISTS lecturas (
     lux              DOUBLE          NULL,
     suelo_mv         INT             NULL COMMENT 'mV crudos de la sonda de suelo (calibración y deriva)',
     suelo_sensor     VARCHAR(40)     NULL COMMENT 'sensor que midió el suelo (del nodo o según historial_sensores)',
+    luz_pct          DOUBLE          NULL COMMENT '% de luz relativa (calibración del período en historial_sensores)',
+    luz_mv           INT             NULL COMMENT 'mV crudos del sensor de luz (fotorresistencia)',
+    luz_sensor       VARCHAR(40)     NULL COMMENT 'sensor que midió la luz (del nodo o según historial_sensores)',
     valida           TINYINT(1)      NOT NULL DEFAULT 1,
     campos_invalidos JSON            NULL,
     motivo_invalida  VARCHAR(500)    NULL,
@@ -338,7 +344,7 @@ CREATE TABLE IF NOT EXISTS calidad_lecturas (
     cama_id      INT UNSIGNED    NOT NULL,
     medido_en    DATETIME        NOT NULL COMMENT 'UTC, copiado de la lectura (para filtrar sin JOIN)',
     variable     ENUM('suelo','temp','hum_aire','lectura') NOT NULL,
-    marca        ENUM('rango','salto','pegado','hueco','sensor_degradado') NOT NULL,
+    marca        ENUM('rango','salto','pegado','hueco','sensor_degradado','sin_alimentacion') NOT NULL,
     detalle      VARCHAR(255)    NULL,
     calculado_en DATETIME        NOT NULL,
     PRIMARY KEY (lectura_id, variable, marca),
@@ -489,30 +495,35 @@ SELECT c.id AS cama_id,
 -- Migraciones aplicadas (python -m comun.migrar). Una BD creada con
 -- este archivo ya incluye todas las migraciones de db/migraciones/.
 -- -------------------------------------------------------------
--- Historial de sensores (migración 009): qué sensor midió cada variable de
--- cada nodo y cuándo. Un período [fecha_inicio, fecha_fin) por sensor.
--- El % de suelo se calcula con la calibración del período de la lectura
--- (comun/sensores.py); marca_calidad marca las lecturas del período en
--- calidad_lecturas (ej. sensor_degradado) sin tocar sus valores crudos.
+-- Historial de sensores (migraciones 009 y 010): qué sensor midió cada
+-- variable de cada nodo y cuándo. Un período [fecha_inicio, fecha_fin) por
+-- sensor. El % de suelo y el de luz se calculan con la calibración del
+-- período de la lectura (comun/sensores.py); marca_calidad marca las
+-- lecturas del período (ej. sensor_degradado, sin_alimentacion) sin tocar
+-- sus valores crudos.
 -- -------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS historial_sensores (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
     nodo_id        VARCHAR(40)  NOT NULL,
-    variable       ENUM('suelo','temp_aire','hum_aire') NOT NULL,
+    variable       ENUM('suelo','temp_aire','hum_aire','luz') NOT NULL,
     modelo         VARCHAR(40)  NOT NULL COMMENT 'mismo texto que suelo_sensor del nodo, ej. dfrobot_v2',
     fecha_inicio   DATETIME     NOT NULL COMMENT 'UTC, incluida',
     fecha_fin      DATETIME     NULL COMMENT 'UTC, excluida. NULL = sensor instalado hoy',
     cal_seco_mv    SMALLINT UNSIGNED NULL COMMENT 'suelo: mV al aire o en suelo seco (0 %)',
     cal_mojado_mv  SMALLINT UNSIGNED NULL COMMENT 'suelo: mV en agua o suelo saturado (100 %)',
+    cal_oscuro_mv  SMALLINT UNSIGNED NULL COMMENT 'luz: mV con el sensor tapado (0 %)',
+    cal_sol_mv     SMALLINT UNSIGNED NULL COMMENT 'luz: mV a pleno sol (100 %)',
     alimentacion   VARCHAR(60)  NOT NULL COMMENT 'ej. fija 3,3 V · GPIO 25 solo al medir · 4-20 mA',
-    marca_calidad  ENUM('sensor_degradado') NULL COMMENT 'marca que reciben las lecturas del período',
+    marca_calidad  ENUM('sensor_degradado','sin_alimentacion') NULL COMMENT 'marca que reciben las lecturas del período',
     nota           VARCHAR(500) NULL,
     creado_en      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY ix_historial_nodo (nodo_id, variable, fecha_inicio),
     CONSTRAINT ck_historial_fechas CHECK (fecha_fin IS NULL OR fecha_fin > fecha_inicio),
     CONSTRAINT ck_historial_calibracion
-        CHECK (cal_seco_mv IS NULL OR cal_mojado_mv IS NULL OR cal_seco_mv > cal_mojado_mv)
+        CHECK (cal_seco_mv IS NULL OR cal_mojado_mv IS NULL OR cal_seco_mv <> cal_mojado_mv),
+    CONSTRAINT ck_historial_calibracion_luz
+        CHECK (cal_oscuro_mv IS NULL OR cal_sol_mv IS NULL OR cal_oscuro_mv <> cal_sol_mv)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -------------------------------------------------------------
@@ -526,4 +537,4 @@ INSERT IGNORE INTO migraciones (nombre) VALUES
     ('001_api_nodos.sql'), ('002_configuracion_huerto.sql'), ('003_clima_referencia.sql'),
     ('004_calidad_agregados.sql'), ('005_eventos_riego.sql'),
     ('006_tendencias.sql'), ('007_zonas.sql'), ('008_calibracion_suelo.sql'),
-    ('009_historial_sensores.sql');
+    ('009_historial_sensores.sql'), ('010_luz_y_montaje_v2.sql');

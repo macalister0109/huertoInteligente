@@ -6,11 +6,16 @@ de humedad se calcula aquí desde los mV, con la misma fórmula del firmware:
 
     % = (seco - mV) * 100 / (seco - mojado), acotado a 0–100
 
-(en la YL-69 más agua = menos voltaje). Así el docente puede recalibrar desde
+La fórmula sirve en los DOS sentidos: en la YL-69 más agua = menos mV (seco >
+mojado) y en la DFRobot V2 más agua = MÁS mV (seco < mojado). Lo que importa
+es qué valor es el 0 % y cuál el 100 %. Así el docente puede recalibrar desde
 /configuracion sin conectar la placa, y aplicar la calibración nueva a las
 lecturas ya guardadas con `recalcular_lecturas`.
 
 Sin calibración en la cama se usa el % que envía el nodo, como antes.
+
+La luz relativa (fotorresistencia KY-018) usa la misma idea con otros dos
+puntos: oscuro (0 %) y sol (100 %), también en cualquier sentido.
 """
 
 from __future__ import annotations
@@ -29,29 +34,99 @@ class Calibracion(NamedTuple):
     seco_mv: int
     mojado_mv: int
 
+    @property
+    def mas_agua_mas_mv(self) -> bool:
+        """True en sondas como la DFRobot V2 (más agua = MÁS mV)."""
+        return self.mojado_mv > self.seco_mv
+
+
+class CalibracionLuz(NamedTuple):
+    oscuro_mv: int
+    sol_mv: int
+
+    @property
+    def mas_luz_mas_mv(self) -> bool:
+        return self.sol_mv > self.oscuro_mv
+
+
+def crear(seco: Any, mojado: Any) -> Optional[Calibracion]:
+    """Calibración de suelo con dos puntos distintos, o None."""
+    if seco is None or mojado is None or int(seco) == int(mojado):
+        return None
+    return Calibracion(int(seco), int(mojado))
+
+
+def crear_luz(oscuro: Any, sol: Any) -> Optional[CalibracionLuz]:
+    """Calibración de luz con dos puntos distintos, o None."""
+    if oscuro is None or sol is None or int(oscuro) == int(sol):
+        return None
+    return CalibracionLuz(int(oscuro), int(sol))
+
 
 def de_cama(cama: Optional[dict]) -> Optional[Calibracion]:
     """La calibración de una fila de camas, o None si le falta algún punto."""
     if not cama:
         return None
-    seco, mojado = cama.get("cal_seco_mv"), cama.get("cal_mojado_mv")
-    if seco is None or mojado is None or int(seco) <= int(mojado):
-        return None
-    return Calibracion(int(seco), int(mojado))
+    return crear(cama.get("cal_seco_mv"), cama.get("cal_mojado_mv"))
 
 
-def porcentaje(mv: float, cal: Calibracion) -> float:
-    """% de humedad (1 decimal, 0–100) para unos mV con esta calibración."""
-    pct = (cal.seco_mv - float(mv)) * 100.0 / (cal.seco_mv - cal.mojado_mv)
+def _dos_puntos(mv: float, cero_mv: int, cien_mv: int) -> float:
+    """% (1 decimal, 0–100) entre dos puntos, en cualquier sentido."""
+    pct = (float(mv) - cero_mv) * 100.0 / (cien_mv - cero_mv)
     pct = min(100.0, max(0.0, pct))
     return float(Decimal(str(pct)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
+def porcentaje(mv: float, cal: Calibracion) -> float:
+    """% de humedad (1 decimal, 0–100) para unos mV con esta calibración."""
+    return _dos_puntos(mv, cal.seco_mv, cal.mojado_mv)
+
+
+def porcentaje_luz(mv: float, cal: CalibracionLuz) -> float:
+    """% de luz relativa (1 decimal, 0–100) para unos mV con esta calibración."""
+    return _dos_puntos(mv, cal.oscuro_mv, cal.sol_mv)
+
+
 def validar(seco: Any, mojado: Any) -> tuple[Optional[Calibracion], list[str]]:
-    """Valida los dos valores de un formulario. Ambos vacíos = sin calibración."""
+    """Valida los dos valores de suelo de un formulario. Ambos vacíos = sin
+    calibración. Sirve en los dos sentidos (seco mayor o menor que mojado)."""
+    puntos, errores = _validar_puntos(seco, mojado, "Seco", "Mojado",
+                                      "Escribe los dos valores (seco y mojado), o deja ambos "
+                                      "vacíos para usar el % que calcula la placa.")
+    if errores:
+        return None, errores
+    if puntos is None:
+        return None, []
+    seco_mv, mojado_mv = puntos
+    if abs(seco_mv - mojado_mv) < DIFERENCIA_MINIMA_MV:
+        return None, [f"Seco ({seco_mv} mV) y mojado ({mojado_mv} mV) deben diferir al menos "
+                      f"{DIFERENCIA_MINIMA_MV} mV. El sentido da igual: la YL-69 da menos mV "
+                      "con agua y la DFRobot V2, más."]
+    return Calibracion(seco_mv, mojado_mv), []
+
+
+def validar_luz(oscuro: Any, sol: Any) -> tuple[Optional[CalibracionLuz], list[str]]:
+    """Valida los dos valores de luz de un formulario (oscuro y sol)."""
+    puntos, errores = _validar_puntos(oscuro, sol, "Oscuro", "Sol",
+                                      "Escribe los dos valores (oscuro y sol), o deja ambos "
+                                      "vacíos (luz sin calibrar).")
+    if errores:
+        return None, errores
+    if puntos is None:
+        return None, []
+    oscuro_mv, sol_mv = puntos
+    if abs(oscuro_mv - sol_mv) < DIFERENCIA_MINIMA_MV:
+        return None, [f"Oscuro ({oscuro_mv} mV) y sol ({sol_mv} mV) deben diferir al menos "
+                      f"{DIFERENCIA_MINIMA_MV} mV: revisa que el sensor cambie al taparlo."]
+    return CalibracionLuz(oscuro_mv, sol_mv), []
+
+
+def _validar_puntos(a: Any, b: Any, nombre_a: str, nombre_b: str,
+                    falta_uno: str) -> tuple[Optional[tuple[int, int]], list[str]]:
+    """(a, b) en mV enteros dentro del rango del ADC. None si ambos vacíos."""
     errores: list[str] = []
     valores = []
-    for texto, nombre in ((seco, "Seco"), (mojado, "Mojado")):
+    for texto, nombre in ((a, nombre_a), (b, nombre_b)):
         texto = ("" if texto is None else str(texto)).strip()
         if texto == "":
             valores.append(None)
@@ -66,16 +141,11 @@ def validar(seco: Any, mojado: Any) -> tuple[Optional[Calibracion], list[str]]:
         valores.append(valor)
     if errores:
         return None, errores
-    seco_mv, mojado_mv = valores
-    if seco_mv is None and mojado_mv is None:
+    if valores[0] is None and valores[1] is None:
         return None, []
-    if seco_mv is None or mojado_mv is None:
-        return None, ["Escribe los dos valores (seco y mojado), o deja ambos vacíos para usar "
-                      "el % que calcula la placa."]
-    if seco_mv - mojado_mv < DIFERENCIA_MINIMA_MV:
-        return None, [f"Seco ({seco_mv} mV) debe ser al menos {DIFERENCIA_MINIMA_MV} mV mayor que "
-                      f"mojado ({mojado_mv} mV): en esta sonda, más agua = menos mV."]
-    return Calibracion(seco_mv, mojado_mv), []
+    if valores[0] is None or valores[1] is None:
+        return None, [falta_uno]
+    return (valores[0], valores[1]), []
 
 
 def guardar(conn, cama_id: int, cal: Optional[Calibracion], ahora: datetime) -> None:
@@ -89,6 +159,7 @@ def recalcular_lecturas(conn, cama_id: int, cal: Calibracion,
                         desde: Optional[datetime] = None) -> int:
     """Aplica la calibración a las lecturas guardadas que tienen mV.
 
+    Sirve en los dos sentidos (la fórmula no supone seco > mojado).
     Solo cambia suelo_prom de las lecturas cuyo suelo NO fue descartado (las
     que tienen suelo_prom). Los mV crudos y el % original del nodo
     (suelo_detalle) no se tocan, así que se puede repetir con otra

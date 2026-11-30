@@ -92,9 +92,10 @@
     <fieldset>
       <legend>Calibración de la sonda de suelo de {{ cama.nombre }}</legend>
       <p class="ayuda">El servidor calcula el % de humedad desde los milivolts (mV) de la sonda, así
-        que puedes recalibrar sin conectar la placa. En esta sonda, <strong>más agua = menos mV</strong>.
-        «Seco» es la sonda en tierra seca o al aire (0 %) y «mojado», en la tierra de la cama
-        saturada (100 %).
+        que puedes recalibrar sin conectar la placa. «Seco» es la sonda en tierra seca o al aire (0 %)
+        y «mojado», en agua o en la tierra de la cama saturada (100 %). El sentido lo pone la
+        sonda: en la YL-69 más agua = menos mV y en la DFRobot V2, más agua = más mV.
+        {% if cal %}Con esta calibración: <strong>más agua = {{ 'más' if cal.mas_agua_mas_mv else 'menos' }} mV</strong>.{% endif %}
         {% set sensor = sensores_actuales.get(cama.id) %}
         {% if sensor %}Sin calibración, el % queda vacío y el tablero muestra «Calibrar».{% else %}Si dejas los dos vacíos, se usa el % que calcula la placa.{% endif %}</p>
       {% if sensor %}

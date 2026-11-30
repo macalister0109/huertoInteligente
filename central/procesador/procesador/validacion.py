@@ -5,8 +5,9 @@ Lógica pura (sin BD ni MQTT) para poder testearla aislada.
 Reglas:
 * Rango físico: suelo 0–100 %, temperatura y humedad del aire según el
   sensor (Config; por defecto DHT11: 0 a 50 °C y 0–100 %), luz 0 a
-  120 000 lux y mV crudos del suelo 0 a 3 600. Un valor fuera de rango
-  se descarta (la lectura se guarda igual, marcando el campo inválido).
+  120 000 lux, luz relativa 0–100 % y mV crudos del suelo y de la luz 0 a
+  3 600. Un valor fuera de rango se descarta (la lectura se guarda igual,
+  marcando el campo inválido).
 * Saltos imposibles respecto de la lectura ANTERIOR EN EL TIEMPO (válida
   o no, para que un cambio real solo invalide una lectura y la cama no
   quede "pegada"):
@@ -27,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Optional
 
-from comun.calibracion import Calibracion, porcentaje
+from comun.calibracion import Calibracion, CalibracionLuz, porcentaje, porcentaje_luz
 from comun.config import Config
 
 # Rangos fijos (no dependen del sensor de aire instalado)
@@ -35,6 +36,8 @@ RANGOS_FISICOS = {
     "suelo": (0.0, 100.0),
     "lux": (0.0, 120000.0),
     "suelo_mv": (0.0, 3600.0),   # el ADC del ESP32 a 3,3 V no pasa de ~3 300 mV
+    "luz_pct": (0.0, 100.0),
+    "luz_mv": (0.0, 3600.0),
 }
 
 
@@ -67,6 +70,9 @@ class DatosLectura:
     nodo_id_mensaje: Optional[str] = None
     suelo_mv: Any = None           # mV crudos de la sonda (para calibrar y ver deriva)
     suelo_sensor: Optional[str] = None  # modelo de la sonda que informa el nodo, ej. dfrobot_v2
+    luz_pct: Any = None            # % de luz relativa que calculó el nodo (KY-018)
+    luz_mv: Any = None             # mV crudos del sensor de luz
+    luz_sensor: Optional[str] = None
 
 
 @dataclass
@@ -90,13 +96,17 @@ class LecturaValidada:
     lux: Optional[float]
     suelo_mv: Optional[int] = None
     suelo_sensor: Optional[str] = None
+    luz_pct: Optional[float] = None
+    luz_mv: Optional[int] = None
+    luz_sensor: Optional[str] = None
     valida: bool = True
     invalidos: dict = field(default_factory=dict)
     motivo: Optional[str] = None
 
     @property
     def tiene_datos(self) -> bool:
-        return any(v is not None for v in (self.suelo_prom, self.temp, self.hum_aire, self.lux))
+        return any(v is not None for v in (self.suelo_prom, self.temp, self.hum_aire, self.lux,
+                                           self.luz_pct))
 
 
 # ---------------------------------------------------------------------------
@@ -147,6 +157,9 @@ def interpretar(nodo_id: str, payload: bytes | str) -> DatosLectura:
         nodo_id_mensaje=datos.get("nodo_id"),
         suelo_mv=datos.get("suelo_mv"),
         suelo_sensor=_texto_sensor(datos.get("suelo_sensor")),
+        luz_pct=datos.get("luz_pct"),
+        luz_mv=datos.get("luz_mv"),
+        luz_sensor=_texto_sensor(datos.get("luz_sensor")),
     )
 
 
@@ -154,7 +167,8 @@ LARGO_MAX_SENSOR = 40
 
 
 def _texto_sensor(valor: Any) -> Optional[str]:
-    """suelo_sensor del nodo: texto corto o None (un valor raro no invalida la lectura)."""
+    """suelo_sensor / luz_sensor del nodo: texto corto o None (un valor raro no
+    invalida la lectura)."""
     if not isinstance(valor, str):
         return None
     valor = valor.strip()
@@ -183,14 +197,19 @@ def _fmt(valor: Any) -> str:
 def validar(datos: DatosLectura, anterior: Optional[ValoresAnteriores],
             recibido_en: datetime, cfg: Config,
             calibracion: Optional[Calibracion] = None,
-            solo_calibracion_central: bool = False) -> LecturaValidada:
+            solo_calibracion_central: bool = False,
+            calibracion_luz: Optional[CalibracionLuz] = None,
+            solo_calibracion_central_luz: bool = False) -> LecturaValidada:
     """`calibracion`: la de la cama (comun/calibracion.py). Si viene y la
     lectura trae mV válidos, el % de suelo se calcula desde los mV y no se usa
     el % del nodo (que queda igual en suelo_detalle).
 
     `solo_calibracion_central`: el nodo tiene historial de sensores
     (comun/sensores.py). Entonces el % sale SOLO de la calibración del sensor
-    de ese período; sin calibración queda None (nunca el % del nodo)."""
+    de ese período; sin calibración queda None (nunca el % del nodo).
+
+    `calibracion_luz` y `solo_calibracion_central_luz`: lo mismo para el % de
+    luz relativa (KY-018), desde luz_mv."""
     invalidos: dict[str, dict] = {}
     detalles: list[str] = []
 
@@ -224,6 +243,8 @@ def validar(datos: DatosLectura, anterior: Optional[ValoresAnteriores],
     hum_aire = en_rango("hum_aire", datos.hum_aire, "hum_aire")
     lux = en_rango("lux", datos.lux, "lux")
     suelo_mv = en_rango("suelo_mv", datos.suelo_mv, "suelo_mv")
+    luz_mv = en_rango("luz_mv", datos.luz_mv, "luz_mv")
+    luz_pct = en_rango("luz_pct", datos.luz_pct, "luz_pct")
 
     # --- Calibración en el servidor (una sola sonda con mV) ---
     usa_central = len(datos.suelo or []) <= 1 and (
@@ -235,6 +256,16 @@ def validar(datos: DatosLectura, anterior: Optional[ValoresAnteriores],
             detalles[:] = [d for d in detalles if not d.startswith("suelo_sonda_1")]
         suelo_prom = (porcentaje(suelo_mv, calibracion)
                       if calibracion is not None and suelo_mv is not None else None)
+
+    # --- Luz relativa: igual que el suelo, desde los mV ---
+    if solo_calibracion_central_luz or (calibracion_luz is not None and luz_mv is not None):
+        if "luz_pct" in invalidos:
+            invalidos.pop("luz_pct")
+            detalles[:] = [d for d in detalles if not d.startswith("luz_pct")]
+        luz_pct = (porcentaje_luz(luz_mv, calibracion_luz)
+                   if calibracion_luz is not None and luz_mv is not None else None)
+    elif luz_pct is not None:
+        luz_pct = _redondear(luz_pct)
 
     # --- Saltos imposibles respecto de la lectura anterior en el tiempo ---
     if anterior is not None:
@@ -266,6 +297,9 @@ def validar(datos: DatosLectura, anterior: Optional[ValoresAnteriores],
         temp=temp, hum_aire=hum_aire, lux=lux, invalidos=invalidos,
         suelo_mv=None if suelo_mv is None else int(round(suelo_mv)),
         suelo_sensor=datos.suelo_sensor,
+        luz_pct=luz_pct,
+        luz_mv=None if luz_mv is None else int(round(luz_mv)),
+        luz_sensor=datos.luz_sensor,
     )
 
     # --- Validez de la lectura completa ---

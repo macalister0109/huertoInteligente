@@ -11,6 +11,8 @@
            lecturas seguidas (con INTERVALO_LECTURA_S entre lecturas).
 * sensor_degradado : la lectura de suelo la tomó un sensor que historial_sensores
            marca como dañado (ej. la YL-69 corroída). Variable «suelo».
+* sin_alimentacion : la sonda de suelo no recibía corriente en ese período (ej.
+           la DFRobot V2 con VCC en el GPIO 25, sin transistor). Variable «suelo».
 
 Las marcas no cambian las lecturas: se guardan aparte (calidad_lecturas).
 """
@@ -26,8 +28,9 @@ from ..config import Config
 VARIABLES = ("suelo", "temp", "hum_aire")
 RANGO, SALTO, PEGADO, HUECO = "rango", "salto", "pegado", "hueco"
 SENSOR_DEGRADADO = "sensor_degradado"
+SIN_ALIMENTACION = "sin_alimentacion"
 # Marcas que sacan el valor de los agregados, los riegos y las tendencias
-EXCLUYEN = (RANGO, SALTO, PEGADO, SENSOR_DEGRADADO)
+EXCLUYEN = (RANGO, SALTO, PEGADO, SENSOR_DEGRADADO, SIN_ALIMENTACION)
 LECTURA = "lectura"          # variable de la marca «hueco» (no es de un sensor)
 
 # Dos valores iguales separados por más que esto no cuentan como la misma

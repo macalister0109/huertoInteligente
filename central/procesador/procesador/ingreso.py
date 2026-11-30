@@ -73,15 +73,23 @@ def guardar_lectura(conn, nodo_id: str, payload, ahora: datetime, cfg: Config) -
     if anterior is not None and periodo is not None and anterior.medido_en < periodo.fecha_inicio:
         # La anterior la midió otro sensor: su % no sirve para detectar saltos
         anterior = replace(anterior, suelo_prom=None)
-    if con_historial:
-        lectura = validar(datos, anterior, ahora, cfg, cal, solo_calibracion_central=True)
-        if periodo is not None and lectura.suelo_sensor is None:
+    # Luz relativa: también con la calibración del sensor de luz del período
+    con_historial_luz, cal_luz, periodo_luz = sensores.calibracion_luz_para(
+        conn, nodo_id, datos.medido_en, datos.luz_sensor)
+    lectura = validar(datos, anterior, ahora, cfg,
+                      cal if con_historial else calibracion.de_cama(cama),
+                      solo_calibracion_central=con_historial,
+                      calibracion_luz=cal_luz, solo_calibracion_central_luz=con_historial_luz)
+    if con_historial and periodo is not None:
+        if lectura.suelo_sensor is None:
             lectura.suelo_sensor = periodo.modelo
-        if (periodo is not None and datos.suelo_sensor
-                and datos.suelo_sensor != periodo.modelo):
+        if datos.suelo_sensor and datos.suelo_sensor != periodo.modelo:
             _sensor_no_coincide(conn, nodo_id, datos.suelo_sensor, periodo, datos.medido_en, ahora)
-    else:
-        lectura = validar(datos, anterior, ahora, cfg, calibracion.de_cama(cama))
+    if con_historial_luz and periodo_luz is not None and lectura.luz_mv is not None:
+        if lectura.luz_sensor is None:
+            lectura.luz_sensor = periodo_luz.modelo
+        if datos.luz_sensor and datos.luz_sensor != periodo_luz.modelo:
+            _sensor_no_coincide(conn, nodo_id, datos.luz_sensor, periodo_luz, datos.medido_en, ahora)
 
     try:
         lectura_id = repo.insertar_lectura(conn, cama["id"], lectura, ahora)
@@ -99,9 +107,11 @@ def _sensor_no_coincide(conn, nodo_id: str, informado: str, periodo, medido_en: 
                         ahora: datetime) -> None:
     """El nodo dice que midió con otro sensor que el del historial: el % queda
     NULL (no se usa una calibración ajena) y se avisa al docente una vez por hora."""
-    detalle = (f"El nodo informa la sonda «{informado}» en una lectura de {iso(medido_en)}, pero "
-               f"historial_sensores dice «{periodo.modelo}» para esa hora. El % de suelo queda "
-               "vacío. Si cambiaste la sonda, regístrala: python -m comun.sensores cambiar "
+    que = "de luz" if periodo.variable == sensores.LUZ else "de suelo"
+    opcion = " --variable luz" if periodo.variable == sensores.LUZ else ""
+    detalle = (f"El nodo informa el sensor {que} «{informado}» en una lectura de {iso(medido_en)}, "
+               f"pero historial_sensores dice «{periodo.modelo}» para esa hora. El % {que} queda "
+               f"vacío. Si cambiaste el sensor, regístralo: python -m comun.sensores cambiar ...{opcion} "
                "(o corrige la fecha con corregir-cambio).")
     if repo.registrar_incidencia(conn, nodo_id, "otro", detalle, ahora):
         log.warning("[%s] %s", nodo_id, detalle)

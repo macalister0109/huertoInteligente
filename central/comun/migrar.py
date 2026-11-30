@@ -58,10 +58,13 @@ def archivo_reversion(nombre: str, carpeta: Path = CARPETA) -> Path:
     return carpeta / (nombre[:-len(".sql")] + ".down.sql")
 
 
-def migrar(conn, carpeta: Path = CARPETA) -> list[str]:
-    """Aplica las pendientes y devuelve sus nombres."""
+def migrar(conn, carpeta: Path = CARPETA, hasta: str | None = None) -> list[str]:
+    """Aplica las pendientes y devuelve sus nombres. `hasta`: solo hasta esa
+    migración incluida (para probar una migración antes de las siguientes)."""
     hechas = []
     for archivo in pendientes(conn, carpeta):
+        if hasta is not None and archivo.name > hasta:
+            break
         with conn.cursor() as cur:
             # Los ALTER de MariaDB hacen commit solos: por eso cada migración
             # debe ser idempotente (IF NOT EXISTS) por si se corta a la mitad.

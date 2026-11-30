@@ -92,12 +92,13 @@ def insertar_lectura(conn, cama_id: int, lv: LecturaValidada, recibido_en: datet
         cur.execute(
             """INSERT INTO lecturas
                    (cama_id, seq, medido_en, recibido_en, suelo_prom, suelo_detalle,
-                    temp, hum_aire, lux, suelo_mv, suelo_sensor, valida, campos_invalidos,
-                    motivo_invalida)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    temp, hum_aire, lux, suelo_mv, suelo_sensor, luz_pct, luz_mv, luz_sensor,
+                    valida, campos_invalidos, motivo_invalida)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             (cama_id, lv.seq, lv.medido_en, recibido_en, lv.suelo_prom,
              None if lv.suelo_detalle is None else json.dumps(lv.suelo_detalle),
-             lv.temp, lv.hum_aire, lv.lux, lv.suelo_mv, lv.suelo_sensor, int(lv.valida),
+             lv.temp, lv.hum_aire, lv.lux, lv.suelo_mv, lv.suelo_sensor,
+             lv.luz_pct, lv.luz_mv, lv.luz_sensor, int(lv.valida),
              json.dumps(lv.invalidos) if lv.invalidos else None, lv.motivo),
         )
         return cur.lastrowid

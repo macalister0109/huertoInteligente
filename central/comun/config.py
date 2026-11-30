@@ -118,7 +118,10 @@ class Config:
     clima_ttl_min: float = 20.0
     dmc_estacion: str = ""          # código nacional de la EMA (solo proveedor DMC)
     # Capa de datos para análisis (marcas de calidad y agregados)
-    intervalo_lectura_s: float = 30.0       # cada cuánto mide el nodo (INTERVALO_MS del firmware)
+    # Cada cuánto mide el nodo (INTERVALO_MS del firmware / 1000). Desde el
+    # montaje v2 (30-11-2026) el nodo mide cada 5 min para que la sonda de
+    # suelo pase menos tiempo con corriente (antes, 30 s).
+    intervalo_lectura_s: float = 300.0
     hueco_lecturas_faltantes: int = 2       # «hueco» = faltan MÁS de estas lecturas seguidas
     # «Sensor pegado»: el mismo valor exacto por más de estas horas. El DHT11
     # entrega enteros, así que temperatura y humedad del aire repiten más.

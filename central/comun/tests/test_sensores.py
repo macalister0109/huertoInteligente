@@ -74,7 +74,9 @@ def test_cada_periodo_usa_su_propia_calibracion():
 def test_periodo_sin_calibrar_no_tiene_calibracion():
     assert periodo().calibracion is None
     assert periodo(seco=2800).calibracion is None
-    assert periodo(seco=1000, mojado=2000).calibracion is None       # al revés: no sirve
+    assert periodo(seco=1000, mojado=1000).calibracion is None       # dos puntos iguales
+    # DFRobot V2: más agua = MÁS mV, también es una calibración válida
+    assert periodo(seco=142, mojado=1408).calibracion == Calibracion(142, 1408)
     assert periodo(seco=2800, mojado=1200).calibracion == Calibracion(2800, 1200)
 
 

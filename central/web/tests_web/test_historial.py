@@ -114,11 +114,12 @@ class TestCsv:
         assert texto.startswith("﻿")             # BOM: Excel ve bien los acentos
         lineas = texto.lstrip("﻿").splitlines()
         assert lineas[0] == ("fecha_hora_chile;fecha_hora_utc;seq;humedad_suelo_pct;suelo_mv;"
-                             "suelo_sensor;suelo_calidad;temperatura_c;humedad_aire_pct;luz_lux;valida;motivo_invalida")
+                             "suelo_sensor;suelo_calidad;temperatura_c;humedad_aire_pct;luz_lux;"
+                             "luz_pct;luz_mv;luz_sensor;luz_calidad;valida;motivo_invalida")
         # Hora de Chile (UTC-3), coma decimal y celdas vacías para lo que no hay
-        assert lineas[1] == "2026-11-26 09:00:00;2026-11-26 12:00:00;1;42,5;;;;23;60;30000;sí;"
+        assert lineas[1] == "2026-11-26 09:00:00;2026-11-26 12:00:00;1;42,5;;;;23;60;30000;;;;;sí;"
         # El motivo lleva ";" (el separador): va entre comillas para no partirse en dos columnas
-        assert lineas[2] == ('2026-11-26 09:01:00;2026-11-26 12:01:00;2;;;;;;;;no;'
+        assert lineas[2] == ('2026-11-26 09:01:00;2026-11-26 12:01:00;2;;;;;;;;;;;;no;'
                              '"sin datos válidos; temp fuera de rango físico (99)"')
         assert len(lineas) == 3
 

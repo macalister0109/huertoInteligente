@@ -144,5 +144,11 @@ def ultima_lectura(nodo_id: str):
             # «Calibrar» (sonda sin calibrar) o «Sensor dañado»; None si hay %
             "suelo_aviso": sensores.aviso_suelo(conn, nodo_id, lectura),
             "luz": _num(lectura["lux"], 0),
+            # Luz relativa (KY-018): % con la calibración del período
+            "luz_pct": _num(lectura["luz_pct"]),
+            "luz_mv": lectura["luz_mv"],
+            "luz_sensor": lectura["luz_sensor"],
+            # «Calibrar luz» o «Sensor dañado»; None si hay %
+            "luz_aviso": sensores.aviso_luz(conn, nodo_id, lectura),
         },
     )

@@ -211,7 +211,8 @@ class TestUltima:
         assert r["lectura"] == {"seq": 15, "medido_en": "2026-11-26T15:00:00Z",
                                 "recibido_en": "2026-11-26T15:00:02Z", "temp": 23.0,
                                 "hum_aire": 61.0, "suelo_pct": 42.0, "suelo_mv": 2350, "suelo_sensor": None,
-                                "suelo_aviso": None, "luz": None}
+                                "suelo_aviso": None, "luz": None, "luz_pct": None, "luz_mv": None,
+                                "luz_sensor": None, "luz_aviso": None}
 
     def test_lectura_atrasada_no_reemplaza_a_la_actual(self, cliente, enviar):
         """HU-01, criterio 2: manda la de mayor medido_en, no la última en llegar."""

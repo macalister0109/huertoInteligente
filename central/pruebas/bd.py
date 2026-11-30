@@ -16,6 +16,8 @@ CFG = Config(
     db_usuario="huerto",
     db_clave="test",
     db_nombre="huerto_test",
+    # Los datos de prueba se generan cada 30 s o cada minuto (firmware anterior)
+    intervalo_lectura_s=30.0,
 )
 
 TABLAS = ["historial_sensores", "rangos_cultivo_zona", "zonas_climaticas", "tiempos_tendencia", "eventos_riego", "calidad_lecturas", "agregados_hora", "agregados_dia", "eventos_alerta", "alertas", "luz_diaria", "latencias_pantalla", "cambios_estado",

@@ -64,7 +64,7 @@ def tramos_marcados(conn, nodo_id: str) -> list[TramoMarcado]:
                         WHERE nodo_id = %s AND variable = 'suelo' AND marca_calidad IS NOT NULL
                         ORDER BY fecha_inicio""", (nodo_id,))
         return [TramoMarcado(f["fecha_inicio"], f["fecha_fin"], f["marca_calidad"],
-                             f"{f['modelo']}: {f['nota'] or 'sensor degradado'}")
+                             f"{f['modelo']}: {f['nota'] or f['marca_calidad']}")
                 for f in cur.fetchall()]
 
 

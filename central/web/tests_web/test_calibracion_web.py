@@ -132,9 +132,9 @@ def test_quitar_vuelve_al_porcentaje_de_la_placa(enviar, datos, cliente, cama):
 
 
 def test_calibracion_invalida_no_se_guarda(cliente, cama, datos):
-    calibrar(cliente, cama, cal_seco_mv="980", cal_mojado_mv="3160")
+    calibrar(cliente, cama, cal_seco_mv="1000", cal_mojado_mv="1050")
     pagina = cliente.get("/configuracion/").get_data(as_text=True)
-    assert "Calibración de Cama A" in pagina and "más agua = menos mV" in pagina
+    assert "Calibración de Cama A" in pagina and "al menos 100 mV" in pagina
     fila, = datos.consulta("SELECT cal_seco_mv FROM camas")
     assert fila["cal_seco_mv"] is None
 

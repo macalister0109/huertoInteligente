@@ -11,7 +11,7 @@ from comun.config import Config
 from comun.rangos import Rango
 
 T0 = datetime(2026, 11, 27, 12, 0)
-CFG = Config()                        # intervalo 30 s, hueco > 2 faltantes, pegado suelo 3 h
+CFG = Config(intervalo_lectura_s=30.0)   # intervalo 30 s, hueco > 2 faltantes, pegado suelo 3 h
 ZONA = ZoneInfo("America/Santiago")
 
 

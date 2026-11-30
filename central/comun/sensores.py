@@ -1,17 +1,23 @@
-"""Historial de sensores por nodo (tabla historial_sensores, migración 009).
+"""Historial de sensores por nodo (tabla historial_sensores, migraciones 009 y 010).
 
 Cada sensor instalado en un nodo tiene un período [fecha_inicio, fecha_fin)
-(fecha_fin NULL = el instalado hoy), con su calibración (suelo), cómo se
-alimenta y, si corresponde, una marca de calidad para sus lecturas.
+(fecha_fin NULL = el instalado hoy), con su calibración (suelo: seco/mojado;
+luz: oscuro/sol), cómo se alimenta y, si corresponde, una marca de calidad
+para sus lecturas.
 
 Reglas:
-* El % de humedad del suelo se calcula SIEMPRE con la calibración del sensor
-  vigente cuando se midió la lectura. Si ese sensor no está calibrado, el %
-  queda NULL: nunca se usa la calibración de otro sensor ni el % del nodo.
+* El % de humedad del suelo y el % de luz se calculan SIEMPRE con la
+  calibración del sensor vigente cuando se midió la lectura. Si ese sensor no
+  está calibrado, el % queda NULL: nunca se usa la calibración de otro sensor
+  ni el % del nodo.
+* La calibración sirve en los dos sentidos (la YL-69 da menos mV con agua, la
+  DFRobot V2 más; en la luz depende del divisor del módulo).
 * Un nodo SIN historial sigue como antes (calibración de la cama o % del nodo).
-* Las lecturas de un período con marca_calidad (ej. «sensor_degradado») la
-  reciben en calidad_lecturas. Los valores crudos no se tocan, pero quedan
-  fuera del estado, las alertas, los agregados, los riegos y las tendencias.
+* Las lecturas de suelo de un período con marca_calidad («sensor_degradado» o
+  «sin_alimentacion») la reciben en calidad_lecturas. Los valores crudos no se
+  tocan, pero quedan fuera del estado, las alertas, los agregados, los riegos
+  y las tendencias. La luz de un período marcado no cuenta para las horas de
+  luz (se filtra por período, ver `luz_util`).
 
 Uso desde la terminal (con la BD de central/.env):
 
@@ -19,6 +25,8 @@ Uso desde la terminal (con la BD de central/.env):
     python -m comun.sensores corregir-cambio cama-a "2026-11-30 10:15"     # hora de Chile
     python -m comun.sensores cambiar cama-a capacitivo_v1.2 "2026-12-15 09:00" \\
         --alimentacion "fija 3,3 V" --nota "Capacitiva v1.2"
+    python -m comun.sensores cambiar cama-a ky018_ldr "2026-12-03 10:00" --variable luz \\
+        --alimentacion "fija 3,3 V" --nota "KY-018 de reemplazo"
 """
 
 from __future__ import annotations
@@ -30,24 +38,48 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
-from .calibracion import MV_MAX, MV_MIN, Calibracion
+from .calibracion import MV_MAX, MV_MIN, Calibracion, CalibracionLuz, crear, crear_luz
 
-SUELO, TEMP_AIRE, HUM_AIRE = "suelo", "temp_aire", "hum_aire"
-VARIABLES = (SUELO, TEMP_AIRE, HUM_AIRE)
+SUELO, TEMP_AIRE, HUM_AIRE, LUZ = "suelo", "temp_aire", "hum_aire", "luz"
+VARIABLES = (SUELO, TEMP_AIRE, HUM_AIRE, LUZ)
 SENSOR_DEGRADADO = "sensor_degradado"
+SIN_ALIMENTACION = "sin_alimentacion"     # la sonda no recibía corriente (ej. GPIO 25 sin transistor)
+MARCAS = (SENSOR_DEGRADADO, SIN_ALIMENTACION)
 LARGO_MAX_MODELO = 40
 
-# % de suelo «útil»: NULL si la lectura tiene la marca sensor_degradado.
-# Se usa en las consultas del estado, las alertas, la lectura actual y los
-# gráficos. `{a}` es el alias de la tabla lecturas en la consulta.
+# % de suelo «útil»: NULL si la lectura tiene una marca de sensor
+# (sensor_degradado o sin_alimentacion). Se usa en las consultas del estado,
+# las alertas, la lectura actual y los gráficos. `{a}` es el alias de la
+# tabla lecturas en la consulta.
 _SUELO_UTIL = ("IF(EXISTS(SELECT 1 FROM calidad_lecturas q_sd WHERE q_sd.lectura_id = {a}.id "
-               "AND q_sd.variable = 'suelo' AND q_sd.marca = 'sensor_degradado'), NULL, "
-               "{a}.suelo_prom)")
+               "AND q_sd.variable = 'suelo' AND q_sd.marca IN ('sensor_degradado', "
+               "'sin_alimentacion')), NULL, {a}.suelo_prom)")
+
+# Marca del sensor de luz vigente cuando se midió la lectura (NULL si no
+# hay o si la lectura no trae luz). `{a}` = alias de lecturas. Solo con la
+# migración 010.
+_LUZ_MARCA = ("(SELECT h_lu.marca_calidad FROM historial_sensores h_lu "
+              "WHERE h_lu.nodo_id = (SELECT c_lu.nodo_id FROM camas c_lu WHERE c_lu.id = {a}.cama_id) "
+              "AND h_lu.variable = 'luz' AND {a}.medido_en >= h_lu.fecha_inicio "
+              "AND (h_lu.fecha_fin IS NULL OR {a}.medido_en < h_lu.fecha_fin) "
+              "AND ({a}.luz_mv IS NOT NULL OR {a}.luz_pct IS NOT NULL) "
+              "ORDER BY h_lu.fecha_inicio DESC LIMIT 1)")
 
 
 def suelo_util(alias: str = "lecturas") -> str:
-    """Expresión SQL del % de suelo sin las lecturas degradadas."""
+    """Expresión SQL del % de suelo sin las lecturas de un sensor marcado."""
     return _SUELO_UTIL.format(a=alias)
+
+
+def luz_marca(alias: str = "lecturas") -> str:
+    """Expresión SQL de la marca del sensor de luz de la lectura (o NULL)."""
+    return _LUZ_MARCA.format(a=alias)
+
+
+def luz_util(alias: str = "lecturas") -> str:
+    """Expresión SQL del % de luz sin las lecturas de un sensor de luz marcado
+    (ej. el KY-018 dañado): no cuentan para las horas de luz."""
+    return f"IF({luz_marca(alias)} IS NULL, {alias}.luz_pct, NULL)"
 
 
 @dataclass(frozen=True)
@@ -63,14 +95,18 @@ class Periodo:
     alimentacion: str
     marca_calidad: Optional[str]
     nota: Optional[str]
+    cal_oscuro_mv: Optional[int] = None
+    cal_sol_mv: Optional[int] = None
 
     @property
     def calibracion(self) -> Optional[Calibracion]:
-        if self.cal_seco_mv is None or self.cal_mojado_mv is None:
-            return None
-        if self.cal_seco_mv <= self.cal_mojado_mv:
-            return None
-        return Calibracion(int(self.cal_seco_mv), int(self.cal_mojado_mv))
+        """Suelo: seco y mojado, en cualquier sentido (None si falta o son iguales)."""
+        return crear(self.cal_seco_mv, self.cal_mojado_mv)
+
+    @property
+    def calibracion_luz(self) -> Optional[CalibracionLuz]:
+        """Luz: oscuro y sol, en cualquier sentido (None si falta o son iguales)."""
+        return crear_luz(self.cal_oscuro_mv, self.cal_sol_mv)
 
     def contiene(self, t: datetime) -> bool:
         return t >= self.fecha_inicio and (self.fecha_fin is None or t < self.fecha_fin)
@@ -79,12 +115,21 @@ class Periodo:
 def _periodo(f: dict) -> Periodo:
     return Periodo(f["id"], f["nodo_id"], f["variable"], f["modelo"], f["fecha_inicio"],
                    f["fecha_fin"], f["cal_seco_mv"], f["cal_mojado_mv"], f["alimentacion"],
-                   f["marca_calidad"], f["nota"])
+                   f["marca_calidad"], f["nota"], f.get("cal_oscuro_mv"), f.get("cal_sol_mv"))
 
 
 def disponible(conn) -> bool:
     """¿La BD tiene la migración 009?"""
     return _tabla_existe(conn)
+
+
+def con_luz(conn) -> bool:
+    """¿La BD tiene la migración 010 (columnas de luz en lecturas)?"""
+    with conn.cursor() as cur:
+        cur.execute("""SELECT 1 FROM information_schema.columns
+                        WHERE table_schema = DATABASE() AND table_name = 'lecturas'
+                          AND column_name = 'luz_pct'""")
+        return cur.fetchone() is not None
 
 
 def _tabla_existe(conn) -> bool:
@@ -154,6 +199,9 @@ def cambios_de_sensor(conn, nodo_id: str, variable: str, desde: datetime,
     lista = periodos(conn, nodo_id, variable)
     cambios = []
     for anterior, nuevo in zip(lista, lista[1:]):
+        # El mismo sensor con otra alimentación o calibración no es un cambio de sensor
+        if anterior.modelo == nuevo.modelo:
+            continue
         if desde <= nuevo.fecha_inicio <= hasta:
             cambios.append({"en": nuevo.fecha_inicio, "anterior": anterior.modelo,
                             "nuevo": nuevo.modelo, "variable": variable})
@@ -170,18 +218,34 @@ def calibracion_para(conn, nodo_id: str, momento: datetime,
       calibrar, el % queda NULL). Si el nodo informa otro modelo que el del
       período, tampoco hay calibración: no se mezclan sensores.
     """
-    if not _tabla_existe(conn) or not tiene_historial(conn, nodo_id, SUELO):
-        return False, None, None
-    p = periodo_vigente(conn, nodo_id, SUELO, momento)
+    con_historial, p, coincide = _periodo_para(conn, nodo_id, SUELO, momento, modelo_informado)
+    return con_historial, (p.calibracion if p is not None and coincide else None), p
+
+
+def calibracion_luz_para(conn, nodo_id: str, momento: datetime,
+                         modelo_informado: Optional[str] = None
+                         ) -> tuple[bool, Optional[CalibracionLuz], Optional[Periodo]]:
+    """Como `calibracion_para`, para la luz relativa (KY-018)."""
+    con_historial, p, coincide = _periodo_para(conn, nodo_id, LUZ, momento, modelo_informado)
+    return con_historial, (p.calibracion_luz if p is not None and coincide else None), p
+
+
+def _periodo_para(conn, nodo_id: str, variable: str, momento: datetime,
+                  modelo_informado: Optional[str]) -> tuple[bool, Optional[Periodo], bool]:
+    """(con_historial, período vigente, el modelo informado coincide)."""
+    if not _tabla_existe(conn) or not tiene_historial(conn, nodo_id, variable):
+        return False, None, False
+    p = periodo_vigente(conn, nodo_id, variable, momento)
     if p is None:
-        return True, None, None
-    if modelo_informado and modelo_informado != p.modelo:
-        return True, None, p
-    return True, p.calibracion, p
+        return True, None, False
+    return True, p, not modelo_informado or modelo_informado == p.modelo
 
 
 CALIBRAR = "Calibrar"
+CALIBRAR_LUZ = "Calibrar luz"
 DEGRADADO = "Sensor dañado"
+SIN_CORRIENTE = "Sin alimentación"
+TEXTO_MARCA = {SENSOR_DEGRADADO: DEGRADADO, SIN_ALIMENTACION: SIN_CORRIENTE}
 
 
 def aviso_suelo(conn, nodo_id: str, lectura: Optional[dict]) -> Optional[str]:
@@ -196,9 +260,25 @@ def aviso_suelo(conn, nodo_id: str, lectura: Optional[dict]) -> Optional[str]:
     if p is None:
         return None
     if p.marca_calidad:
-        return DEGRADADO
+        return TEXTO_MARCA.get(p.marca_calidad, DEGRADADO)
     if p.calibracion is None:
         return CALIBRAR
+    return None
+
+
+def aviso_luz(conn, nodo_id: str, lectura: Optional[dict]) -> Optional[str]:
+    """Como `aviso_suelo`, para la luz: «Calibrar luz» o «Sensor dañado»."""
+    if not lectura or lectura.get("luz_pct") is not None or lectura.get("luz_mv") is None:
+        return None
+    if not _tabla_existe(conn):
+        return None
+    p = periodo_vigente(conn, nodo_id, LUZ, lectura["medido_en"])
+    if p is None:
+        return None
+    if p.marca_calidad:
+        return TEXTO_MARCA.get(p.marca_calidad, DEGRADADO)
+    if p.calibracion_luz is None:
+        return CALIBRAR_LUZ
     return None
 
 
@@ -212,9 +292,51 @@ def guardar_calibracion(conn, periodo_id: int, cal: Optional[Calibracion]) -> No
                     (cal.seco_mv if cal else None, cal.mojado_mv if cal else None, periodo_id))
 
 
+def guardar_calibracion_luz(conn, periodo_id: int, cal: Optional[CalibracionLuz]) -> None:
+    with conn.cursor() as cur:
+        cur.execute("UPDATE historial_sensores SET cal_oscuro_mv = %s, cal_sol_mv = %s WHERE id = %s",
+                    (cal.oscuro_mv if cal else None, cal.sol_mv if cal else None, periodo_id))
+
+
+def _rango_periodo(p: Periodo) -> tuple[str, list[Any]]:
+    if p.fecha_fin is None:
+        return "", []
+    return " AND medido_en < %s", [p.fecha_fin]
+
+
+def recalcular_periodo_luz(conn, cama_id: int, p: Periodo) -> int:
+    """Recalcula el % de luz de las lecturas del período con SU calibración
+    (NULL si no tiene). Los mV no se tocan. Devuelve cuántas cambiaron."""
+    cal = p.calibracion_luz
+    if cal is None:
+        valor, args_valor = "NULL", []
+    else:
+        valor = "ROUND(LEAST(100, GREATEST(0, (luz_mv - %s) * 100.0 / (%s - %s))), 1)"
+        args_valor = [cal.oscuro_mv, cal.sol_mv, cal.oscuro_mv]
+    extra, args_extra = _rango_periodo(p)
+    sql = f"""UPDATE lecturas SET luz_pct = {valor}
+               WHERE cama_id = %s AND medido_en >= %s AND luz_mv BETWEEN %s AND %s
+                 AND (campos_invalidos IS NULL OR JSON_EXISTS(campos_invalidos, '$.luz_mv') = 0)
+                 {extra}"""
+    with conn.cursor() as cur:
+        return cur.execute(sql, [*args_valor, cama_id, p.fecha_inicio, MV_MIN, MV_MAX, *args_extra])
+
+
+def asignar_sensor_luz(conn, cama_id: int, p: Periodo) -> int:
+    """luz_sensor de las lecturas del período que no lo traían del nodo."""
+    extra, args_extra = _rango_periodo(p)
+    with conn.cursor() as cur:
+        return cur.execute(f"""UPDATE lecturas SET luz_sensor = %s
+                                WHERE cama_id = %s AND medido_en >= %s
+                                  AND (luz_mv IS NOT NULL OR luz_pct IS NOT NULL)
+                                  AND (luz_sensor IS NULL OR luz_sensor <> %s){extra}""",
+                           [p.modelo, cama_id, p.fecha_inicio, p.modelo, *args_extra])
+
+
 def recalcular_periodo(conn, cama_id: int, p: Periodo) -> int:
     """Recalcula el % de suelo de las lecturas del período con SU calibración
-    (NULL si no tiene). Los mV y el % original del nodo no se tocan, y las
+    (NULL si no tiene; en cualquier sentido, la fórmula no supone seco >
+    mojado). Los mV y el % original del nodo no se tocan, y las
     lecturas de otros sensores tampoco. No revive un % descartado por salto
     o rango. Devuelve cuántas lecturas cambiaron."""
     cal = p.calibracion
@@ -249,15 +371,17 @@ def asignar_sensor(conn, cama_id: int, p: Periodo) -> int:
 
 
 def marcar_periodos(conn, cama_id: int, nodo_id: str, ahora: datetime) -> int:
-    """Vuelve a escribir las marcas de los períodos con marca_calidad (idempotente)."""
+    """Vuelve a escribir las marcas de los períodos de suelo con marca_calidad
+    (idempotente). La luz no se marca en calidad_lecturas: se filtra por
+    período (`luz_util`)."""
     with conn.cursor() as cur:
-        cur.execute("DELETE FROM calidad_lecturas WHERE cama_id = %s AND marca = %s",
-                    (cama_id, SENSOR_DEGRADADO))
+        cur.execute("DELETE FROM calidad_lecturas WHERE cama_id = %s AND marca IN (%s, %s)",
+                    (cama_id, *MARCAS))
         return cur.execute(
             """INSERT IGNORE INTO calidad_lecturas
                    (lectura_id, cama_id, medido_en, variable, marca, detalle, calculado_en)
                SELECT l.id, l.cama_id, l.medido_en, 'suelo', h.marca_calidad,
-                      LEFT(CONCAT(h.modelo, ': ', COALESCE(h.nota, 'sensor degradado')), 255), %s
+                      LEFT(CONCAT(h.modelo, ': ', COALESCE(h.nota, h.marca_calidad)), 255), %s
                  FROM lecturas l
                  JOIN historial_sensores h
                    ON h.nodo_id = %s AND h.variable = 'suelo' AND h.marca_calidad IS NOT NULL
@@ -270,7 +394,7 @@ def marcar_periodos(conn, cama_id: int, nodo_id: str, ahora: datetime) -> int:
 def marcar_lectura(conn, lectura_id: int, cama_id: int, medido_en: datetime, p: Periodo,
                    ahora: datetime) -> None:
     """Marca una lectura recién llegada de un período marcado."""
-    detalle = f"{p.modelo}: {p.nota or 'sensor degradado'}"[:255]
+    detalle = f"{p.modelo}: {p.nota or p.marca_calidad}"[:255]
     with conn.cursor() as cur:
         cur.execute("""INSERT IGNORE INTO calidad_lecturas
                            (lectura_id, cama_id, medido_en, variable, marca, detalle, calculado_en)
@@ -323,6 +447,12 @@ def corregir_cambio(conn, nodo_id: str, nueva_fecha: datetime, ahora: datetime,
             asignar_sensor(conn, cama_id, p)
             resumen["lecturas_recalculadas"] += recalcular_periodo(conn, cama_id, p)
         resumen["marcas"] = marcar_periodos(conn, cama_id, nodo_id, ahora)
+        _sincronizar_cama(conn, cama_id, nodo_id, ahora)
+    elif variable == LUZ:
+        cama_id = _cama_id(conn, nodo_id)
+        for p in periodos(conn, nodo_id, LUZ)[-2:]:
+            asignar_sensor_luz(conn, cama_id, p)
+            resumen["lecturas_recalculadas"] += recalcular_periodo_luz(conn, cama_id, p)
     return resumen
 
 
@@ -356,6 +486,11 @@ def cambiar_sensor(conn, nodo_id: str, variable: str, modelo: str, desde: dateti
         asignar_sensor(conn, cama_id, nuevo)
         recalcular_periodo(conn, cama_id, nuevo)
         marcar_periodos(conn, cama_id, nodo_id, ahora)
+    elif variable == LUZ:
+        cama_id = _cama_id(conn, nodo_id)
+        nuevo = periodo_actual(conn, nodo_id, LUZ)
+        asignar_sensor_luz(conn, cama_id, nuevo)
+        recalcular_periodo_luz(conn, cama_id, nuevo)
     return nuevo_id
 
 
@@ -392,7 +527,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--variable", default=SUELO, choices=VARIABLES)
     n = sub.add_parser("cambiar", help="registra un sensor nuevo")
     n.add_argument("nodo")
-    n.add_argument("modelo", help="igual que SUELO_SENSOR del firmware, ej. capacitivo_v1.2")
+    n.add_argument("modelo", help="igual que SUELO_SENSOR_ID o LUZ_SENSOR_ID del firmware, "
+                                  "ej. capacitivo_v1.2 o ky018_ldr")
     n.add_argument("fecha", help='hora de Chile, ej. "2026-12-15 09:00"')
     n.add_argument("--variable", default=SUELO, choices=VARIABLES)
     n.add_argument("--alimentacion", required=True)
@@ -408,11 +544,19 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.orden == "listar":
             for p in periodos(conn, args.nodo):
-                cal = p.calibracion
-                texto_cal = f"seco {cal.seco_mv} / mojado {cal.mojado_mv} mV" if cal else "sin calibrar"
+                if p.variable == SUELO:
+                    cal = p.calibracion
+                    texto_cal = (f"seco {cal.seco_mv} / mojado {cal.mojado_mv} mV" if cal
+                                 else "sin calibrar")
+                elif p.variable == LUZ:
+                    cal_luz = p.calibracion_luz
+                    texto_cal = (f"oscuro {cal_luz.oscuro_mv} / sol {cal_luz.sol_mv} mV" if cal_luz
+                                 else "sin calibrar")
+                else:
+                    texto_cal = ""
                 print(f"{p.nodo_id:8} {p.variable:9} {p.modelo:16} {_texto_local(p.fecha_inicio, zona)}"
                       f" → {_texto_local(p.fecha_fin, zona):16} {p.alimentacion:28} "
-                      f"{texto_cal if p.variable == SUELO else '':28} {p.marca_calidad or ''}")
+                      f"{texto_cal:28} {p.marca_calidad or ''}")
             return 0
         ahora = ahora_utc()
         if args.orden == "corregir-cambio":
@@ -425,8 +569,8 @@ def main(argv: list[str] | None = None) -> int:
                            args.alimentacion, args.nota, ahora,
                            SENSOR_DEGRADADO if args.degradado else None)
             conn.commit()
-            print(f"Registrado {args.modelo} en {args.nodo} desde {args.fecha} (sin calibrar: "
-                  "calibra en /configuracion).")
+            print(f"Registrado {args.modelo} ({args.variable}) en {args.nodo} desde {args.fecha} "
+                  "(sin calibrar: calibra en /configuracion).")
         print("Recalcula la capa de análisis de esos días: "
               "python -m comun.analitica.recalcular --desde AAAA-MM-DD --hasta AAAA-MM-DD")
         return 0

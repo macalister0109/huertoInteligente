@@ -276,8 +276,10 @@ def test_migracion_009_registra_marca_y_se_revierte(huerto, bd):
     sql(bd, "DELETE FROM calidad_lecturas")
     crudos = huella_crudos(bd)
 
+    # La 009 sola (la 010 se prueba en test_montaje_v2.py)
+    migrar.revertir(bd, "010_luz_y_montaje_v2.sql")
     migrar.revertir(bd, "009_historial_sensores.sql")
-    assert "009_historial_sensores.sql" in migrar.migrar(bd)
+    assert migrar.migrar(bd, hasta="009_historial_sensores.sql") == ["009_historial_sensores.sql"]
 
     periodos = {(p.variable, p.modelo): p for p in sensores.periodos(bd, "cama-a")}
     yl69, dfrobot = periodos[("suelo", "yl69_lm393")], periodos[("suelo", "dfrobot_v2")]
@@ -303,4 +305,5 @@ def test_migracion_009_registra_marca_y_se_revierte(huerto, bd):
                        "WHERE table_schema = DATABASE() AND table_name = 'historial_sensores'")
     assert filas[0]["n"] == 0
     assert huerto.contar("calidad_lecturas") == 0
-    assert "009_historial_sensores.sql" in migrar.migrar(bd)  # y se puede volver a aplicar
+    # Y se puede volver a aplicar (con la 010, la BD queda al día)
+    assert migrar.migrar(bd) == ["009_historial_sensores.sql", "010_luz_y_montaje_v2.sql"]
