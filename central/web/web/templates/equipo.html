@@ -45,22 +45,64 @@
       </div>
     </section>
 
+    {# Texto en contenido/historia.json: se corrige ahí, sin tocar esta plantilla #}
     <section class="seccion seccion-clara" id="historia">
       <div class="contenedor">
-        <h2 class="titulo-seccion">Cómo nació la idea y el nombre</h2>
-        <div class="contexto-equipo">
-          <div>
-            <h3>¿Por qué «smartYusChaMau»?</h3>
-            <p>Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a
-              <strong>smartYusChaMau</strong>: «YusChaMau» por el espacio del colegio, que se llama YusChaMau, y «smart»
-              por la inteligencia aplicada al aprendizaje.</p>
-          </div>
-          <div>
-            <h3>Articulación con el colegio</h3>
-            <p>Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay
-              un proyecto interespecialidad para potenciar el espacio YusChaMau, y smartYusChaMau busca aportar a esa mejora.</p>
-            <p class="mas"><a href="{{ url_for('tablero.contexto') }}">Conoce el Huerto YusChaMau →</a></p>
-          </div>
+        <h2 class="titulo-seccion">{{ historia.titulo }}</h2>
+        <div class="historia">
+          {%- for b in historia.bloques if b.id != 'colegio' %}
+          <article class="historia-bloque{{ ' historia-ancha' if b.ancho }}" id="{{ b.id }}">
+            <h3>{{ b.titulo }}</h3>
+            {%- for p in b.parrafos %}
+            <p>{{ p }}</p>
+            {%- endfor %}
+            {%- if b.lista %}
+            <ul>
+              {%- for item in b.lista %}
+              <li>{{ item }}</li>
+              {%- endfor %}
+            </ul>
+            {%- endif %}
+            {%- if b.cierre %}
+            <p>{{ b.cierre }}</p>
+            {%- endif %}
+          </article>
+          {%- endfor %}
+        </div>
+
+        <h3 class="historia-subtitulo" id="nombre">{{ historia.nombre.titulo }}</h3>
+        <ol class="linea-nombre">
+          {%- for paso in historia.nombre.pasos %}
+          <li{{ ' class="linea-final"'|safe if loop.last }}>
+            <strong>{{ paso.nombre }}</strong>
+            {%- if paso.texto %}<span>{{ paso.texto }}</span>{% endif %}
+          </li>
+          {%- endfor %}
+        </ol>
+
+        <div class="historia">
+          {%- for b in historia.bloques if b.id == 'colegio' %}
+          <article class="historia-bloque" id="{{ b.id }}">
+            <h3>{{ b.titulo }}</h3>
+            {%- for p in b.parrafos %}
+            <p>{{ p }}</p>
+            {%- endfor %}
+            <p class="mas"><a href="{{ url_for('tablero.contexto') }}">{{ b.enlace }}</a></p>
+          </article>
+          {%- endfor %}
+          <article class="historia-bloque historia-pendiente" id="pendiente">
+            <h3>{{ historia.pendiente.titulo }}</h3>
+            <p>{{ historia.pendiente.texto }}</p>
+          </article>
+        </div>
+
+        <div class="historia-fuentes">
+          <h3>Fuentes</h3>
+          <ul>
+            {%- for f in historia.fuentes %}
+            <li>{{ f.autor }} <a href="{{ f.url }}" rel="noopener"><cite>{{ f.titulo }}</cite></a>. {{ f.detalle }}</li>
+            {%- endfor %}
+          </ul>
         </div>
       </div>
     </section>

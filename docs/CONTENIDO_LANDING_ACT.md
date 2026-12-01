@@ -91,7 +91,7 @@ Quien coordina el huerto lo suma a sus horas de clase, muchas veces sin formaci�
 ### El riesgo del riego «a ojo» — **33 %** y **32 %**
 Regar por intuición falla por dos frentes: entre quienes perdieron plantas en la pandemia, el 33 % lo atribuye al exceso de agua y el 32 % a la falta de riego. Sin medir la humedad real de la tierra, cada riego es una apuesta.
 
-*Fuente: Encuesta de Trees.com (enero de 2022) a 1.250 adultos de EE. UU., sobre plantas de interior que murieron durante la pandemia: evidencia indirecta para un huerto escolar.*
+*Fuente: [Encuesta de Trees.com](https://www.prweb.com/releases/trees-com-survey-finds-half-of-new-plant-owners-started-plant-keeping-to-relieve-stress-during-the-pandemic-but-32-percent-have-already-quit-824256904.html) (7 y 8 de enero de 2022, vía Pollfish) a 1.250 adultos de EE. UU., sobre plantas de interior que murieron durante la pandemia: evidencia indirecta para un huerto escolar.*
 
 ### Datos que se pierden en el cuaderno
 Sin un registro continuo de humedad, temperatura y luz, el huerto se reduce a una tarea mecánica en vez de un espacio científico para observar, medir y formular hipótesis.
@@ -297,13 +297,16 @@ Somos estudiantes del **Magíster en Ingeniería en Informática de la Universid
 
 ## Cómo nació la idea y el nombre (#historia)
 
-### Articulación con el colegio
-Los docentes de la especialidad de Gastronomía están de acuerdo con la iniciativa. Además, este año hay un proyecto interespecialidad para potenciar el espacio YusChaMau, y smartYusChaMau busca aportar a esa mejora.
+El texto de esta sección se edita en `central/web/web/contenido/historia.json` (no en la plantilla). Bloques, en orden:
 
-### ¿Por qué «smartYusChaMau»?
-Partió como «Huerto inteligente», pasó a «Huerto inteligente educacional ambiental» y evolucionó a **smartYusChaMau**: «YusChaMau» por el espacio del colegio, que se llama YusChaMau, y «smart» por la inteligencia aplicada al aprendizaje.
-
-Enlace: **Conoce el Huerto YusChaMau →** (/contexto)
+1. **Un proyecto que buscaba un lugar real:** el equipo del magíster (UNAB) buscaba un contexto real; un integrante trabaja en el colegio y propuso el espacio YusChaMau.
+2. **Un espacio con historia:** YusChaMau nació en 2019 con la especialidad de Gastronomía; este año hay un proyecto interespecialidad, aún en definición, para mejorar el espacio; los docentes de Gastronomía apoyan la iniciativa.
+3. **El problema que vimos:** «quisimos ayudar a sostener un espacio que ya funcionaba»; Gastronomía cuida el huerto todo el año, incluido el verano; evidencia de Blair (2009), Huys et al. (2017) y Yu (2012). Sin las cifras de Trees.com.
+4. **Medir en vez de adivinar:** sensores por cama, tablero con colores y datos para Gastronomía, Ciencias y Matemáticas.
+5. **Cómo nació el nombre:** línea de tiempo «Huerto inteligente» → «Huerto inteligente educacional ambiental» → **smartYusChaMau**.
+6. **Articulación con el colegio:** el sistema es un aporte del equipo del magíster; el colegio aún no participa en el desarrollo (se construye el producto mínimo viable). Enlace: **Conoce el Huerto YusChaMau →** (/contexto)
+7. **Lo que aún falta saber:** prototipo en marcha; la validación con estudiantes, docentes y cultivos está pendiente.
+8. **Fuentes:** Blair (2009), Huys et al. (2017) y Yu (2012), con enlace a su versión pública.
 
 ---
 # Página 5 · Camas en vivo (`/tablero`)
