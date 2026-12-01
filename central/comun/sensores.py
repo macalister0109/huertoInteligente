@@ -27,6 +27,8 @@ Uso desde la terminal (con la BD de central/.env):
         --alimentacion "fija 3,3 V" --nota "Capacitiva v1.2"
     python -m comun.sensores cambiar cama-a ky018_ldr "2026-12-03 10:00" --variable luz \\
         --alimentacion "fija 3,3 V" --nota "KY-018 de reemplazo"
+    python -m comun.sensores excluir cama-a "2026-11-30 17:34" "2026-11-30 18:10" \\
+        --motivo "Cambio de posición de la planta"
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ from __future__ import annotations
 import argparse
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
@@ -44,16 +46,17 @@ SUELO, TEMP_AIRE, HUM_AIRE, LUZ = "suelo", "temp_aire", "hum_aire", "luz"
 VARIABLES = (SUELO, TEMP_AIRE, HUM_AIRE, LUZ)
 SENSOR_DEGRADADO = "sensor_degradado"
 SIN_ALIMENTACION = "sin_alimentacion"     # la sonda no recibía corriente (ej. GPIO 25 sin transistor)
-MARCAS = (SENSOR_DEGRADADO, SIN_ALIMENTACION)
+MARCAS = (SENSOR_DEGRADADO, SIN_ALIMENTACION)   # marcas de un período de sensor
+MANIPULACION = "manipulacion"   # tramo excluido a mano (tramos_excluidos, migración 011)
 LARGO_MAX_MODELO = 40
 
 # % de suelo «útil»: NULL si la lectura tiene una marca de sensor
-# (sensor_degradado o sin_alimentacion). Se usa en las consultas del estado,
-# las alertas, la lectura actual y los gráficos. `{a}` es el alias de la
-# tabla lecturas en la consulta.
+# (sensor_degradado o sin_alimentacion) o cae en un tramo excluido por
+# manipulación. Se usa en las consultas del estado, las alertas, la lectura
+# actual y los gráficos. `{a}` es el alias de la tabla lecturas en la consulta.
 _SUELO_UTIL = ("IF(EXISTS(SELECT 1 FROM calidad_lecturas q_sd WHERE q_sd.lectura_id = {a}.id "
                "AND q_sd.variable = 'suelo' AND q_sd.marca IN ('sensor_degradado', "
-               "'sin_alimentacion')), NULL, {a}.suelo_prom)")
+               "'sin_alimentacion', 'manipulacion')), NULL, {a}.suelo_prom)")
 
 # Marca del sensor de luz vigente cuando se midió la lectura (NULL si no
 # hay o si la lectura no trae luz). `{a}` = alias de lecturas. Solo con la
@@ -495,6 +498,58 @@ def cambiar_sensor(conn, nodo_id: str, variable: str, modelo: str, desde: dateti
 
 
 # ---------------------------------------------------------------------------
+# Tramos excluidos por manipulación (tabla tramos_excluidos, migración 011)
+# ---------------------------------------------------------------------------
+
+LARGO_MAX_MOTIVO = 255
+
+
+def tramos_excluidos(conn, nodo_id: Optional[str] = None) -> list[dict]:
+    """Tramos excluidos (todos o de un nodo), en orden. Sin la 011, ninguno."""
+    with conn.cursor() as cur:
+        cur.execute("""SELECT 1 FROM information_schema.tables
+                        WHERE table_schema = DATABASE() AND table_name = 'tramos_excluidos'""")
+        if cur.fetchone() is None:
+            return []
+        if nodo_id is None:
+            cur.execute("SELECT * FROM tramos_excluidos ORDER BY nodo_id, fecha_inicio, id")
+        else:
+            cur.execute("SELECT * FROM tramos_excluidos WHERE nodo_id = %s ORDER BY fecha_inicio, id",
+                        (nodo_id,))
+        return list(cur.fetchall())
+
+
+def excluir_tramo(conn, nodo_id: str, desde: datetime, hasta: datetime, motivo: str,
+                  ahora: datetime) -> int:
+    """Registra un tramo [desde, hasta) en que se manipuló la maceta o la sonda y
+    marca «manipulacion» el suelo de sus lecturas (los valores crudos no se
+    tocan). Devuelve cuántas lecturas quedaron marcadas. La capa de análisis
+    (riegos, agregados) se rehace con comun.analitica.recalcular."""
+    motivo = (motivo or "").strip()
+    if not motivo:
+        raise ValueError("Falta el motivo (ej. «se cambió la planta de lugar»)")
+    if len(motivo) > LARGO_MAX_MOTIVO:
+        raise ValueError(f"El motivo debe tener como máximo {LARGO_MAX_MOTIVO} caracteres")
+    if not desde < hasta:
+        raise ValueError("El fin del tramo debe ser posterior al inicio")
+    if hasta - desde > timedelta(days=2):
+        raise ValueError("Un tramo de manipulación no debería durar más de 2 días: si la sonda "
+                         "estuvo mal más tiempo, regístralo como cambio o sensor degradado")
+    cama_id = _cama_id(conn, nodo_id)
+    with conn.cursor() as cur:
+        cur.execute("""INSERT INTO tramos_excluidos (nodo_id, variable, fecha_inicio, fecha_fin, motivo)
+                       VALUES (%s, 'suelo', %s, %s, %s)""", (nodo_id, desde, hasta, motivo))
+        return cur.execute(
+            """INSERT IGNORE INTO calidad_lecturas
+                   (lectura_id, cama_id, medido_en, variable, marca, detalle, calculado_en)
+               SELECT id, cama_id, medido_en, 'suelo', %s, %s, %s
+                 FROM lecturas
+                WHERE cama_id = %s AND medido_en >= %s AND medido_en < %s
+                  AND (suelo_mv IS NOT NULL OR suelo_prom IS NOT NULL)""",
+            (MANIPULACION, motivo, ahora, cama_id, desde, hasta))
+
+
+# ---------------------------------------------------------------------------
 # Terminal
 # ---------------------------------------------------------------------------
 
@@ -535,6 +590,11 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--nota")
     n.add_argument("--degradado", action="store_true",
                    help="marca como sensor_degradado las lecturas del sensor que se retira")
+    e = sub.add_parser("excluir", help="excluye un tramo en que se movió la maceta o la sonda")
+    e.add_argument("nodo")
+    e.add_argument("desde", help='hora de Chile, ej. "2026-11-30 17:34"')
+    e.add_argument("hasta", help='hora de Chile (excluida), ej. "2026-11-30 18:10"')
+    e.add_argument("--motivo", required=True)
     args = a.parse_args(argv)
 
     cargar_env()
@@ -557,8 +617,22 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{p.nodo_id:8} {p.variable:9} {p.modelo:16} {_texto_local(p.fecha_inicio, zona)}"
                       f" → {_texto_local(p.fecha_fin, zona):16} {p.alimentacion:28} "
                       f"{texto_cal:28} {p.marca_calidad or ''}")
+            for t in tramos_excluidos(conn, args.nodo):
+                print(f"{t['nodo_id']:8} {t['variable']:9} {'excluido':16} "
+                      f"{_texto_local(t['fecha_inicio'], zona)} → {_texto_local(t['fecha_fin'], zona):16} "
+                      f"{t['motivo']}")
             return 0
         ahora = ahora_utc()
+        if args.orden == "excluir":
+            desde, hasta = _fecha_local(args.desde, zona), _fecha_local(args.hasta, zona)
+            n = excluir_tramo(conn, args.nodo, desde, hasta, args.motivo, ahora)
+            conn.commit()
+            dia_desde = desde.replace(tzinfo=timezone.utc).astimezone(zona).date()
+            dia_hasta = hasta.replace(tzinfo=timezone.utc).astimezone(zona).date()
+            print(f"Tramo {args.desde} → {args.hasta} excluido en {args.nodo}: {n} lecturas marcadas. "
+                  "Rehaz los riegos y agregados con: python -m comun.analitica.recalcular "
+                  f"--desde {dia_desde} --hasta {dia_hasta}")
+            return 0
         if args.orden == "corregir-cambio":
             r = corregir_cambio(conn, args.nodo, _fecha_local(args.fecha, zona), ahora, args.variable)
             conn.commit()

@@ -13,6 +13,8 @@
            marca como dañado (ej. la YL-69 corroída). Variable «suelo».
 * sin_alimentacion : la sonda de suelo no recibía corriente en ese período (ej.
            la DFRobot V2 con VCC en el GPIO 25, sin transistor). Variable «suelo».
+* manipulacion : la lectura de suelo cae en un tramo de tramos_excluidos (se
+           movió la maceta o la sonda). Variable «suelo».
 
 Las marcas no cambian las lecturas: se guardan aparte (calidad_lecturas).
 """
@@ -29,8 +31,9 @@ VARIABLES = ("suelo", "temp", "hum_aire")
 RANGO, SALTO, PEGADO, HUECO = "rango", "salto", "pegado", "hueco"
 SENSOR_DEGRADADO = "sensor_degradado"
 SIN_ALIMENTACION = "sin_alimentacion"
+MANIPULACION = "manipulacion"
 # Marcas que sacan el valor de los agregados, los riegos y las tendencias
-EXCLUYEN = (RANGO, SALTO, PEGADO, SENSOR_DEGRADADO, SIN_ALIMENTACION)
+EXCLUYEN = (RANGO, SALTO, PEGADO, SENSOR_DEGRADADO, SIN_ALIMENTACION, MANIPULACION)
 LECTURA = "lectura"          # variable de la marca «hueco» (no es de un sensor)
 
 # Dos valores iguales separados por más que esto no cuentan como la misma
@@ -127,7 +130,8 @@ def marcas_pegado(lecturas: list[LecturaCruda], variable: str, horas: float) -> 
 
 @dataclass(frozen=True)
 class TramoMarcado:
-    """Período de un sensor con marca de calidad (de historial_sensores)."""
+    """Período de un sensor con marca de calidad (de historial_sensores) o
+    tramo excluido por manipulación (de tramos_excluidos)."""
     inicio: datetime
     fin: Optional[datetime]          # None = sigue instalado
     marca: str

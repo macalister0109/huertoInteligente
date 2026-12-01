@@ -344,7 +344,8 @@ CREATE TABLE IF NOT EXISTS calidad_lecturas (
     cama_id      INT UNSIGNED    NOT NULL,
     medido_en    DATETIME        NOT NULL COMMENT 'UTC, copiado de la lectura (para filtrar sin JOIN)',
     variable     ENUM('suelo','temp','hum_aire','lectura') NOT NULL,
-    marca        ENUM('rango','salto','pegado','hueco','sensor_degradado','sin_alimentacion') NOT NULL,
+    marca        ENUM('rango','salto','pegado','hueco','sensor_degradado','sin_alimentacion',
+                      'manipulacion') NOT NULL,
     detalle      VARCHAR(255)    NULL,
     calculado_en DATETIME        NOT NULL,
     PRIMARY KEY (lectura_id, variable, marca),
@@ -527,6 +528,24 @@ CREATE TABLE IF NOT EXISTS historial_sensores (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -------------------------------------------------------------
+-- Tramos excluidos (migración 011): intervalos en que se manipuló la maceta
+-- o la sonda. Sus lecturas de suelo reciben la marca «manipulacion» (la
+-- escribe la capa de análisis) sin tocar los valores crudos.
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS tramos_excluidos (
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nodo_id       VARCHAR(40)  NOT NULL,
+    variable      ENUM('suelo') NOT NULL DEFAULT 'suelo',
+    fecha_inicio  DATETIME     NOT NULL COMMENT 'UTC, incluida',
+    fecha_fin     DATETIME     NOT NULL COMMENT 'UTC, excluida',
+    motivo        VARCHAR(255) NOT NULL,
+    creado_en     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY ix_excluidos_nodo (nodo_id, variable, fecha_inicio),
+    CONSTRAINT ck_excluidos_fechas CHECK (fecha_fin > fecha_inicio)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS migraciones (
     nombre       VARCHAR(100) NOT NULL,
     aplicada_en  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -537,4 +556,5 @@ INSERT IGNORE INTO migraciones (nombre) VALUES
     ('001_api_nodos.sql'), ('002_configuracion_huerto.sql'), ('003_clima_referencia.sql'),
     ('004_calidad_agregados.sql'), ('005_eventos_riego.sql'),
     ('006_tendencias.sql'), ('007_zonas.sql'), ('008_calibracion_suelo.sql'),
-    ('009_historial_sensores.sql'), ('010_luz_y_montaje_v2.sql');
+    ('009_historial_sensores.sql'), ('010_luz_y_montaje_v2.sql'),
+    ('011_tramos_excluidos.sql');
