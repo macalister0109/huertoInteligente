@@ -37,6 +37,7 @@ flowchart LR
   P -- "huerto/tablero/cama/&lt;nodo&gt;<br/>(retenido)" --> M --> W
   W -- "SSE (en vivo)" --> B["Navegadores<br/>tablero · kiosco · celular"]
   OM["Open-Meteo<br/>(clima de referencia)"] --> P
+  OM --> W
 ```
 
 | Pieza | Dónde está | Qué hace |
@@ -45,7 +46,7 @@ flowchart LR
 | **web** | `central/web/` (Flask + gunicorn) | API de los nodos, tablero y páginas públicas, configuración con PIN, exportación de datos, visor 3D, difusión en vivo (SSE) |
 | **procesador** | `central/procesador/` | Reglas de suelo, temperatura y luz; alertas sin duplicar; estado de cada cama; tareas periódicas (análisis, tendencia, clima) |
 | **mosquitto** | `central/mosquitto/` | Broker MQTT: une la web y el procesador sin que se llamen directo |
-| **mariadb** | `central/db/` | Base de datos: lecturas crudas, marcas de calidad, alertas, historial de sensores, agregados |
+| **mariadb** | `central/db/` | Base de datos **propia del proyecto** (base `huerto`, en su propio contenedor y volumen): lecturas crudas, marcas de calidad, alertas, historial de sensores, agregados |
 | **comun** | `central/comun/` | Código compartido por la web y el procesador: configuración, BD, migraciones, calibración, historial de sensores, capa de análisis, clima |
 | **tools / analisis** | `tools/`, `analisis/` | Simuladores de nodos, exportación (CSV/Parquet), evaluación del modelo de tendencia, cuaderno exploratorio |
 | **hardware** | `hardware/3d/` | Caja del nodo y protector solar en STL, con su `modelos.json` para el visor `/modelos` |
@@ -64,8 +65,9 @@ flowchart LR
    NTP), los mV crudos, el % calculado por el nodo y el `suelo_sensor` (qué sonda midió).
 3. **Guardar antes de enviar.** La lectura entra a un buffer en la memoria flash (LittleFS, hasta 720
    lecturas, unas 60 h). Si no hay WiFi, queda ahí y se reenvía después. La OLED muestra `Pend:n`.
-4. **Enviar.** `POST https://huerto.mjvirtual.cl/api/lecturas` con el token del nodo. El ESP32 verifica
-   el certificado del servidor (CA de Let's Encrypt).
+4. **Enviar.** `POST https://huerto.mjvirtual.cl/api/lecturas` con el token del nodo. La conexión va
+   cifrada. El ESP32 además verifica el certificado del servidor si su `config.h` tiene
+   `API_CA_CERT CA_LETS_ENCRYPT`; con `nullptr` cifra igual, pero sin verificar quién responde.
 5. **Recibir (web).** nginx termina HTTPS y pasa la petición al contenedor web (solo escucha en
    `127.0.0.1`). La web:
    - revisa el token;
@@ -101,7 +103,7 @@ Mientras tanto, el nodo muestra su propia lectura en la OLED y en el LED, sin es
 | Ciclo (`tick`) | 1 min | Detecta camas sin datos (gris), cierra los días de luz y vuelve a evaluar el estado |
 | Capa de análisis (`TareaAnalitica`) | 5 min | Marcas de calidad (rango, salto, pegado, hueco, sensor degradado, manipulación), agregados por hora y por día, y riegos detectados |
 | Tendencia (`TareaTendencia`) | 5 min | Regresión lineal sobre el tramo de secado actual: tendencia («se está secando») y horas estimadas hasta el umbral (RF-15) |
-| Clima (`TareaClima`) | según el caché | Clima de la zona (Open-Meteo por defecto; DMC u OpenWeather opcionales), para comparar con la cama |
+| Clima (`TareaClima`) | según el caché | Guarda el clima de la zona (Open-Meteo por defecto; DMC u OpenWeather opcionales) para comparar con la cama. La web también lo consulta, con su propio caché, para mostrar el clima actual |
 
 La capa de análisis se puede recalcular para cualquier rango de fechas:
 `python -m comun.analitica.recalcular --desde … --hasta …`. Como vuelve a escribir los resultados
@@ -171,8 +173,16 @@ Las tablas, en grupos (detalle en el [diccionario de datos](diccionario_de_datos
   que no sirve para otro `nodo_id` (`403`). Los mensajes de más de 4 KB se rechazan.
 - **Configuración:** con PIN docente, bloqueo tras 5 intentos y token CSRF en los formularios.
 - **MQTT:** un usuario por servicio y por nodo, con ACL por patrón (`%u`).
-- **HTTPS** con certbot. El contenedor web escucha solo en `127.0.0.1:18020` y únicamente nginx llega
-  a él.
+- **HTTPS** con certbot. En el servidor, los tres puertos del proyecto escuchan solo en `127.0.0.1`:
+  - web en el **18020** (solo nginx llega a ella);
+  - MariaDB en el **13306**;
+  - MQTT en el **11883**.
+
+  Desde internet solo se llega a la web, por nginx. Los puertos no son los de siempre (3306 y 1883)
+  para no chocar con otros sistemas del mismo VPS.
+- **Base de datos propia:** la base `huerto` vive en el contenedor `mariadb` del proyecto, con su
+  usuario y su volumen (`datos_mariadb`). No se comparte con otros sistemas del servidor. Los tests
+  usan otra base, `huerto_test`, que se borra al apagarla.
 - **Sin datos personales:** el sistema guarda solo variables ambientales. El formulario de la portada
   envía un correo y no guarda nada en la BD.
 - Las credenciales viven solo en archivos que no se suben al repositorio: `central/.env`,
