@@ -446,7 +446,7 @@ button:active { transform: translateY(0); }
 .modelos-vistas { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .modelos-explosion { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--azul); }
 .modelos-explosion input { width: 1.2rem; height: 1.2rem; }
-.modelos-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1rem; align-items: start; }
+.modelos-layout { display: grid; gap: 1rem; }   /* visor arriba, piezas debajo */
 .modelos-visor-marco { position: relative; }
 .modelos-visor {
   height: min(70vh, 620px); min-height: 320px; border-radius: var(--radio);
@@ -459,11 +459,11 @@ button:active { transform: translateY(0); }
   background: rgba(255, 255, 255, 0.92); border-radius: 10px; color: var(--texto);
 }
 .modelos-estado[hidden] { display: none; }
-.modelos-panel { background: var(--tarjeta); border-radius: var(--radio); box-shadow: var(--sombra); padding: 1rem; }
+.modelos-panel { padding: 0.2rem 0; }
 .modelos-panel h2 { margin: 0 0 0.6rem; font-size: 1.15rem; color: var(--azul); }
-.modelos-piezas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
-.modelos-piezas li { border-top: 1px solid var(--borde); padding-top: 0.7rem; }
-.modelos-piezas li:first-child { border-top: 0; padding-top: 0; }
+.modelos-piezas { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+                  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.modelos-piezas li { background: var(--tarjeta); border-radius: var(--radio); box-shadow: var(--sombra); padding: 1rem; }
 .modelos-piezas strong { display: flex; align-items: center; gap: 0.45rem; }
 .modelos-piezas dl { margin: 0.4rem 0; font-size: 0.92rem; }
 .modelos-piezas dt { color: var(--texto-suave); font-size: 0.82rem; margin-top: 0.35rem; }
@@ -473,6 +473,5 @@ button:active { transform: translateY(0); }
 .modelos-muestra { width: 0.9rem; height: 0.9rem; border-radius: 3px; border: 1px solid var(--borde-fuerte); flex: none; }
 .modelos-nota { font-size: 0.82rem; color: var(--texto-suave); margin: 0.8rem 0 0; }
 @media (max-width: 860px) {
-  .modelos-layout { grid-template-columns: 1fr; }
   .modelos-visor { height: 60vh; }
 }
