@@ -1,5 +1,5 @@
 /* Galería de /contexto: carrusel de fotos y visor con la foto completa y su descripción.
-   Sin dependencias. Sin JavaScript, el carrusel se desliza igual y cada foto abre su imagen. */
+   Sin dependencias. Sin JavaScript, la caja se desliza igual y cada foto abre su imagen. */
 "use strict";
 
 (() => {
@@ -11,26 +11,35 @@
   const pista = carrusel.querySelector(".carrusel-pista");
   const anterior = carrusel.querySelector(".carrusel-anterior");
   const siguiente = carrusel.querySelector(".carrusel-siguiente");
+  const contadorCarrusel = carrusel.querySelector(".carrusel-contador");
+  const total = pista.querySelectorAll(".carrusel-foto").length;
 
-  function paso() {
-    const foto = pista.querySelector(".carrusel-foto");
-    const hueco = parseFloat(getComputedStyle(pista).columnGap) || 0;
-    return foto ? foto.getBoundingClientRect().width + hueco : pista.clientWidth;
+  // Una foto ocupa todo el ancho de la caja: la foto visible sale de la posición del scroll
+  const fotoVisible = () => Math.round(pista.scrollLeft / (pista.clientWidth || 1));
+
+  // Al pasar la última se vuelve a la primera (y al revés)
+  function irA(i) {
+    const destino = (i + total) % total;
+    pista.scrollTo({ left: destino * pista.clientWidth });
+    actualizarContador(destino);   // sin esperar a que termine el desplazamiento suave
   }
 
-  function actualizarBotones() {
-    const max = pista.scrollWidth - pista.clientWidth - 8;
-    anterior.disabled = pista.scrollLeft <= 8;  // margen: el «snap» puede dejarla a unos píxeles del borde
-    siguiente.disabled = pista.scrollLeft >= max;
+  // Al deslizar con el dedo o el trackpad, el contador sigue al scroll
+  function actualizarContador(i = fotoVisible()) {
+    contadorCarrusel.textContent = `${i + 1} / ${total}`;
   }
 
   anterior.hidden = false;
   siguiente.hidden = false;
-  anterior.addEventListener("click", () => pista.scrollBy({ left: -paso() }));
-  siguiente.addEventListener("click", () => pista.scrollBy({ left: paso() }));
-  pista.addEventListener("scroll", actualizarBotones, { passive: true });
-  window.addEventListener("resize", actualizarBotones);
-  actualizarBotones();
+  contadorCarrusel.hidden = false;
+  anterior.addEventListener("click", () => irA(fotoVisible() - 1));
+  siguiente.addEventListener("click", () => irA(fotoVisible() + 1));
+  pista.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); irA(fotoVisible() - 1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); irA(fotoVisible() + 1); }
+  });
+  pista.addEventListener("scroll", () => actualizarContador(), { passive: true });
+  actualizarContador();
 
   // ---------------------------------------------------------------- visor
   const enlaces = [...carrusel.querySelectorAll(".carrusel-abrir")];
@@ -72,7 +81,7 @@
   // Al cerrar, el carrusel queda en la foto que se estaba viendo y el foco vuelve a ella
   visor.addEventListener("close", () => {
     const enlace = enlaces[actual];
-    enlace.closest(".carrusel-foto").scrollIntoView({ block: "nearest", inline: "nearest" });
+    irA(actual);
     enlace.focus({ preventScroll: true });
   });
 })();

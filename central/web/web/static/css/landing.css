@@ -359,31 +359,33 @@ p { margin: 0 0 0.9rem; }
   .galeria figure:last-child { grid-column: span 2; }
 }
 .seccion-clara .galeria figure, .seccion-clara .datos-rapidos div { background: var(--crema); }
-/* Galería del recorrido: carrusel de fotos del mismo tamaño; al tocar una se abre el visor con la foto completa */
-.carrusel { position: relative; }
-.carrusel-pista { display: flex; gap: 1rem; margin: 0; padding: 0.3rem 0.2rem 1rem; list-style: none; overflow-x: auto;
-  scroll-snap-type: x mandatory; scroll-padding-inline: 0.2rem; scroll-behavior: smooth; overscroll-behavior-x: contain; scrollbar-width: thin; }
-.carrusel-pista:focus-visible { outline: 3px solid var(--verde); outline-offset: 4px; border-radius: var(--radio); }
-.carrusel-foto { flex: 0 0 clamp(240px, 30%, 360px); scroll-snap-align: start; }
-.carrusel-foto figure { margin: 0; height: 100%; background: #fff; border: 1px solid var(--borde); border-radius: var(--radio);
-  overflow: hidden; }
-.carrusel-foto a { display: block; overflow: hidden; }
-.carrusel-foto img { display: block; width: 100%; height: 260px; object-fit: cover; transition: transform 0.25s; }
-.carrusel-foto a:hover img, .carrusel-foto a:focus-visible img { transform: scale(1.04); }
+/* Galería del recorrido: una sola caja que muestra una foto a la vez, con flechas a ambos lados;
+   al tocar la foto se abre el visor con la foto completa */
+.carrusel { position: relative; max-width: 900px; margin: 0 auto; background: #fff; border: 1px solid var(--borde);
+  border-radius: var(--radio); overflow: hidden; box-shadow: var(--sombra); }
+.carrusel-pista { display: flex; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory;
+  scroll-behavior: smooth; overscroll-behavior-x: contain; scrollbar-width: none; }
+.carrusel-pista::-webkit-scrollbar { display: none; }
+.carrusel-pista:focus-visible { outline: 3px solid var(--verde); outline-offset: -3px; }
+.carrusel-foto { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.carrusel-foto figure { margin: 0; }
+.carrusel-foto a { display: block; background: #0b1220; cursor: zoom-in; }
+.carrusel-foto img { display: block; width: 100%; height: 460px; object-fit: contain; }
 .carrusel-foto a:focus-visible { outline: 3px solid var(--verde); outline-offset: -3px; }
-.carrusel-foto figcaption { margin: 0.6rem 0.9rem 0.8rem; font-size: 0.88rem; color: #334155; display: -webkit-box;
-  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.carrusel-boton { position: absolute; top: 130px; z-index: 1; width: 2.8rem; height: 2.8rem; border: 0; border-radius: 50%;
-  background: #fff; color: var(--azul); font-size: 1.8rem; line-height: 1; cursor: pointer; box-shadow: var(--sombra);
-  transform: translateY(-50%); }
+.carrusel-foto figcaption { min-height: 3.2rem; padding: 0.85rem 6rem 0.95rem 1.2rem; font-size: 0.95rem; color: #334155; }
+.carrusel-contador { position: absolute; right: 1.2rem; bottom: 0.95rem; margin: 0; color: var(--texto-suave);
+  font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.carrusel-boton { position: absolute; top: 230px; z-index: 1; width: 2.8rem; height: 2.8rem; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92); color: var(--azul); font-size: 1.8rem; line-height: 1; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); transform: translateY(-50%); }
 .carrusel-boton:hover { background: var(--azul); color: #fff; }
-.carrusel-boton:disabled { opacity: 0; pointer-events: none; }
-.carrusel-anterior { left: -0.8rem; }
-.carrusel-siguiente { right: -0.8rem; }
+.carrusel-boton:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+.carrusel-anterior { left: 0.8rem; }
+.carrusel-siguiente { right: 0.8rem; }
 @media (max-width: 600px) {
-  .carrusel-foto { flex-basis: 78%; }
-  .carrusel-foto img { height: 220px; }
-  .carrusel-boton { display: none; }
+  .carrusel-foto img { height: 300px; }
+  .carrusel-boton { top: 150px; width: 2.4rem; height: 2.4rem; font-size: 1.5rem; }
+  .carrusel-foto figcaption { padding-right: 4.5rem; }
 }
 /* Visor: la foto completa, sin recortes, con su descripción */
 .visor { width: min(96vw, 1100px); max-height: 96vh; padding: 0; border: 0; border-radius: var(--radio); background: #0b1220;
