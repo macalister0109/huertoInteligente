@@ -28,6 +28,18 @@ from typing import Any, NamedTuple, Optional
 MV_MIN, MV_MAX = 0, 3600
 # Con menos diferencia que esto entre seco y mojado, la escala no sirve
 DIFERENCIA_MINIMA_MV = 100
+# Una sonda bien conectada no mide más allá de sus puntos de calibración: seco
+# es la sonda al aire y mojado, en un vaso de agua. Pasado ese límite con este
+# margen (fracción de la escala seco–mojado), la lectura no es humedad real
+# (GND suelto, cable dupont malo, sonda dañada): el % queda vacío y la tarjeta
+# pide revisar la sonda, en vez de mostrar un 100 % o 0 % convincente.
+# Caso real (01-12-2026): DFRobot V2 con seco 142 y mojado 1408 marcando 2182 mV.
+MARGEN_FUERA_CALIBRACION = 0.25
+# Clave en lecturas.campos_invalidos de una lectura de suelo fuera de calibración.
+# Es distinta de «suelo» (descartes por salto o rango) para que al recalibrar
+# estas lecturas se vuelvan a evaluar.
+CLAVE_FUERA_CALIBRACION = "suelo_calibracion"
+TIPO_FUERA_CALIBRACION = "fuera_calibracion"
 
 
 class Calibracion(NamedTuple):
@@ -75,6 +87,62 @@ def _dos_puntos(mv: float, cero_mv: int, cien_mv: int) -> float:
     pct = (float(mv) - cero_mv) * 100.0 / (cien_mv - cero_mv)
     pct = min(100.0, max(0.0, pct))
     return float(Decimal(str(pct)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
+def limites_validos(cal: Calibracion) -> tuple[float, float]:
+    """(mínimo, máximo) en mV que puede medir la sonda con esta calibración."""
+    margen = abs(cal.mojado_mv - cal.seco_mv) * MARGEN_FUERA_CALIBRACION
+    return (min(cal.seco_mv, cal.mojado_mv) - margen, max(cal.seco_mv, cal.mojado_mv) + margen)
+
+
+def fuera_de_calibracion(mv: Optional[float], cal: Optional[Calibracion]) -> bool:
+    """True si los mV quedan claramente fuera de los puntos seco y mojado."""
+    if mv is None or cal is None:
+        return False
+    minimo, maximo = limites_validos(cal)
+    return not minimo <= float(mv) <= maximo
+
+
+def detalle_fuera_calibracion(mv: float, cal: Calibracion) -> str:
+    return (f"suelo_mv {int(round(mv))} fuera de la calibración (seco {cal.seco_mv}, "
+            f"mojado {cal.mojado_mv} mV): revisar la sonda")
+
+
+def _sql_fuera(cal: Calibracion) -> tuple[str, list[Any]]:
+    """Condición SQL «suelo_mv fuera de calibración» y sus argumentos."""
+    minimo, maximo = limites_validos(cal)
+    return "(suelo_mv < %s OR suelo_mv > %s)", [minimo, maximo]
+
+
+def sql_porcentaje_y_marca(cal: Calibracion) -> tuple[str, list[Any]]:
+    """Fragmento `SET` que recalcula suelo_prom con la calibración y marca (o
+    desmarca) en campos_invalidos las lecturas fuera de calibración. Lo usan
+    los recálculos de lecturas guardadas (aquí y en comun/sensores.py)."""
+    fuera, args_fuera = _sql_fuera(cal)
+    valor = "ROUND(LEAST(100, GREATEST(0, (%s - suelo_mv) * 100.0 / (%s - %s))), 1)"
+    args_valor = [cal.seco_mv, cal.seco_mv, cal.mojado_mv]
+    clave = f"'$.{CLAVE_FUERA_CALIBRACION}'"
+    detalle = ("CONCAT('suelo_mv ', suelo_mv, ' fuera de la calibración (seco ', %s, ', mojado ', %s, "
+               "' mV): revisar la sonda')")
+    sql = (f"suelo_prom = IF({fuera}, NULL, {valor}), "
+           f"campos_invalidos = IF({fuera}, "
+           f"JSON_SET(COALESCE(campos_invalidos, '{{}}'), {clave}, "
+           f"JSON_OBJECT('valor', suelo_mv, 'tipo', '{TIPO_FUERA_CALIBRACION}', 'detalle', {detalle})), "
+           f"IF(campos_invalidos IS NULL, NULL, JSON_REMOVE(campos_invalidos, {clave})))")
+    args = [*args_fuera, *args_valor, *args_fuera, cal.seco_mv, cal.mojado_mv]
+    return sql, args
+
+
+def sql_quitar_marca() -> str:
+    """Fragmento `SET` que quita la marca de fuera de calibración (sin calibración no hay límites)."""
+    return (f"campos_invalidos = IF(campos_invalidos IS NULL, NULL, "
+            f"JSON_REMOVE(campos_invalidos, '$.{CLAVE_FUERA_CALIBRACION}'))")
+
+
+def sql_marcada() -> str:
+    """Condición SQL: la lectura está marcada como fuera de calibración."""
+    return (f"(campos_invalidos IS NOT NULL AND "
+            f"JSON_EXISTS(campos_invalidos, '$.{CLAVE_FUERA_CALIBRACION}') = 1)")
 
 
 def porcentaje(mv: float, cal: Calibracion) -> float:
@@ -161,16 +229,17 @@ def recalcular_lecturas(conn, cama_id: int, cal: Calibracion,
 
     Sirve en los dos sentidos (la fórmula no supone seco > mojado).
     Solo cambia suelo_prom de las lecturas cuyo suelo NO fue descartado (las
-    que tienen suelo_prom). Los mV crudos y el % original del nodo
+    que tienen suelo_prom, o que estaban fuera de la calibración anterior). Las
+    que quedan fuera de la calibración nueva pasan a NULL y se marcan. Los mV crudos y el % original del nodo
     (suelo_detalle) no se tocan, así que se puede repetir con otra
     calibración. Devuelve cuántas lecturas cambiaron.
     """
-    sql = ["""UPDATE lecturas
-                 SET suelo_prom = ROUND(LEAST(100, GREATEST(0,
-                         (%s - suelo_mv) * 100.0 / (%s - %s))), 1)
-               WHERE cama_id = %s AND suelo_mv IS NOT NULL AND suelo_prom IS NOT NULL
+    asignacion, args_asignacion = sql_porcentaje_y_marca(cal)
+    sql = [f"""UPDATE lecturas SET {asignacion}
+               WHERE cama_id = %s AND suelo_mv IS NOT NULL
+                 AND (suelo_prom IS NOT NULL OR {sql_marcada()})
                  AND suelo_mv BETWEEN %s AND %s"""]
-    args: list[Any] = [cal.seco_mv, cal.seco_mv, cal.mojado_mv, cama_id, MV_MIN, MV_MAX]
+    args: list[Any] = [*args_asignacion, cama_id, MV_MIN, MV_MAX]
     if desde is not None:
         sql.append("AND medido_en >= %s")
         args.append(desde)
@@ -181,10 +250,12 @@ def recalcular_lecturas(conn, cama_id: int, cal: Calibracion,
 def restaurar_lecturas(conn, cama_id: int) -> int:
     """Al quitar la calibración: suelo_prom vuelve al % que envió el nodo."""
     with conn.cursor() as cur:
-        return cur.execute("""UPDATE lecturas
-                                 SET suelo_prom = ROUND(JSON_VALUE(suelo_detalle, '$[0]'), 1)
-                               WHERE cama_id = %s AND suelo_mv IS NOT NULL AND suelo_prom IS NOT NULL
-                                 AND JSON_VALUE(suelo_detalle, '$[0]') BETWEEN 0 AND 100""",
+        return cur.execute(f"""UPDATE lecturas
+                                  SET suelo_prom = ROUND(JSON_VALUE(suelo_detalle, '$[0]'), 1),
+                                      {sql_quitar_marca()}
+                                WHERE cama_id = %s AND suelo_mv IS NOT NULL
+                                  AND (suelo_prom IS NOT NULL OR {sql_marcada()})
+                                  AND JSON_VALUE(suelo_detalle, '$[0]') BETWEEN 0 AND 100""",
                            (cama_id,))
 
 

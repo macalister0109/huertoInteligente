@@ -206,3 +206,12 @@ def test_config_sensores_requeridos_por_defecto_sin_luz():
     assert Config().lista_sensores_requeridos == ("suelo", "temperatura")
     cfg = Config.desde_entorno({"SENSORES_REQUERIDOS": "suelo, temperatura, luz"})
     assert cfg.lista_sensores_requeridos == ("suelo", "temperatura", "luz")
+
+
+def test_sonda_fuera_de_calibracion_pone_la_cama_en_gris_al_instante():
+    e = calcular_estado(True, True, [], [], suelo_fuera_calibracion=True)
+    assert e.color == GRIS
+    assert e.mensaje == "Revisar la sonda de suelo: mide fuera de su calibración"
+    # Si además otro sensor está sin conexión, se dicen las dos cosas
+    e = calcular_estado(True, True, ["suelo", "temperatura"], [], suelo_fuera_calibracion=True)
+    assert e.mensaje.endswith("· Sensor de temperatura sin conexión")

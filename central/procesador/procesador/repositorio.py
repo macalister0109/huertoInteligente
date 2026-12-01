@@ -114,9 +114,13 @@ def lectura_por_seq(conn, cama_id: int, seq: int) -> Optional[dict]:
 def lectura_por_id(conn, lectura_id: int) -> Optional[dict]:
     """Lo que necesitan las reglas de una lectura ya guardada (llegó por la API)."""
     with conn.cursor() as cur:
-        cur.execute(f"""SELECT id, cama_id, seq, medido_en, valida, {_SUELO} AS suelo_prom, temp, motivo_invalida
+        cur.execute(f"""SELECT id, cama_id, seq, medido_en, valida, {_SUELO} AS suelo_prom, temp, motivo_invalida,
+                              campos_invalidos
                          FROM lecturas WHERE id = %s""", (lectura_id,))
-        return cur.fetchone()
+        fila = cur.fetchone()
+    if fila:
+        fila["campos_invalidos"] = _json(fila["campos_invalidos"])
+    return fila
 
 
 def lectura_anterior(conn, cama_id: int, medido_en: datetime) -> Optional[dict]:

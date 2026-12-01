@@ -4,7 +4,8 @@ Prioridad: gris > rojo > sin_configurar > verde.
 * Gris: no hay lecturas, o ALGUNO de los sensores requeridos (por defecto
   suelo y temperatura; la luz solo si hay sensor) lleva más de N minutos sin
   datos válidos. «Sensor de temperatura sin
-  conexión».
+  conexión». También, al instante, si la última lectura de la sonda de suelo
+  quedó fuera de su calibración: «Revisar la sonda de suelo…».
 * Rojo: alguna alerta abierta. «Revisar: humedad 22 %».
 * Sin configurar: la cama no tiene cultivo ni rangos. «Configura un cultivo…».
 * Verde: «Todo bien».
@@ -81,9 +82,17 @@ def _items_revisar(alertas: Sequence[AlertaResumen], rango: Optional[Rango] = No
 
 def calcular_estado(configurada: bool, hay_lecturas: bool, sin_datos: Sequence[str],
                     alertas_abiertas: Sequence[AlertaResumen],
-                    rango: Optional[Rango] = None) -> Estado:
+                    rango: Optional[Rango] = None,
+                    suelo_fuera_calibracion: bool = False) -> Estado:
     if not hay_lecturas:
         return Estado(GRIS, mensajes.SIN_LECTURAS)
+    if suelo_fuera_calibracion:
+        # No se espera a que pasen N minutos: la sonda sí mide, pero algo imposible
+        otros = [s for s in sin_datos if s != "suelo"]
+        mensaje = mensajes.SONDA_SUELO_FUERA
+        if otros:
+            mensaje += " · " + mensajes.sensores_sin_conexion(otros)
+        return Estado(GRIS, mensaje, tuple(sin_datos))
     if sin_datos:
         return Estado(GRIS, mensajes.sensores_sin_conexion(sin_datos), tuple(sin_datos))
     # La alerta preventiva de tendencia no pone la cama en rojo: no está fuera de rango

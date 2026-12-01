@@ -28,7 +28,9 @@ from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Optional
 
-from comun.calibracion import Calibracion, CalibracionLuz, porcentaje, porcentaje_luz
+from comun.calibracion import (CLAVE_FUERA_CALIBRACION, TIPO_FUERA_CALIBRACION, Calibracion,
+                               CalibracionLuz, detalle_fuera_calibracion, fuera_de_calibracion,
+                               porcentaje, porcentaje_luz)
 from comun.config import Config
 
 # Rangos fijos (no dependen del sensor de aire instalado)
@@ -256,6 +258,12 @@ def validar(datos: DatosLectura, anterior: Optional[ValoresAnteriores],
             detalles[:] = [d for d in detalles if not d.startswith("suelo_sonda_1")]
         suelo_prom = (porcentaje(suelo_mv, calibracion)
                       if calibracion is not None and suelo_mv is not None else None)
+        if fuera_de_calibracion(suelo_mv, calibracion):
+            # Más allá de «seco» o «mojado»: no es humedad real (GND suelto, dupont
+            # malo, sonda dañada). Sin %, la lectura no cuenta para alertas ni riegos.
+            descartar(CLAVE_FUERA_CALIBRACION, int(round(suelo_mv)), TIPO_FUERA_CALIBRACION,
+                      detalle_fuera_calibracion(suelo_mv, calibracion))
+            suelo_prom = None
 
     # --- Luz relativa: igual que el suelo, desde los mV ---
     if solo_calibracion_central_luz or (calibracion_luz is not None and luz_mv is not None):

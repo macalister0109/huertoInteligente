@@ -40,7 +40,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
-from .calibracion import MV_MAX, MV_MIN, Calibracion, CalibracionLuz, crear, crear_luz
+from .calibracion import (MV_MAX, MV_MIN, Calibracion, CalibracionLuz, crear, crear_luz,
+                          fuera_de_calibracion, sql_porcentaje_y_marca, sql_quitar_marca)
 
 SUELO, TEMP_AIRE, HUM_AIRE, LUZ = "suelo", "temp_aire", "hum_aire", "luz"
 VARIABLES = (SUELO, TEMP_AIRE, HUM_AIRE, LUZ)
@@ -246,6 +247,7 @@ def _periodo_para(conn, nodo_id: str, variable: str, momento: datetime,
 
 CALIBRAR = "Calibrar"
 CALIBRAR_LUZ = "Calibrar luz"
+REVISAR_SONDA = "Revisar sonda"
 DEGRADADO = "Sensor dañado"
 SIN_CORRIENTE = "Sin alimentación"
 TEXTO_MARCA = {SENSOR_DEGRADADO: DEGRADADO, SIN_ALIMENTACION: SIN_CORRIENTE}
@@ -254,7 +256,8 @@ TEXTO_MARCA = {SENSOR_DEGRADADO: DEGRADADO, SIN_ALIMENTACION: SIN_CORRIENTE}
 def aviso_suelo(conn, nodo_id: str, lectura: Optional[dict]) -> Optional[str]:
     """Texto para mostrar en lugar del % cuando la lectura actual no lo tiene:
     «Calibrar» si la sonda midió (hay mV) pero su sensor no está calibrado,
-    «Sensor dañado» si es de un período marcado. None en los demás casos."""
+    «Sensor dañado» si es de un período marcado, «Revisar sonda» si los mV
+    quedan fuera de la calibración. None en los demás casos."""
     if not lectura or lectura.get("suelo_prom") is not None or lectura.get("suelo_mv") is None:
         return None
     if not _tabla_existe(conn):
@@ -266,6 +269,8 @@ def aviso_suelo(conn, nodo_id: str, lectura: Optional[dict]) -> Optional[str]:
         return TEXTO_MARCA.get(p.marca_calidad, DEGRADADO)
     if p.calibracion is None:
         return CALIBRAR
+    if fuera_de_calibracion(lectura["suelo_mv"], p.calibracion):
+        return REVISAR_SONDA
     return None
 
 
@@ -341,17 +346,18 @@ def recalcular_periodo(conn, cama_id: int, p: Periodo) -> int:
     (NULL si no tiene; en cualquier sentido, la fórmula no supone seco >
     mojado). Los mV y el % original del nodo no se tocan, y las
     lecturas de otros sensores tampoco. No revive un % descartado por salto
-    o rango. Devuelve cuántas lecturas cambiaron."""
+    o rango. Las lecturas con mV fuera de la calibración quedan en NULL y
+    marcadas (comun/calibracion.py). Devuelve cuántas lecturas cambiaron."""
     cal = p.calibracion
     if cal is None:
-        valor, args_valor = "NULL", []
+        asignacion, args_asignacion = f"suelo_prom = NULL, {sql_quitar_marca()}", []
     else:
-        valor = "ROUND(LEAST(100, GREATEST(0, (%s - suelo_mv) * 100.0 / (%s - %s))), 1)"
-        args_valor = [cal.seco_mv, cal.seco_mv, cal.mojado_mv]
-    sql = f"""UPDATE lecturas SET suelo_prom = {valor}
+        # Las lecturas fuera de la calibración quedan en NULL y marcadas (y se desmarcan si ahora caben)
+        asignacion, args_asignacion = sql_porcentaje_y_marca(cal)
+    sql = f"""UPDATE lecturas SET {asignacion}
                WHERE cama_id = %s AND medido_en >= %s AND suelo_mv BETWEEN %s AND %s
                  AND (campos_invalidos IS NULL OR JSON_EXISTS(campos_invalidos, '$.suelo') = 0)"""
-    args: list[Any] = [*args_valor, cama_id, p.fecha_inicio, MV_MIN, MV_MAX]
+    args: list[Any] = [*args_asignacion, cama_id, p.fecha_inicio, MV_MIN, MV_MAX]
     if p.fecha_fin is not None:
         sql += " AND medido_en < %s"
         args.append(p.fecha_fin)

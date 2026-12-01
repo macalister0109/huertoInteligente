@@ -13,6 +13,8 @@ TODO_BIEN = "Todo bien"
 SIN_LECTURAS = "Sin lecturas"
 SIN_DATOS_LUZ_HOY = "Sin datos de luz hoy"
 CONFIGURA_CULTIVO = "Configura un cultivo para activar las alertas"
+# La sonda de suelo mide más allá de su calibración (comun/calibracion.py)
+SONDA_SUELO_FUERA = "Revisar la sonda de suelo: mide fuera de su calibración"
 
 # Nombre de cada sensor para los avisos de "sin conexión"
 NOMBRE_SENSOR = {

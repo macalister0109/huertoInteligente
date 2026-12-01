@@ -1,345 +1,380 @@
-# Estado del despliegue — Huerto Inteligente, prototipo 1
+# Estado del despliegue — Huerto Inteligente (smartYusChaMau)
 
-**Actualizado:** 30-11-2026 (noche)  ·  **Equipo central en uso:** servidor `huerto.mjvirtual.cl`
-(VPS Debian)  ·  **Desarrollo:** PC con Windows 11  ·  **Versión:** `main`. En el servidor están
-aplicadas las migraciones hasta la **010**; **falta desplegar la 011** (tramos excluidos).
+**Actualizado:** 01-12-2026, 16:50 (hora de Chile) · **Sistema en uso:** `https://huerto.mjvirtual.cl`
+(VPS Debian, Docker) · **Camas en servicio:** 1 (Cama A, tomate) · **Rama:** `main`
 
-## Hardware de la Cama A hoy (30-11-2026)
-
-| Parte | Estado |
-| --- | --- |
-| Sonda de suelo | **DFRobot Moisture Sensor V2** (resistiva) en la maceta desde ~17:15, con **VCC fijo** (pin V): **temporal**, se va a corroer. Calibrada en la tierra saturada: seco 142 / mojado 2154 mV (más agua = MÁS mV). Manchas marrones en los electrodos: vigilar |
-| Sonda anterior | YL-69 + LM393: **retirada por corrosión** (marca `sensor_degradado`). Ver [hallazgo_corrosion_y_voltaje.md](hallazgo_corrosion_y_voltaje.md) |
-| Puente de voltaje | **3.3V** (antes estuvo en 5V parte del tiempo) |
-| Aire | DHT11: funciona |
-| Luz | KY-018 dañada y **no conectada** (GPIO 35 al aire, marca `sensor_degradado`). Vienen sensores **BH1750** |
-| En camino | Sonda de varillas de **acero inoxidable** + módulo HD-38 (resistiva, «resistente a la corrosión»): se encenderá solo al medir (README 5.5). Sensores de luz BH1750 |
-| Banco de pruebas | Arduino Leonardo: [banco_de_pruebas_leonardo.md](banco_de_pruebas_leonardo.md) |
-| Modelos 3D | Caja del nodo y protector solar en [hardware/3d/caja_nodo/](../hardware/3d/caja_nodo/) |
-
-## Pendientes, en orden
-
-1. **Servidor (01-12-2026):** desde `~/huertoInteligente`, `git pull`; después `cd central` y
-   `migrar` (aplica la 011), `recalcular --desde 2026-11-30 --hasta 2026-11-30`, reiniciar `procesador`
-   y `web`, y `comun.sensores listar cama-a`: debe aparecer el tramo excluido de 17:34 a 18:10 y
-   quedar **1** riego (el de las 17:21) en vez de 2.
-2. **Placa:** `SUELO_MV_MOJADO 2154` en `config.h` (para que la OLED y el LED coincidan con la web)
-   y subir el firmware nuevo: al arrancar debe aparecer el aviso «Sensor resistivo alimentado fijo:
-   se corroerá».
-3. **Vigilar la DFRobot:** si la humedad sube sin riego o las manchas crecen, se está corroyendo.
-4. **Cuando llegue la sonda inoxidable:** probarla en el Leonardo, instalarla con el GPIO 25,
-   calibrarla en la tierra y registrar el cambio (README 5.4 y 5.5).
-5. **Cuando lleguen los BH1750:** agregar su lectura al firmware del nodo (I2C, mismo bus que la
-   OLED) y registrar el sensor de luz nuevo.
-6. **Prueba de estabilidad de 7 días (CQ-08)** con la sonda definitiva, sin tocarla.
+Este documento reúne en un solo lugar **qué hace el sistema**, **qué está desplegado hoy** y **qué
+falta**. Cómo está construido por dentro está en [ARQUITECTURA.md](ARQUITECTURA.md); cómo se
+instala y actualiza el servidor, en [DESPLIEGUE_MJVIRTUAL.md](DESPLIEGUE_MJVIRTUAL.md); el montaje
+y el firmware, en el [README](../README.md).
 
 > Este archivo no contiene claves. Las credenciales están solo en archivos que no se suben al
 > repositorio: `central/.env`, `central/mosquitto/config/passwd` y `firmware/nodo/config.h`.
 
-## Resumen
+**Cómo se obtuvo este estado.** Lo marcado «verificado» se comprobó el 01-12-2026 desde fuera
+del servidor, con las páginas y la API públicas. Lo que solo se puede ver entrando al VPS (registros,
+migraciones aplicadas, contenido de la BD) dice «por confirmar».
+
+---
+
+## 1. Resumen
 
 | Parte | Estado |
 | --- | --- |
-| Servidor mjvirtual (`huerto.mjvirtual.cl`) | ✅ En marcha con HTTPS, actualizado el 28-11-2026 a `502664a` (calibración en el servidor, formulario por SMTP, historia del prototipo y equipo en la portada) |
-| Base de datos (MariaDB 11.4) | ✅ En el servidor, con las migraciones 001 a 008 aplicadas (la 008, el 28-11-2026) |
-| API HTTP para el ESP32 | ✅ En marcha; la Cama A recibe lecturas en el servidor (28-11-2026 12:45, seq 2449) |
-| Procesador (alertas, estado, agregados, tendencia, clima) | ✅ En marcha en el servidor |
-| Página principal, camas y configuración | ✅ Inicio (presentación del proyecto) en https://huerto.mjvirtual.cl, con «Así construimos el primer prototipo» (6 fotos, `#prototipo`) y «Quiénes somos» (`#equipo`), ambas en el menú · camas en `/tablero` · kiosco en `/tablero?kiosco=1` |
-| Clima exterior de referencia (Open-Meteo) | ✅ Responde con `estado: ok` desde el servidor |
-| Tendencias y predicción (RF-15) | ✅ Se calcula de nuevo desde la calibración en el servidor: la Cama A muestra «Subiendo» (+0,33 pts/h a las 12:45; sin tendencia clara, no se está secando). Alerta preventiva **desactivada** (por defecto) |
-| Tests automáticos | ✅ 485 de 485 en verde (pytest, en el PC, 30-11-2026; incluye 30 tests nuevos del cambio de sonda) |
-| Firmware del nodo | ✅ La placa envía lecturas al servidor (la Cama A en https://huerto.mjvirtual.cl; del 27-11 23:40 al 28-11 10:43 pasó de seq 896 a 2206, unas 1310 de 1326 esperadas a 30 s; llegan en unos 3 s) |
-| Sonda de suelo | 🔄 **Cambiada el 30-11-2026:** YL-69 + LM393 retirada por corrosión; ahora DFRobot Moisture Sensor V2 (rojo → S de P25 / GPIO 25, azul → S de P34 / GPIO 34, negro → G). Firmware nuevo compilado (`SUELO_ALIM_GPIO 25`, `SUELO_SENSOR "dfrobot_v2"`), ⏳ **falta subirlo a la placa** |
-| Calibración de la sonda | ⏳ **Sin calibrar** (`SUELO_MV_SECO` y `SUELO_MV_MOJADO` en `-1`): el % va vacío y la OLED muestra «Calibrar». Calibrar con `CAL` (README, sección 5) y copiar los valores en `/configuracion`. La calibración provisional de la YL-69 (seco 3160, mojado 980 mV) queda solo en su período |
-| Datos de la YL-69 | ⏳ Al aplicar la migración 009 quedan marcados `sensor_degradado` (no cuentan para estado, avisos, gráficos ni tendencia; los crudos se conservan) |
-| Red (firewall y perfil privado del PC) | ➖ Ya no hace falta con el servidor: el ESP32 solo necesita salir a internet |
-| Formulario de contacto de la portada | ✅ El servidor envía la solicitud por SMTP (cuenta `mensajeria@mjvirtual.cl` del hosting) a `macarena@mjamett.cl`; no guarda los datos. Probado el 28-11-2026 a las 12:18: llegó a la bandeja de entrada de Gmail (Workspace) |
-| Prueba con la placa real y corte de WiFi | ⏳ Pendiente |
-| Evaluación del modelo (CQ-10 a CQ-13) | ⏳ Faltan semanas de lecturas reales: `tools/evaluar_tendencia.py` |
-| Rangos por zona | ⏳ Valores de ejemplo: confirmar con fichas INIA/INDAP |
+| Sitio público y tablero | ✅ En línea con HTTPS. Responden 200 `/`, `/montaje`, `/contexto`, `/equipo`, `/modelos`, `/tablero`, `/tablero?kiosco=1` y `/cama/1` (verificado) |
+| API de los nodos | ✅ La Cama A envía cada 5 min. Última lectura: 16:45, seq 8017, llegó en 3 s (verificado) |
+| Procesador (alertas, estado, análisis, tendencia, clima) | ✅ En marcha: la tarjeta de la Cama A se recalculó con la última lectura (verificado) |
+| Base de datos | ✅ Migración **010** aplicada (la API entrega columnas de luz y sensor). **011** (tramos excluidos): por confirmar |
+| Borrón y cuenta nueva | ✅ Hecho: las mediciones parten el 30-11-2026 a las 17:12, con la DFRobot V2 en la cama (verificado) |
+| Clima de referencia | ✅ Open-Meteo responde `estado: ok` (verificado) |
+| Versión desplegada | ✅ Commit `5c5f340` o posterior: ya están la galería en carrusel de `/contexto` y el arreglo del falso aviso de lluvia (verificado) |
+| Cambios sin desplegar | ⏳ «Revisar sonda» para lecturas fuera de la calibración: en el PC, **sin commit** (sección 6) |
+| Sonda de suelo | ⚠️ DFRobot V2 con VCC fijo: **temporal, se va a corroer**. Lleva 24 h marcando entre 90 % y 100 % (sección 4) |
+| Sensor de luz | ❌ KY-018 dañado y desconectado. La luz no cuenta. Vienen sensores BH1750 |
+| Tests automáticos | ✅ 573 en verde (pytest con la BD de test, PC, 01-12-2026) |
+| Iteración 2 (nube, celular) | ➖ No implementada; solo el punto de extensión |
 
-## Montaje v2 de la Cama A y borrón y cuenta nueva: pendiente en el servidor (30-11-2026)
+---
 
-**Placa (hecho el 30-11-2026):**
+## 2. Qué hace el sistema
 
-- Firmware montaje v2 (commits `d80ff58`, `99ff42a`, `618e71f`):
-  - lecturas cada 5 min;
-  - luz KY-018 en el GPIO 35;
-  - OLED en dos pantallas;
-  - modo `CAL` con suelo, luz y `PINES`.
-- **DFRobot V2 alimentada siempre** (rojo en V, `SUELO_ALIM_GPIO -1`). El GPIO 25 no alcanza a
-  dar su corriente: con el rojo en S de P25 la señal quedaba fija en ~142 mV (0 V). Para volver a
-  encenderla solo al medir hace falta un transistor NPN.
-- **Calibrada en la placa:** seco 142 mV (al aire), mojado 1408 mV (en agua); más agua = MÁS mV.
-- **Las «fallas» de la sonda eran cables dupont defectuosos.** La sonda funcionaba bien en un
-  Arduino Leonardo.
-- **KY-018 dañado:** da 0 V incluso en el Leonardo; el GPIO 35 está bien. La luz queda en `null`
-  hasta reemplazarlo.
+### 2.1 En la cama: el nodo ESP32 (`firmware/nodo/`)
 
-**Repositorio:** migración **010** (commit `c2cd0ce`):
-- columnas de luz;
-- calibración en ambos sentidos;
-- marca `sin_alimentacion`;
-- DFRobot calibrada y KY-018 marcado.
+- **Mide cada 5 minutos** (`INTERVALO_MS`):
+  - la **humedad del suelo**, en mV, promediando 10 muestras;
+  - la **temperatura y la humedad del aire**, con el DHT11;
+  - la **luz** con la KY-018, hoy dañada.
+- **Calcula su propio %** con la calibración de su `config.h` y lo muestra en la **pantalla OLED**
+  (dos pantallas) y en el **LED**, así la cama se puede leer aunque falle la red.
+- **Guarda antes de enviar.** Cada lectura entra primero a la memoria flash del nodo (LittleFS):
+  - caben hasta 720 lecturas;
+  - si se corta el WiFi, las reenvía al volver;
+  - la OLED muestra `Pend:n` con las que faltan por enviar.
+- **Envía por HTTPS** a `/api/lecturas` con su token. La hora viene de internet (NTP) y cada
+  lectura lleva un `seq` que no se repite.
+- **Modo `CAL` por el Monitor Serie:**
+  - calibrar el suelo (`SECO` y `MOJADO`);
+  - calibrar la luz;
+  - diagnosticar los pines con `PINES`.
 
-Además, `python -m comun.reiniciar` para el borrón y cuenta nueva.
+### 2.2 En el servidor: recibir y validar
 
-**Borrón y cuenta nueva.** Las mediciones anteriores no sirven:
-- la YL-69 estaba corroída y con el puente en 5V;
-- la DFRobot estuvo sin alimentación;
-- las de hoy son pruebas de banco (sonda al aire y en un vaso con agua).
+- **La web recibe la lectura:**
+  - revisa el token del nodo;
+  - valida la lectura con el mismo código del procesador;
+  - la guarda;
+  - avisa al procesador por MQTT.
+- **Rangos físicos y saltos imposibles.** Un valor malo se descarta **solo en ese campo**: la
+  lectura se guarda igual, con el campo marcado. Ejemplos:
+  - temperatura del DHT11 fuera de 0–50 °C;
+  - humedad del suelo que baja de golpe.
+- **Calibración en el servidor, por sensor.** El % de humedad se calcula desde los mV con la
+  calibración **del sensor que midió esa lectura** (`historial_sensores`):
+  - sirve en los dos sentidos (YL-69: menos mV con agua; DFRobot V2: más);
+  - un sensor sin calibrar deja el % vacío y muestra «Calibrar».
+- **Cero lecturas perdidas o duplicadas:**
+  - el buffer del nodo guarda lo que no se pudo enviar;
+  - `UNIQUE(cama_id, seq)` en la BD descarta los reenvíos;
+  - el procesador confirma cada aviso solo después de guardar;
+  - la API responde `201` (lectura nueva), `200` (reenvío) o `409` (el contador del nodo se
+    reinició).
 
-Por eso se borran todas y las mediciones parten con la DFRobot calibrada **en la cama**. Se
-conservan:
-- la configuración, con la calibración;
-- los nodos y sus tokens: la placa no se toca;
-- el clima de referencia;
-- el historial de sensores.
+### 2.3 Reglas, alertas y semáforo (procesador)
 
-**Pasos en el servidor, en este orden:**
+- **Suelo:**
+  - «seco» bajo el mínimo del cultivo;
+  - «exceso de agua» sobre el máximo;
+  - con histéresis (2 puntos), para que la alerta no se abra y cierre una y otra vez en el borde.
+- **Temperatura:**
+  - helada bajo el mínimo;
+  - calor sostenido: sobre el máximo durante 30 min seguidos.
+- **Luz:** horas de luz del día comparadas con el mínimo del cultivo. Hoy no hay datos, porque el
+  sensor está dañado.
+- **Las alertas no se duplican.** Mientras la condición siga, la alerta se actualiza sin volver a
+  avisar («Este aviso no se repite mientras la condición continúe»).
+- **Estado de cada cama:**
+  - 🟢 «Todo bien»;
+  - 🔴 «Revisar: …»;
+  - ⚪ gris: sin datos de un sensor por más de 120 min;
+  - «Configura un cultivo» si la cama no tiene cultivo.
 
-1. Actualizar y migrar con la guía de mantenimiento
-   ([DESPLIEGUE_MJVIRTUAL.md](DESPLIEGUE_MJVIRTUAL.md), sección 3). Esa guía ya incluye el
-   **respaldo** antes de migrar, y ese respaldo es la única copia de lo que se borra: la
-   evidencia de la corrosión. Se aplican la 009 y la 010. La 010 tiene que correr **antes** de
-   borrar, porque registra los sensores a partir de las lecturas; `comun.reiniciar` lo verifica.
-2. En `central/.env`, `INTERVALO_LECTURA_S=300`. Después, `docker compose up -d web procesador`.
-3. Revisar los sensores:
+  El estado se publica al LED del nodo y al tablero.
+- **Acción sugerida** en la tarjeta: por ejemplo, «No regar hoy: la tierra tiene exceso de agua».
 
-   ```bash
-   docker compose exec web python -m comun.sensores listar cama-a
-   ```
+### 2.4 Tablero y ficha de cada cama (web)
 
-   Debe aparecer:
-   - `dfrobot_v2` con «fija 3,3 V» y «seco 142 / mojado 1408 mV»;
-   - `ky018_ldr` marcado.
-4. Con la sonda **ya enterrada en la cama**:
+- **`/tablero`, en vivo:** las tarjetas se actualizan solas (Server-Sent Events) apenas llega una
+  lectura. Cada tarjeta muestra:
+  - el estado;
+  - la humedad, la temperatura y las horas de luz, con su rango ideal;
+  - la tendencia del suelo;
+  - la comparación con el clima exterior;
+  - la hora de la medición.
+- **`/tablero?kiosco=1`:** modo pantalla completa para una pantalla en el huerto.
+- **`/cama/<id>`:**
+  - gráficos de humedad, temperatura y luz, de 24 h a 30 días;
+  - el rango ideal sombreado;
+  - los **riegos detectados**;
+  - las líneas de **cambio de sensor**;
+  - comparación con el clima de la zona;
+  - tendencia;
+  - resumen por día de los últimos 30 días;
+  - avisos de los últimos 7 días;
+  - descarga de lecturas en CSV.
+- **Avisos:** lista de alertas abiertas y resueltas hoy.
 
-   ```bash
-   docker compose exec web python -m comun.reiniciar                   # muestra qué borraría
-   docker compose exec web python -m comun.reiniciar --confirmo-borrar
-   docker compose restart procesador web
-   ```
+### 2.5 Análisis de datos
 
-5. Verificar en `/api/camas/cama-a/ultima`, con la próxima lectura (máximo 5 min):
-   - `suelo_sensor: "dfrobot_v2"`;
-   - un `suelo_pct` razonable;
-   - `luz_pct: null`.
+- **Marcas de calidad**, sin tocar el dato crudo:
+  - `rango`, `salto` y `pegado`;
+  - `hueco`;
+  - `sensor_degradado` y `sin_alimentacion`;
+  - `manipulacion` (tramos excluidos a mano).
 
-   El tablero parte sin historia.
+  Lo marcado sale del estado, las alertas, los gráficos, los agregados y la tendencia.
+- **Agregados** por hora y por día; **riegos detectados** (subidas bruscas de humedad).
+- **Tendencia (RF-15):** regresión lineal sobre el tramo de secado:
+  - «Secándose rápido / lento», «Estable» o «Subiendo»;
+  - horas estimadas hasta el mínimo.
 
-**Pendiente en el repositorio:**
-- horas de luz con `luz_pct` (HU-04);
-- tablero con luz;
-- documentación del hallazgo de voltaje y del checklist de montaje.
+  La **alerta preventiva** está desactivada por defecto.
+- **Recalcular** cualquier rango de fechas: `python -m comun.analitica.recalcular --desde … --hasta …`.
+  No duplica, porque vuelve a escribir los resultados desde las lecturas crudas.
 
-## Servidor mjvirtual: en marcha
+### 2.6 Clima exterior de referencia
 
-**Actualizaciones del 28-11-2026, tarde (hasta el commit `502664a`, sin migraciones):**
-- **Formulario «Sumarse al piloto»:** ahora lo envía el servidor por SMTP (`POST /api/piloto`,
-  `central/web/web/rutas_piloto.py`) en vez de abrir el programa de correo del visitante. Cuenta de
-  envío `mensajeria@mjvirtual.cl` (`mail.mjvirtual.cl:465`), destino `macarena@mjamett.cl`. Las
-  variables `SMTP_*` (o `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`) están en el `.env` del servidor.
-  Probado a las 12:18: llegó a Gmail. Ver «Observaciones» por el problema del enrutamiento del cPanel.
-- **Portada:** secciones «Así construimos el primer prototipo» (fotos del 27-11 en
-  `static/img/prototipo-*.webp`, sin EXIF) y «Quiénes somos» (equipo del Magíster en Ingeniería en
-  Informática, UNAB, asignatura Proyecto Integrador de Ingeniería de Software), ambas en el menú. Se
-  corrigieron textos para que solo digan hechos confirmados: la iteración 1 cuenta que hoy se usa un
-  servidor en internet (la Raspberry Pi local queda como meta), la cita de Trees.com se verificó
-  (enero de 2022, 1.250 adultos de EE. UU., personas que empezaron con plantas en la pandemia), y
-  sensores más profesionales y paneles solares figuran como meta.
-- Verificado desde fuera a las 12:45: las secciones y el menú nuevos están en línea; la portada ya
-  no muestra el aviso «Falta configurar el envío automático».
+- **Proveedores:**
+  - Open-Meteo, el que está en uso (gratis, sin clave);
+  - DMC y OpenWeather, opcionales, con credenciales en el `.env`.
+- **Qué muestra:** compara la cama con el exterior (temperatura y humedad del aire), la
+  evaporación del día (ET0) y la humedad del suelo de la zona según el modelo.
+- **Sugerencias informativas:**
+  - «Posible acumulación de calor»;
+  - «Está lloviendo en la zona», solo con **0,2 mm o más** (desde el 01-12-2026: antes avisaba
+    lluvia con restos de 0,05 mm del modelo en pleno sol).
 
-**Actualización del 28-11-2026 (commit `625d4df`): calibración de la sonda en el servidor.**
-Desplegada con el orden de la guía (migración 008 antes del procesador). En `/configuracion` se
-guardó la calibración provisional de la Cama A (seco 3160, mojado 980 mV) y se recalculó el
-historial.
+### 2.7 Configuración docente (`/configuracion`, con PIN)
 
-**Verificado desde fuera (11:16):**
-- `/api/camas/cama-a/ultima`: seq 2272, 1422 mV → `suelo_pct` 79,7 % (antes, 100 %);
-- en el CSV de la Cama A solo queda 1 lectura en 100 % (la de 978 mV) y 38 en 0 % (la sonda al
-  aire antes de enterrarla, 27-11 de 17:18 a 17:40);
-- `/api/tendencias`: «Subiendo», +0,4 pts/h;
-- la ficha `/cama/1` muestra la curva entre 67 % y 80 %.
+| Sección | Qué se configura |
+| --- | --- |
+| Camas | Nombre, cultivo, rangos propios y **calibración de la sonda** (seco/mojado en mV, con «usar la lectura actual» y «recalcular» el historial) |
+| Cultivos | Rangos ideales de humedad, temperatura y luz, y sus valores por zona |
+| Zona climática | La zona del huerto (rangos por zona; hoy con valores de ejemplo) |
+| Tendencia y riego | Alerta preventiva y sus umbrales |
+| Clima exterior | Proveedor y ubicación, con botón «probar» |
+| Datos para análisis | Exportación en CSV y Parquet (`/api/exportar`) |
+| Pantalla del huerto | Modo kiosco |
+| Problemas técnicos | Incidencias registradas (por ejemplo, el contador del nodo reiniciado o un sensor que no coincide), para marcarlas como revisadas |
 
-**Observado en la ficha:**
-- la instalación del 27-11 en la tarde (de 0 % a 100 %) aparece como «Riego detectado», pero no
-  fue un riego;
-- la humedad sube lento durante la noche y la mañana (de 1700 a 1422 mV). En esta sonda,
-  **menos mV = más húmedo**: ¿rocío, agua que se reparte en la tierra o deriva de la sonda?
+Seguridad del acceso:
+- el PIN se bloquea tras 5 intentos;
+- los formularios usan token CSRF;
+- la configuración vive en la BD: el `.env` solo trae los valores por defecto.
 
-**Revisión del 28-11-2026, 10:45 (antes de desplegar la calibración):**
-- `/`, `/tablero`, `/tablero?kiosco=1`, `/api/clima/actual`, `/api/tendencias` y
-  `/api/camas/cama-a/ultima` responden 200; `/proyecto` responde 301 hacia `/`. El rediseño
-  (`07eee89`) ya está en el servidor.
-- Última lectura de la Cama A: 10:43 (hora de Chile), seq 2206, suelo 1458 mV → 100 %, aire
-  24,4 °C y 61 %.
-- Clima: Open-Meteo con `estado: ok` (24,7 °C, ET0 de hoy 0,74 mm).
-- Tendencia de la Cama A: «Sin datos suficientes», porque la humedad está fija en 100 %. Se
-  resuelve con la recalibración del lunes.
-- Falta `PILOTO_CORREO` en el `.env` del servidor (correo elegido: `macarena@mjamett.cl`). Después
-  de agregarlo: `docker compose up -d web` (desde `central/`).
-- No se revisaron los registros del procesador (requiere entrar al VPS).
+### 2.8 Sitio público
 
+| Página | Contenido |
+| --- | --- |
+| `/` | Presentación del proyecto, simulador de la tarjeta de una cama y formulario «Sumarse al piloto» (se envía por SMTP a `macarena@mjamett.cl`; no guarda datos) |
+| `/montaje` | Cómo se montó el prototipo, con fotos, y el hallazgo de la sonda corroída |
+| `/contexto` | El Proyecto YusChaMau del colegio y una galería de 13 fotos del espacio en carrusel, con visor de foto completa |
+| `/equipo` | El equipo y la historia del nombre |
+| `/modelos` | Visor 3D de la caja del nodo y el protector solar (STL) |
 
-**Actualización del 27-11-2026 (commit `c7559f1`)**, con el orden de la guía (sección 3 de
-[DESPLIEGUE_MJVIRTUAL.md](DESPLIEGUE_MJVIRTUAL.md)):
+### 2.9 Herramientas de mantenimiento (terminal)
 
-1. `git pull` y `docker compose build web procesador`.
-2. Respaldo antes de migrar: `~/respaldos/huerto-antes-de-migrar-2026-11-27-2333.sql.gz` (18 KB).
-   Un primer intento quedó vacío (20 bytes) por correr `docker compose` fuera de `central/`; se
-   borró y se repitió.
-3. `docker compose up -d web` y `python -m comun.migrar`: se aplicaron 002, 003, 004, 005, 006 y 007.
-4. `docker compose up -d procesador`: los 4 servicios quedaron «Up».
+| Comando | Para qué |
+| --- | --- |
+| `python -m comun.migrar` | Aplica migraciones (`--revertir` para deshacer) |
+| `python -m comun.sensores listar / cambiar / corregir-cambio / excluir` | Historial de sensores: registrar un cambio de sonda, corregir su fecha o excluir un tramo manipulado |
+| `python -m comun.analitica.recalcular` | Vuelve a calcular calidad, agregados y riegos |
+| `python -m comun.reiniciar` | Borrón y cuenta nueva de las mediciones (sin `--confirmo-borrar` solo muestra qué borraría) |
+| `python -m web.nodos crear <nodo>` | Crea un nodo y su token |
+| `tools/simular_esp32_http.py`, `tools/simular_nodos.py` | Simulan nodos sin la placa |
+| `tools/exportar.py`, `tools/evaluar_tendencia.py` | Exportan datos y evalúan el modelo de tendencia |
 
-**Verificado desde fuera (HTTPS):**
-- `/`, `/proyecto`, el logo y `/api/tendencias` respondían 200 (antes de pasar la presentación a `/`);
-- `/api/clima/actual` entrega datos de Open-Meteo para La Pintana con `estado: ok`;
-- la Cama A tiene tendencia calculada. El 27-11 a las 23:40 decía «Subiendo», +1,1 puntos por hora
-  en 6 h: revisar si hubo riego o si es la sonda sin calibrar.
+---
 
-**Por revisar:**
-- en los registros del procesador, que aparezcan «Agregados recalculados» y «Clima de referencia
-  guardado», y ningún `ERROR`;
-- variables opcionales del `.env` del servidor: `PILOTO_CORREO` (formulario de `/proyecto`) y
-  `EXPORT_TOKEN` (exportación desde scripts).
+## 3. Dónde está desplegado
 
-### Preparación del servidor (27-11-2026)
-
-- **Ya está en el repo:**
-  - el `.env` del servidor se genera con `python3 despliegue/crear_env.py --servidor`;
-  - todos los puertos quedan solo en `127.0.0.1` (web 18020, MariaDB 13306, MQTT 11883);
-  - la web confía en el `X-Forwarded-For` de nginx (`PROXY_SALTOS=1`) y la cookie de sesión es
-    segura;
-  - la configuración de nginx con soporte para SSE está en `central/despliegue/`;
-  - `firmware/nodo/ca_letsencrypt.h` trae ISRG Root X1 y X2.
-- **Verificado:**
-  - con la configuración del servidor, el compose publica solo en `127.0.0.1`;
-  - el firmware con `https://huerto.mjvirtual.cl` + `CA_LETS_ENCRYPT` compila;
-  - la cadena TLS de `asistente.mjvirtual.cl` valida con solo esos dos certificados raíz;
-  - pasan 166 tests.
-- **Hecho después:** el registro DNS, el HTTPS con certbot y la instalación en el VPS (la Cama A ya
-  envía lecturas al servidor).
-
-## Servicios en el servidor (`central/docker-compose.yml`)
-
-Todos los puertos quedan solo en `127.0.0.1` del VPS; desde fuera se entra por nginx con HTTPS
-(detalle en [DESPLIEGUE_MJVIRTUAL.md](DESPLIEGUE_MJVIRTUAL.md)).
+**Servidor:** VPS `mjvirtual` (Debian), código en `~/huertoInteligente`, todo con
+`central/docker-compose.yml`. nginx + certbot (Let's Encrypt) delante.
 
 | Servicio | Puerto en el VPS | Para qué |
 | --- | --- | --- |
-| `web` | `127.0.0.1:18020` (nginx → https://huerto.mjvirtual.cl) | Sitio, tablero, configuración y **API** (`POST /api/lecturas`, `GET /api/camas/<nodo>/ultima`) |
-| `procesador` | (interno) | Valida lecturas MQTT, calcula alertas, estado, agregados, tendencia y clima |
-| `mariadb` | `127.0.0.1:13306` | Base de datos |
-| `mosquitto` | `127.0.0.1:11883` | Broker MQTT interno (web → procesador) |
+| `web` | `127.0.0.1:18020` (nginx → `https://huerto.mjvirtual.cl`) | Sitio, tablero, configuración, API de los nodos y SSE |
+| `procesador` | interno | Reglas, alertas, estado, análisis, tendencia y clima |
+| `mariadb` | `127.0.0.1:13306` | Base `huerto`, propia del proyecto (volumen `datos_mariadb`) |
+| `mosquitto` | `127.0.0.1:11883` | Broker MQTT interno (web ↔ procesador) |
 
-Comandos útiles (en el VPS, desde `~/huertoInteligente/central`):
+- Desde internet **solo** se llega a la web, por nginx.
+- El nodo verifica el certificado del servidor (ISRG Root X1 y X2 en `ca_letsencrypt.h`).
+- Respaldos en `~/respaldos`.
+
+**Desarrollo:** PC con Windows 11 y el mismo `docker-compose.yml`, más `mariadb_test` (perfil
+`test`) para pytest.
+
+**Previsto en el colegio:** Raspberry Pi con las mismas imágenes y la pantalla en modo kiosco. Aún
+no instalada.
+
+---
+
+## 4. La Cama A hoy
+
+### Hardware
+
+| Parte | Estado |
+| --- | --- |
+| Nodo | ESP32 en COM5, firmware montaje v2 (lecturas cada 5 min, OLED en dos pantallas, modo `CAL` con `PINES`) |
+| Sonda de suelo | **DFRobot Moisture Sensor V2** (resistiva), en la cama desde el 30-11 ~17:15, **alimentada siempre** (pin V, `SUELO_ALIM_GPIO -1`). Más agua = MÁS mV. **Temporal:** con corriente fija se corroe |
+| Sonda anterior | YL-69 + LM393, retirada por corrosión (marca `sensor_degradado`). Ver [hallazgo_corrosion_y_voltaje.md](hallazgo_corrosion_y_voltaje.md) |
+| Aire | DHT11: funciona |
+| Luz | KY-018 dañado (da 0 V incluso en el Leonardo). GPIO 35 queda **al aire**, por eso `luz_mv` cambia sin sentido (1855 y 937 mV en 20 min): es ruido del pin, no luz. Está marcado y no cuenta |
+| Conexiones | Los cables dupont y el GND de esta placa ya fallaron antes: revisarlos primero ante cualquier lectura rara |
+| En camino | Sonda de varillas de **acero inoxidable** + módulo HD-38 (se encenderá solo al medir) y sensores de luz **BH1750** |
+
+### Datos (verificado a las 16:45)
+
+- **Lectura:**
+  - suelo 2095 mV → **97 %**;
+  - aire 25,7 °C y 59 %;
+  - afuera 28 °C y 37 %.
+- **Cultivo:** tomate. Ideal 30–70 % de humedad, 15–30 °C y 6 h de luz.
+- **Estado:** 🔴 «Revisar: humedad 97 %», con la alerta «exceso de agua» abierta desde las 13:50.
+- **Tendencia:** «Subiendo», +0,54 puntos por hora.
+- **Desde el borrón (30-11, 17:12):**
+  - la humedad está casi siempre entre 90 % y 100 %;
+  - hubo **9 «riegos detectados»**, la mayoría ruido de la señal cerca del 100 %.
+
+### La calibración del servidor no coincide con la de la placa
+
+- **Servidor:** el % que entrega corresponde a **seco 142 / mojado 2154 mV**. Ese «mojado» se
+  midió con la sonda en la **tierra saturada** de la cama.
+- **Placa:** el 30-11 se calibró en un vaso de agua: **seco 142 / mojado 1408 mV**.
+- **Por confirmar en el VPS:**
+
+  ```bash
+  docker compose exec web python -m comun.sensores listar cama-a
+  ```
+
+**¿Por qué marca 90–100 % todo el día con 28 °C afuera?** Hay tres explicaciones posibles; los
+datos no alcanzan para elegir:
+
+1. **La tierra está de verdad muy húmeda.** Con «mojado» medido en tierra saturada, cualquier
+   tierra mojada da cerca de 100 %.
+2. **La sonda se está corroyendo.** Con VCC fijo, la corrosión hace subir la lectura sin riego:
+   coincide con la tendencia «Subiendo».
+3. **Un problema de conexión** (GND o dupont).
+
+**Qué revisar:**
+- la tierra a mano;
+- las manchas de los electrodos;
+- los cables;
+- y repetir `CAL` al aire y en agua: unos 142 y 1408 mV si la sonda está sana.
+
+---
+
+## 5. Pendientes, en orden
+
+1. **Revisar la sonda de la Cama A** (sección 4): tierra, electrodos, GND y dupont. Confirmar
+   qué calibración tiene el servidor y dejar la misma en la placa (`SUELO_MV_MOJADO` en `config.h`).
+2. **Desplegar los cambios del 01-12-2026** (sección 6): commit, `git pull` en el VPS y reiniciar
+   `web` y `procesador`. No hace falta migración.
+3. **Confirmar la migración 011** (tramos excluidos). Si falta, aplicarla con la guía
+   ([DESPLIEGUE_MJVIRTUAL.md](DESPLIEGUE_MJVIRTUAL.md), sección 3, con respaldo antes).
+4. **Cuando llegue la sonda inoxidable:**
+   - probarla en el Leonardo;
+   - instalarla encendida solo al medir (GPIO 25, con transistor si hace falta);
+   - calibrarla en la tierra;
+   - registrar el cambio (`comun.sensores cambiar`, README 5.4 y 5.5).
+5. **Cuando lleguen los BH1750:**
+   - agregar su lectura al firmware (I2C, mismo bus que la OLED);
+   - registrar el sensor de luz nuevo.
+6. **Prueba de estabilidad de 7 días (CQ-08)** con la sonda definitiva, sin tocarla.
+7. **Prueba de corte de WiFi** con la placa real (README, sección 6).
+8. **Evaluar el modelo de tendencia (CQ-10 a CQ-13)** cuando haya semanas de datos:
+   `tools/evaluar_tendencia.py`.
+9. **Rangos por zona:** hoy son valores de ejemplo; confirmarlos con fichas INIA/INDAP.
+
+---
+
+## 6. Cambios hechos y todavía no desplegados
+
+**Sin commit en el PC (01-12-2026): «Revisar sonda» cuando la lectura está fuera de la calibración.**
+
+- **Cuándo se activa:** si los mV de la sonda superan su punto «seco» o «mojado» por más de un
+  **25 % de la escala**. Ninguna sonda bien conectada mide más allá de la tierra seca al aire o del
+  vaso de agua.
+- **Qué pasa con esas lecturas:**
+  - se guardan sin %, así que no generan alertas ni riegos ni aparecen en el gráfico;
+  - la tarjeta pasa a **gris al instante** con «Revisar la sonda de suelo: mide fuera de su
+    calibración»;
+  - se cierra la alerta de exceso de agua que estaba abierta.
+- **Al recalibrar** desde `/configuracion` con «recalcular», las lecturas guardadas se vuelven a
+  evaluar.
+- **Archivos:**
+  - `comun/calibracion.py`, `comun/sensores.py`, `comun/mensajes.py`;
+  - `procesador/validacion.py`, `procesador/servicio.py`, `procesador/reglas/estado.py`,
+    `procesador/repositorio.py`;
+  - pruebas en los mismos módulos.
+- **Con la calibración actual del servidor** (142/2154) el límite queda en **2657 mV**: las lecturas
+  de hoy (2095–2182 mV) **no** lo activan. Con 142/1408, el límite sería 1724 mV y sí lo activarían.
+
+**Ya desplegado el 01-12-2026 (commit `5c5f340`):**
+- galería de `/contexto` en una sola caja, con flechas y visor;
+- el aviso de lluvia exige 0,2 mm o más.
+
+---
+
+## 7. Cómo actualizar y verificar
+
+En el VPS, desde `~/huertoInteligente/central` (detalle y respaldo en
+[DESPLIEGUE_MJVIRTUAL.md](DESPLIEGUE_MJVIRTUAL.md), sección 3):
 
 ```bash
-docker compose ps                   # ver qué está corriendo
-docker compose logs -f web procesador
-git pull && docker compose up -d --build web   # actualizar (si hay migraciones: ver la guía, sección 3)
+git pull
+docker compose build web procesador
+docker compose exec web python -m comun.migrar      # solo si hay migraciones nuevas (respaldo antes)
+docker compose up -d web procesador
+docker compose ps                                   # los 4 servicios «Up»
+docker compose logs --tail 50 web procesador        # sin ERROR
 ```
 
-## Datos registrados
+Verificación desde fuera:
 
-- **Nodo `cama-a`:** creado y activo, con su token guardado como hash SHA-256. El token en texto
-  plano está **solo** en `firmware/nodo/config.h` (`API_TOKEN`).
-- **Cama A:** creada sin cultivo, así que el tablero muestra «Configura un cultivo para activar las
-  alertas». Se configura en https://huerto.mjvirtual.cl/configuracion/ con el `PIN_DOCENTE` del `.env` del
-  servidor.
-- **Lecturas:** las del simulador se borraron después de la prueba en el PC. En el servidor, la
-  Cama A envía lecturas reales desde el 27-11-2026 (seq 2206 el 28-11 a las 10:43).
-
-## Observaciones
-
-- **Correo de mjamett.cl en el hosting (resuelto el 28-11-2026):** el correo de mjamett.cl lo
-  recibe Google Workspace, pero el servidor de correo del cPanel seguía tratando el dominio como
-  local. Todo lo que se enviaba desde el hosting a `@mjamett.cl` (el formulario, y también correos
-  de Google que pasaban por ahí) quedaba en la casilla del sistema `qdvpctdb` y no llegaba a Gmail.
-  En «Seguimiento de entregas» se veía `Router: localuser`, `Transporte: dovecot_delivery`, `Host:
-  localhost`. Se corrigió marcando explícitamente «Intercambiador de correo remoto» en
-  «Enrutamiento de emails» (aunque la detección automática ya decía «Remoto»). Los correos
-  anteriores siguen en «Consultar Email» de la cuenta `qdvpctdb`.
-
-- El log de `web` muestra `Control server error: Permission denied: '/home/huerto'` (gunicorn). El
-  tablero y la API funcionan igual; queda por revisar.
-- La carpeta `firmware/diagnostico/` (PlatformIO) es del hardware anterior: ADS1115, BME280 y LED
-  RGB. No se usa en este montaje.
-- El nodo envía solo por HTTP. MQTT queda como canal interno entre la web y el procesador, y para
-  el simulador antiguo (`tools/simular_nodos.py`).
-
-## Historial: montaje inicial en el PC (noviembre 2026)
-
-> Estas secciones describen el primer montaje en el PC con Docker Desktop, antes del servidor. Se
-> dejan como referencia; ya **no** reflejan el estado actual. Hoy el ESP32 envía por HTTPS a
-> `huerto.mjvirtual.cl`, ya tiene WiFi configurado y la sonda está calibrada (falta corregir el
-> «mojado», ver el resumen).
-
-### Servicios en Docker en el PC (`central/docker-compose.yml`)
-
-| Servicio | Puerto | Para qué |
+| Qué | Dónde | Qué esperar |
 | --- | --- | --- |
-| `web` | `0.0.0.0:8080` | Tablero, configuración y **API** (`POST /api/lecturas`, `GET /api/camas/<nodo>/ultima`) |
-| `procesador` | (interno) | Valida lecturas MQTT, calcula alertas y el color de cada cama |
-| `mariadb` | `127.0.0.1:3306` | Base de datos (solo accesible desde este PC) |
-| `mosquitto` | `0.0.0.0:1883` | Broker MQTT interno (web → procesador) |
-| `mariadb_test` | `127.0.0.1:3307` | BD desechable para pytest (perfil `test`, se puede apagar) |
+| Sitio | `https://huerto.mjvirtual.cl/` | 200 y candado |
+| Última lectura | `/api/camas/cama-a/ultima` | `medido_en` de hace menos de 5 min, `suelo_sensor: "dfrobot_v2"` |
+| Tarjeta | `/api/tablero` | `central_conectada: true` y `procesado_en` reciente |
+| Clima | `/api/clima/actual` | `estado: "ok"` |
+| Tendencias | `/api/tendencias` | Una etiqueta por cama |
 
-Comandos útiles (desde `central/`):
+---
 
-```bash
-docker compose ps                   # ver qué está corriendo
-docker compose logs -f web procesador
-docker compose down                 # apagar (los datos se conservan)
-docker compose up -d                # volver a encender
-docker compose --profile test stop mariadb_test   # apagar la BD de tests
-```
+## 8. Observaciones conocidas
 
-### Red
+- **Avisos de lluvia falsos (resuelto el 01-12-2026).** Open-Meteo entregaba 0,05 mm en pleno sol
+  (29 °C, 35 % HR, 818 W/m²), y el sistema avisaba «Está lloviendo en la zona».
+- **Correo del formulario (resuelto el 28-11-2026).** El cPanel trataba `mjamett.cl` como dominio
+  local y los correos quedaban en la casilla del sistema `qdvpctdb`. Se corrigió marcando
+  «Intercambiador de correo remoto» en «Enrutamiento de emails».
+- **Registro de la web.** Muestra `Control server error: Permission denied: '/home/huerto'`
+  (gunicorn). El sitio funciona igual; queda por revisar.
+- **El nodo envía solo por HTTPS.** MQTT queda como canal interno entre la web y el procesador, y
+  para el simulador antiguo.
+- **`firmware/diagnostico/`** es del hardware anterior (ADS1115, BME280, LED RGB) y no se usa.
 
-- **IP del PC:** `192.168.0.139` (adaptador «Ethernet», red «Programacion»).
-- **`API_URL` en `config.h`:** `http://192.168.0.139:8080/api/lecturas`.
-- ⚠️ La red está marcada como **Pública**. Así Windows bloquea las conexiones que llegan desde el
-  ESP32. Falta:
-  1. Cambiar la red a **Privada** (Configuración → Red e Internet → Ethernet).
-  2. Crear la regla del firewall en PowerShell **como administrador**:
+---
 
-     ```powershell
-     New-NetFirewallRule -DisplayName "Huerto API 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private
-     ```
+## 9. Historial resumido
 
-  3. Comprobarlo desde un celular en la misma red: `http://192.168.0.139:8080`.
-- El ESP32 debe conectarse a un WiFi de **2,4 GHz** del mismo router y sin portal de inicio de
-  sesión.
+| Fecha | Qué pasó |
+| --- | --- |
+| 27-11-2026 | Servidor en marcha con HTTPS; migraciones 002 a 007. La Cama A (YL-69) envía lecturas al servidor desde la noche |
+| 28-11-2026 | Calibración de la sonda en el servidor (migración 008); formulario por SMTP; portada con historia del prototipo y equipo |
+| 30-11-2026 | La YL-69 aparece corroída y se cambia por la DFRobot V2. Montaje v2 (luz KY-018, lecturas cada 5 min, migraciones 009 y 010). Las «fallas» de la sonda eran cables dupont; el KY-018 está dañado. **Borrón y cuenta nueva** a las 17:12 con la sonda en la cama |
+| 01-12-2026 | Galería del espacio en `/contexto`; arreglo del falso aviso de lluvia (desplegado). La sonda marca 90–100 % todo el día: se programa «Revisar sonda» (sin desplegar) |
 
-### Firmware (`firmware/nodo/`)
-
-- **Entorno:** el arduino-cli 1.6.0 que viene con el Arduino IDE, core esp32 3.3.12, FQBN
-  `esp32:esp32:esp32`, puerto COM5.
-- **Librerías:** DHT sensor library 1.4.7, Adafruit Unified Sensor 1.1.15, Adafruit SSD1306 2.5.17,
-  Adafruit GFX 2.0.0 y ArduinoJson 7.4.3 (instalada hoy).
-- **Tamaño:** usa el 86 % de la memoria de programa y el 17 % de la RAM.
-- **Variantes compiladas:**
-  - la normal (http, VCC fijo, sin calibrar);
-  - una con https + CA, sonda en GPIO 25 y calibrada.
-- **En `config.h` ya están** `API_URL` y `API_TOKEN`. **Faltan** `WIFI_SSID`, `WIFI_PASS` y
-  `SUELO_MV_MOJADO`.
-
-### Próximos pasos del equipo de desarrollo (PC, en orden)
-
-> Esta lista es del montaje inicial en el PC. Hoy el equipo central en uso es el servidor; los
-> pasos del firmware y la calibración siguen vigentes.
-
-1. Completar `WIFI_SSID` y `WIFI_PASS` en `firmware/nodo/config.h`.
-2. Cambiar la red a Privada y crear la regla del firewall (sección Red).
-3. Cerrar el Monitor Serie y subir el firmware por COM5 (README, sección 4).
-4. Calibrar con `CAL` → `SECO` → `MOJADO`, copiar los valores en `config.h` y volver a subir
-   (README, sección 5).
-5. Verificar que lleguen lecturas: Monitor Serie con `HTTP 201`, la consulta SQL o
-   `/api/camas/cama-a/ultima` (README, sección 6).
-6. Prueba de corte de WiFi de 5 minutos y la consulta de seq sin huecos (README, sección 6).
-7. Configurar el cultivo o el rango de la Cama A en el tablero.
-8. Hacer commit de los cambios.
-9. Más adelante: servidor con HTTPS y `API_CA_CERT` (README, sección 7).
+El detalle día a día de los despliegues anteriores está en el historial de git de este archivo
+(`git log -p docs/ESTADO_DESPLIEGUE.md`).
