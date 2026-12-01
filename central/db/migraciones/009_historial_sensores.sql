@@ -20,7 +20,7 @@
 -- Datos de la Cama A (cama-a):
 --   - YL-69 + LM393 desde la primera lectura hasta el cambio, marcada
 --     sensor_degradado: el electrodo se corroyó por electrólisis
---     (docs/hallazgo_corrosion_yl69.md).
+--     (docs/hallazgo_corrosion_y_voltaje.md).
 --   - DFRobot Moisture Sensor V2 desde el cambio, sin calibrar.
 --   - DHT11 (temperatura y humedad del aire) desde la primera lectura: sigue
 --     siendo válido, no se marca.

@@ -1,4 +1,4 @@
-{# Esqueleto de las páginas públicas (portada, montaje, contexto y equipo): misma cabecera,
+{# Esqueleto de las páginas públicas (portada, montaje, modelos 3D, contexto y equipo): misma cabecera,
    menú, pie y estilos. Cada página define `activo`, el título, la descripción y el contenido. #}
 {% from "_menu.html" import menu_principal %}
 {% from "_iconos.html" import icono %}
@@ -14,7 +14,9 @@
   <meta name="description" content="{% block descripcion %}{% endblock %}">
   <link rel="icon" type="image/webp" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
   <link rel="preload" as="image" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/comun.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+  {% block estilos %}{% endblock %}
 </head>
 <body class="landing">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -39,22 +41,10 @@
 {% block contenido %}{% endblock %}
   </main>
 
-  <footer class="pie">
-    <div class="contenedor pie-grilla">
-      <div class="pie-marca">
-        <img src="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}" alt="" width="48" height="48" loading="lazy">
-        <p><strong>smartYusChaMau</strong><span>Monitoreo de bajo costo de humedad del suelo, temperatura y luz para el
-          huerto escolar.</span></p>
-      </div>
-      <dl class="pie-datos">
-        <div><dt>Piloto</dt><dd>Espacio YusChaMau · Colegio Marista Marcelino Champagnat · Sector El Castillo, La Pintana, Región Metropolitana, Chile</dd></div>
-        <div><dt>Proyecto académico</dt><dd>Proyecto Integrador de Ingeniería de Software · Magíster en Ingeniería en Informática, Universidad Andrés Bello · 2026</dd></div>
-        <div><dt>Equipo</dt><dd>Macarena Jamett, Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</dd></div>
-      </dl>
-    </div>
-  </footer>
+  {% include "_pie.html" %}
 
   <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
   <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

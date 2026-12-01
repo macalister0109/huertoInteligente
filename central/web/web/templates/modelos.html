@@ -1,0 +1,42 @@
+{% set activo = 'modelos' %}
+{% extends "_landing_base.html" %}
+{% block titulo %}Modelos 3D del nodo · smartYusChaMau{% endblock %}
+{% block descripcion %}La caja del nodo y su protector solar en 3D: gíralos, ármalos y descarga los archivos para imprimirlos.{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modelos.css') }}">{% endblock %}
+{% block contenido %}
+    <section class="pagina-hero">
+      <div class="contenedor">
+        <p class="insignia">Piezas para imprimir en 3D</p>
+        <h1>Modelos 3D del nodo</h1>
+        <p class="intro intro-hero">La caja del nodo y su protector solar, listos para imprimir. Gira el modelo
+          arrastrando (con un dedo en el celular), acerca con la rueda o pellizcando, y mueve la vista con el botón
+          derecho o con dos dedos.</p>
+      </div>
+    </section>
+
+    <section class="seccion seccion-modelos">
+      <div class="contenedor">
+        <div class="modelos-controles" role="group" aria-label="Qué ver">
+          <div id="modelos-vistas" class="modelos-vistas"></div>
+          <label class="modelos-explosion"><input type="checkbox" id="modelos-explosion"> Vista explosionada</label>
+        </div>
+
+        <div class="modelos-visor-marco">
+          <div id="modelos-visor" class="modelos-visor" aria-label="Visor 3D"
+               data-datos="{{ url_for('modelos.datos') }}"></div>
+          <p id="modelos-estado" class="modelos-estado" role="status">Cargando modelos…</p>
+        </div>
+
+        <div class="modelos-panel">
+          <h2 id="modelos-piezas-titulo">Piezas</h2>
+          <ul id="modelos-piezas" class="modelos-piezas" aria-labelledby="modelos-piezas-titulo"></ul>
+          <p class="modelos-nota">Medidas en mm (largo × ancho × alto del archivo, como se imprime). El armado es
+            aproximado: sirve para ver cómo calzan las piezas.</p>
+        </div>
+
+        <noscript><p class="modelos-nota">El visor necesita JavaScript. Los archivos se pueden descargar igual desde
+          <a href="{{ url_for('modelos.datos') }}">la lista de modelos</a>.</p></noscript>
+      </div>
+    </section>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/modelos.js') }}"></script>{% endblock %}

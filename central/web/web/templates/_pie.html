@@ -1,0 +1,16 @@
+{# Pie de página común a las páginas públicas y a la aplicación (estilos en comun.css).
+   No se muestra en la pantalla del huerto (?kiosco=1). #}
+  <footer class="pie">
+    <div class="contenedor pie-grilla">
+      <div class="pie-marca">
+        <img src="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}" alt="" width="48" height="48" loading="lazy">
+        <p><strong>smartYusChaMau</strong><span>Monitoreo de bajo costo de humedad del suelo, temperatura y luz para el
+          huerto escolar.</span></p>
+      </div>
+      <dl class="pie-datos">
+        <div><dt>Piloto</dt><dd>Espacio YusChaMau · Colegio Marista Marcelino Champagnat · Sector El Castillo, La Pintana, Región Metropolitana, Chile</dd></div>
+        <div><dt>Proyecto académico</dt><dd>Proyecto Integrador de Ingeniería de Software · Magíster en Ingeniería en Informática, Universidad Andrés Bello · 2026</dd></div>
+        <div><dt>Equipo</dt><dd>Macarena Jamett, Juan Pablo Moreno, Mayron Orellana y Gastón Escanilla</dd></div>
+      </dl>
+    </div>
+  </footer>

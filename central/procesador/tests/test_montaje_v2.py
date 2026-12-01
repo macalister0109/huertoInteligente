@@ -227,8 +227,9 @@ def test_migracion_010_registra_el_montaje_v2_y_se_revierte(huerto, bd):
     sql(bd, "DELETE FROM calidad_lecturas")
     crudos = huella_crudos(bd)
 
+    migrar.revertir(bd, "011_tramos_excluidos.sql")          # la 011 amplía calidad_lecturas.marca
     migrar.revertir(bd, "010_luz_y_montaje_v2.sql")
-    assert migrar.migrar(bd) == ["010_luz_y_montaje_v2.sql"]
+    assert migrar.migrar(bd, hasta="010_luz_y_montaje_v2.sql") == ["010_luz_y_montaje_v2.sql"]
 
     suelo = sensores.periodos(bd, "cama-a", sensores.SUELO)
     assert [(p.modelo, p.alimentacion[:7], p.fecha_inicio, p.fecha_fin, p.marca_calidad) for p in suelo] == [
@@ -266,12 +267,14 @@ def test_migracion_010_registra_el_montaje_v2_y_se_revierte(huerto, bd):
     assert marcas(bd, "sin_alimentacion") == []
     # La calibración al revés no cabe en la restricción de la 009: queda sin calibrar
     assert sql(bd, "SELECT cal_seco_mv FROM camas WHERE id = %s", (cama,))[0]["cal_seco_mv"] is None
-    assert migrar.migrar(bd) == ["010_luz_y_montaje_v2.sql"]           # y se vuelve a aplicar
+    assert migrar.migrar(bd) == ["010_luz_y_montaje_v2.sql",           # y se vuelve a aplicar
+                                 "011_tramos_excluidos.sql"]
     assert len(sensores.periodos(bd, "cama-a", sensores.SUELO)) == 3
 
 
 def test_reversion_010_sin_datos_de_la_cama_a(bd):
     """En una BD sin la Cama A (otro huerto) la 010 solo cambia la estructura."""
+    migrar.revertir(bd, "011_tramos_excluidos.sql")          # la 011 amplía calidad_lecturas.marca
     migrar.revertir(bd, "010_luz_y_montaje_v2.sql")
-    assert migrar.migrar(bd) == ["010_luz_y_montaje_v2.sql"]
+    assert migrar.migrar(bd) == ["010_luz_y_montaje_v2.sql", "011_tramos_excluidos.sql"]
     assert sql(bd, "SELECT COUNT(*) AS n FROM historial_sensores")[0]["n"] == 0

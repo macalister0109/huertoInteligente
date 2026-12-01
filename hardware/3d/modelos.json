@@ -1,0 +1,74 @@
+{
+  "descripcion": "Piezas imprimibles del nodo del Huerto Inteligente. Lo lee el visor /modelos. Medidas en mm, medidas_mm = largo x ancho x alto del STL tal como viene (orientación de impresión). armado = posición (mm) y giro (grados, X luego Y luego Z) en el conjunto, con Z hacia arriba; son aproximadas: sirven para visualizar, no reemplazan la prueba física.",
+  "unidad": "mm",
+  "tubo": {
+    "nombre": "Tubo de 20 mm (estaca, no se imprime)",
+    "diametro_mm": 20,
+    "centro_xy": [41.5, 129.3],
+    "desde_z": -320,
+    "hasta_z": 160,
+    "color": "#6f5d48"
+  },
+  "piezas": [
+    {
+      "id": "caja_base",
+      "nombre": "Caja del nodo: base",
+      "archivo": "caja_nodo/caja_base.stl",
+      "medidas_mm": [83, 143.6, 53],
+      "material": "PETG o ASA (aguantan sol y humedad; el PLA se deforma al sol)",
+      "cantidad": 1,
+      "color": "#bdb9a6",
+      "detalle": "Interior útil de ~75 x 110 x 50 mm (paredes de 4 mm, fondo de 3 mm). Abrazadera cerrada para el tubo de 20 mm (agujero de ~20,6 mm). En un costado, 3 agujeros de 12,5 mm y 1 de 15,5 mm para prensaestopas (cables). 4 columnas en las esquinas.",
+      "armado": {"posicion": [0, 0, 0], "giro_grados": [0, 0, 0]},
+      "explosion": [0, 0, 0],
+      "vistas": ["caja", "conjunto"]
+    },
+    {
+      "id": "caja_tapa",
+      "nombre": "Caja del nodo: tapa",
+      "archivo": "caja_nodo/caja_tapa.stl",
+      "medidas_mm": [83, 118, 5.2],
+      "material": "PETG o ASA",
+      "cantidad": 1,
+      "color": "#d2cfbd",
+      "detalle": "4 agujeros en las esquinas, 4 postes en un cuadrado de ~24 x 23 mm (parecen los de una OLED de 0,96\") y un rebaje redondo de 8 mm.",
+      "armado": {"posicion": [0, 0, 56], "giro_grados": [180, 0, 0]},
+      "explosion": [0, 0, 70],
+      "vistas": ["caja", "conjunto"]
+    },
+    {
+      "id": "escudo_sombrero",
+      "nombre": "Protector solar: sombrero con brazo",
+      "archivo": "caja_nodo/escudo_sombrero.stl",
+      "medidas_mm": [121.6, 80, 38],
+      "material": "PETG o ASA, de color blanco (refleja el sol)",
+      "cantidad": 1,
+      "color": "#f4f4f1",
+      "detalle": "Plato de 80 mm con techo cónico y un brazo con anillo para el tubo de 20 mm (agujero de ~21 mm), a 63 mm del centro del plato.",
+      "armado": {"posicion": [41.5, 66.3, -53], "giro_grados": [0, 0, 90]},
+      "explosion": [0, 0, -40],
+      "vistas": ["protector", "conjunto"]
+    },
+    {
+      "id": "escudo_plato",
+      "nombre": "Protector solar: plato",
+      "archivo": "caja_nodo/escudo_plato.stl",
+      "medidas_mm": [80, 80, 20],
+      "material": "PETG o ASA, de color blanco",
+      "cantidad": 3,
+      "cantidad_por_confirmar": true,
+      "color": "#ececea",
+      "detalle": "Plato de 80 mm con separador de 20 mm. Se apilan bajo el sombrero; adentro va el sensor de aire (DHT11). Cantidad según el render: confírmala.",
+      "armado": {"posicion": [41.5, 66.3, -73], "giro_grados": [0, 0, 90], "paso": [0, 0, -20]},
+      "explosion": [0, 0, -70],
+      "explosion_paso": [0, 0, -30],
+      "vistas": ["protector", "conjunto"]
+    }
+  ],
+  "vistas": [
+    {"id": "caja", "nombre": "Caja del nodo"},
+    {"id": "protector", "nombre": "Protector solar"},
+    {"id": "cama", "nombre": "Cama del huerto", "pendiente": "Todavía no hay modelo 3D de la cama: cuando exista, se agrega aquí."},
+    {"id": "conjunto", "nombre": "Conjunto armado", "con_tubo": true}
+  ]
+}

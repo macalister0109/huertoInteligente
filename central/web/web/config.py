@@ -47,6 +47,9 @@ class ConfigWeb:
     # Token para exportar datos desde scripts o notebooks (Authorization: Bearer …).
     # Vacío = solo con la sesión docente. Mínimo 16 caracteres.
     export_token: str = ""
+    # Carpeta de los modelos 3D (hardware/3d). Vacío = la del repositorio; en Docker,
+    # /app/modelos (montada en docker-compose.yml).
+    modelos_dir: str = ""
 
     @property
     def smtp_configurado(self) -> bool:
@@ -80,4 +83,5 @@ class ConfigWeb:
             smtp_clave=entorno.get("SMTP_CLAVE") or entorno.get("SMTP_PASSWORD") or "",
             smtp_remitente=(entorno.get("SMTP_REMITENTE") or entorno.get("SMTP_FROM") or "").strip(),
             export_token=(lambda t: t if len(t) >= 16 else "")(entorno.get("EXPORT_TOKEN", "").strip()),
+            modelos_dir=entorno.get("MODELOS_DIR", "").strip(),
         )

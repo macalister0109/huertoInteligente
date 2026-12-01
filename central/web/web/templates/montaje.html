@@ -67,8 +67,56 @@
             <h3>Lo que aprendimos en terreno: calibrar con la tierra real</h3>
             <p>Calibramos la sonda primero con un vaso de agua, pero la tierra húmeda de la maceta dio una señal todavía
               más «mojada» que el agua sola, y la pantalla marcaba siempre 100 %. En lugar de detenernos, programamos la
-              recalibración desde la web, sin desconectar la placa y recalculando las mediciones ya guardadas. La
-              calibración definitiva la haremos con la tierra de la maceta saturada de agua.</p>
+              recalibración desde la web, sin desconectar la placa y recalculando las mediciones ya guardadas. El 30
+              de noviembre la recalibramos con la tierra de la maceta saturada de agua.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="seccion seccion-clara" id="hallazgo">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">30 de noviembre: la sonda se corroyó y la cambiamos</h2>
+        <p class="intro">Dejamos la sonda instalada el viernes 27 y el lunes 30 la encontramos así. Durante el fin de
+          semana, la humedad de la maceta había subido sin que nadie regara: no era agua, era la sonda dañándose. Así
+          lo detectamos y corregimos:</p>
+        <ol class="bitacora">
+          <li class="bitacora-paso">
+            <figure>
+              <img src="{{ url_for('static', filename='img/hallazgo-1-yl69-corroida.webp') }}" width="800" height="600" loading="lazy"
+                   decoding="async" alt="Sonda de humedad YL-69 por el reverso: uno de sus dos electrodos está limpio y el otro, verde y comido por la corrosión.">
+              <figcaption><span class="bitacora-numero">1</span><strong>Un electrodo corroído</strong>La primera sonda
+                (YL-69) estuvo con corriente todo el tiempo. Uno de sus electrodos se disolvió por electrólisis y quedó
+                verde. Sus mediciones derivaron hacia «mojado» y dieron un aviso falso de exceso de agua.</figcaption>
+            </figure>
+          </li>
+          <li class="bitacora-paso">
+            <figure>
+              <img src="{{ url_for('static', filename='img/hallazgo-2-puente-3v3.webp') }}" width="800" height="600" loading="lazy"
+                   decoding="async" alt="Placa base morada del ESP32 con el puente amarillo de voltaje en la posición de 3,3 V.">
+              <figcaption><span class="bitacora-numero">2</span><strong>El voltaje correcto</strong>El puente de la placa
+                estuvo parte del tiempo en 5V, más de lo que leen los pines del ESP32. Lo dejamos en 3.3V y lo sumamos a
+                una lista de verificación que revisamos antes de enchufar.</figcaption>
+            </figure>
+          </li>
+          <li class="bitacora-paso">
+            <figure>
+              <img src="{{ url_for('static', filename='img/hallazgo-3-sonda-nueva.webp') }}" width="800" height="600" loading="lazy"
+                   decoding="async" alt="Maceta con plantas de tomate; entre la tierra se ve el conector de la sonda nueva con su cable rojo y azul.">
+              <figcaption><span class="bitacora-numero">3</span><strong>Sonda nueva, datos marcados</strong>Instalamos
+                una sonda DFRobot y la calibramos con la tierra saturada de agua. Las mediciones de la sonda dañada no
+                se borraron: quedaron marcadas y ya no cuentan para los avisos ni los gráficos.</figcaption>
+            </figure>
+          </li>
+        </ol>
+        <aside class="aprendizaje">
+          {{ icono('chip') }}
+          <div>
+            <h3>Lo que aprendimos: para el piloto, una sonda capacitiva</h3>
+            <p>Las sondas resistivas, como la YL-69 y la DFRobot, hacen pasar corriente por la tierra y con el tiempo
+              se corroen. Encenderlas solo al medir frena el daño, pero no lo evita. Por eso, para el piloto buscamos una
+              sonda capacitiva, con electrodos aislados que no tocan la tierra. Mientras tanto, probamos cada sensor
+              aparte antes de montarlo y registramos cada cambio de sonda.</p>
           </div>
         </aside>
       </div>

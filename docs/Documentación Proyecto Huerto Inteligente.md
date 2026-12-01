@@ -225,6 +225,11 @@ Estos criterios complementan los de la sección 2.3 con métricas medibles en el
 | CQ-08 | Estabilidad del nodo | Funcionamiento continuo sin reinicios inesperados | ≥ 7 días en exterior | Registro de reinicios del ESP32 durante la prueba |
 | CQ-09 | Comprensibilidad | Proporción de estudiantes que interpreta correctamente el estado de una cama sin explicación previa | ≥ 80 % (tamaño del grupo por definir) | Prueba breve con estudiantes del colegio |
 
+**Estado de CQ-01 y CQ-08 al 30-11-2026 (prototipo, Cama A):**
+
+- **CQ-01 (exactitud):** aún **no medida**. El % de humedad del prototipo es una escala calibrada entre dos puntos (seco y mojado), no un contenido volumétrico de agua, así que la comparación con pesaje de muestras sigue pendiente. Lo aprendido: la calibración debe hacerse **en la tierra de la cama** y no en un vaso con agua (en la Cama A, la tierra saturada marcó 2154 mV y el agua de la llave 1408 mV), y una sonda corroída deriva hacia «mojado» sin riego, lo que invalida cualquier medición de exactitud ([hallazgo](hallazgo_corrosion_y_voltaje.md)).
+- **CQ-08 (estabilidad):** aún **no medida**. La prueba de 7 días se hará con la sonda definitiva instalada y sin manipularla; los días con cambios de sonda o con la maceta movida no cuentan (quedan marcados en la base de datos).
+
 ### 5.1 Desempeño del modelo predictivo
 
 El prototipo no incluye un modelo de aprendizaje automático. El único componente predictivo previsto es la estimación del tiempo que falta para que una cama llegue a su umbral de humedad, calculada con una regresión lineal sobre las últimas horas de lecturas entre riegos. Si se incorpora, se evaluará con estas métricas, y si el curso exige un modelo más complejo, se aplican las mismas métricas y la misma validación.
@@ -240,14 +245,14 @@ Las predicciones solo se calculan sobre tramos de secado entre riegos; un salto 
 
 ## 6. Matriz de trazabilidad
 
-La matriz relaciona cada requisito funcional (RF) con la historia de usuario que lo origina, los componentes que lo implementan, la iteración en que se entrega y la forma de verificarlo. Todas las historias están cubiertas por al menos un requisito, y todos los requisitos por al menos un componente. Todos los componentes están por desarrollar.
+La matriz relaciona cada requisito funcional (RF) con la historia de usuario que lo origina, los componentes que lo implementan, la iteración en que se entrega y la forma de verificarlo. Todas las historias están cubiertas por al menos un requisito, y todos los requisitos por al menos un componente. El estado de RF-01 y RF-02 se actualizó el 30-11-2026 con el prototipo de la Cama A; el de los demás requisitos se revisará al cierre del prototipo.
 
 Los componentes siguen la arquitectura vigente: un nodo ESP32 por cama (sensores de suelo, ADS1115, BH1750, BME280, LED RGB y firmware), un equipo central en el huerto (broker MQTT, procesamiento y alertas, base de datos local, tablero web y pantalla LED) y, en la iteración 2, la nube (sincronizador, API, limpieza de datos, base de datos histórica y respaldo) con la app móvil y el dashboard web.
 
 | RF | Requisito funcional | Historia | Verificación | Estado |
 | --- | --- | --- | --- | --- |
-| RF-01 | Medir la humedad del suelo de cada cama | HU-01, HU-02 | CQ-01 | Por desarrollar |
-| RF-02 | Calibrar los sensores y convertir la lectura a porcentaje | HU-01 | CQ-01 | Por desarrollar |
+| RF-01 | Medir la humedad del suelo de cada cama | HU-01, HU-02 | CQ-01 | En prototipo (Cama A): sonda resistiva temporal; ver 6.1 y 6.2 |
+| RF-02 | Calibrar los sensores y convertir la lectura a porcentaje | HU-01 | CQ-01 | En prototipo: calibración de dos puntos en los dos sentidos, por sensor y por período (historial de sensores); CQ-01 pendiente |
 | RF-03 | Medir temperatura y humedad del aire | HU-03, HU-05 | HU-03, criterios 1 y 2 | Por desarrollar |
 | RF-04 | Medir la luz y acumular las horas de luz directa del día | HU-04 | HU-04, criterios 1 a 3 | Por desarrollar |
 | RF-05 | Validar y limpiar las lecturas | HU-01 | HU-01, criterio 2 | Por desarrollar |
@@ -263,6 +268,28 @@ Los componentes siguen la arquitectura vigente: un nodo ESP32 por cama (sensores
 | RF-15 | Estimar la tendencia de humedad y el tiempo hasta el umbral | Historia propuesta de tendencia (Could, aún no incorporada) | CQ-10 a CQ-13 | Por desarrollar |
 
 RF-09 y RF-15 no se originan en las cinco historias actuales; RF-09 es necesario para que las alertas funcionen y RF-15 depende de que se incorpore la historia de tendencia.
+
+### 6.1 Hardware: prototipo, temporal y piloto
+
+| Parte | Hardware del prototipo (27 al 30-11-2026) | Hardware temporal (desde el 30-11-2026) | Hardware del piloto (previsto) |
+| --- | --- | --- | --- |
+| Humedad del suelo | YL-69 + LM393, resistiva, alimentada siempre: **retirada por corrosión** | DFRobot Moisture Sensor V2, resistiva, alimentada siempre (se corroerá: medida temporal). Pedida: sonda de varillas de acero inoxidable + módulo HD-38, resistiva, encendida solo al medir | Sonda **capacitiva** (electrodos aislados) o industrial 4-20 mA / RS485 |
+| Aire | DHT11 | DHT11 | Sensor que mida bajo 0 °C (BME280 o SHT31) dentro del protector solar |
+| Luz | — | KY-018 (luz relativa): dañada, sin conectar. Pedidos: BH1750 | BH1750 (lux) |
+| Nodo | ESP32 en placa base con pines S/V/G | ídem, con el puente de voltaje en 3.3V | ESP32 en la caja impresa con protector solar, montada en un tubo de 20 mm |
+
+**Componentes de apoyo del proyecto:**
+
+- **Banco de pruebas en Arduino Leonardo** ([banco_de_pruebas_leonardo.md](banco_de_pruebas_leonardo.md)): cada sensor se prueba solo antes de montarlo en el ESP32, para separar una falla del sensor de una falla del montaje. Sus valores (5 V, ADC de 10 bits) no sirven como calibración del ESP32 (3,3 V, 12 bits).
+- **Modelos 3D** ([hardware/3d/](../hardware/3d/)): caja del nodo, tapa y protector solar en STL, con un visor en el sitio (`/modelos`). El modelo de la cama del huerto está pendiente.
+- **Lista de verificación de montaje** ([lista_verificacion_montaje.md](lista_verificacion_montaje.md)).
+
+### 6.2 Riesgo de corrosión de las sondas resistivas
+
+| Riesgo | Evidencia | Impacto | Mitigación |
+| --- | --- | --- | --- |
+| Una sonda resistiva alimentada en forma continua se corroe por electrólisis y su lectura deriva hacia «mojado» | La YL-69 de la Cama A se corroyó en ~3 días (27 al 30-11-2026); dio un aviso falso de exceso de agua ([hallazgo](hallazgo_corrosion_y_voltaje.md)) | Datos falsos de humedad (RF-01, CQ-01), alertas falsas (CQ-05) y pérdida de la sonda | 1) Encender la sonda solo al medir (GPIO, directo o con transistor); 2) el nodo avisa al arrancar si una resistiva queda alimentada fija; 3) cada cambio de sonda se registra y las lecturas dañadas se marcan sin borrarlas; 4) para el piloto, sonda **capacitiva** |
+| Voltaje equivocado en la placa base (puente en 5V) | La YL-69 saturó el ADC (3160 mV) | Calibración inválida y riesgo de dañar el ESP32 | Puente en 3.3V antes de enchufar (lista de verificación) |
 
 
 ## Fuentes y limitaciones

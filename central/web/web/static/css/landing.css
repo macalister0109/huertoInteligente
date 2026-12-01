@@ -236,16 +236,7 @@ p { margin: 0 0 0.9rem; }
 .aviso-config { margin-top: 1rem; font-size: 0.85rem; color: #92400e; background: #fffbeb; border: 1px dashed #f59e0b;
   border-radius: 10px; padding: 0.6rem 0.9rem; }
 
-/* --------------------------------------------------------------- pie */
-.pie { background: #0b1f3f; color: #cbd5e1; padding: 2rem 0; font-size: 0.92rem; }
-.pie-grilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem 3rem; align-items: start; }
-.pie-marca { display: flex; gap: 0.9rem; align-items: flex-start; }
-.pie-marca p { margin: 0; display: flex; flex-direction: column; gap: 0.3rem; }
-.pie strong { color: #fff; font-size: 1.1rem; }
-.pie-datos { margin: 0; display: grid; gap: 0.7rem; }
-.pie-datos dt { color: #86efac; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
-.pie-datos dd { margin: 0.1rem 0 0; }
-@media (max-width: 760px) { .pie-grilla { grid-template-columns: minmax(0, 1fr); } }
+/* El pie de página está en comun.css (lo comparten las dos plantillas) */
 
 /* Acceso a las camas en vivo (secundario: el botón principal sigue siendo sumarse) */
 .acciones-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; }
