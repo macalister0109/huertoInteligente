@@ -124,7 +124,7 @@ reemplazarla.
 | --- | --- |
 | 27-11-2026, ~17:18 | Instalación de la YL-69 con VCC fijo (`SUELO_ALIM_GPIO -1`). Parte del tiempo, puente en 5V. |
 | 28-11-2026 | La humedad sube de 67 % a 79 % en 24 h **sin riego** (~1700 → ~1422 mV). Aviso **falso** de «exceso de agua». |
-| 30-11-2026, ~10:12 | Se saca la YL-69: un electrodo corroído y verde. Se reemplaza por la DFRobot V2 en el GPIO 25: no enciende (~142 mV). |
+| 30-11-2026, ~10:12 | El lunes, al llegar, se encuentra la YL-69 con un electrodo corroído y verde. La sonda quedó sin supervisión desde el viernes: no se sabe en qué momento del fin de semana se dañó; los datos muestran la deriva desde el 28-11. Se reemplaza por la DFRobot V2 en el GPIO 25: no enciende (~142 mV). |
 | 30-11-2026, ~11:22 en adelante | Cables dupont defectuosos; prueba en el Leonardo; DFRobot con VCC fijo; calibrada en el banco (142 / 1408 mV). KY-018 dañada. Puente en 3.3V. |
 | 30-11-2026, ~17:15 | DFRobot instalada en la maceta; maceta llenada de agua (riego detectado 17:21). |
 | 30-11-2026, 17:34–18:10 | Cambio de posición de la planta: tramo excluido. |
