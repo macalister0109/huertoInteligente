@@ -138,6 +138,11 @@ def test_pagina_de_contexto_del_huerto(cliente):
     assert len(fotos) == 4
     for foto in fotos:
         assert cliente.get(foto).status_code == 200
+    # Galería del recorrido por el espacio: cada foto existe y lleva texto alternativo
+    fotos = re.findall(r'<img src="(/static/img/espacio-[^"]+\.webp)"[^>]*alt="([^"]+)"', texto)
+    assert len(fotos) == 13
+    for foto, alt in fotos:
+        assert alt and cliente.get(foto).status_code == 200
     # Todas las páginas públicas llevan el botón al formulario de la portada
     for pagina in ("/montaje", "/contexto", "/equipo"):
         assert 'href="/#sumate"' in cliente.get(pagina).get_data(as_text=True)

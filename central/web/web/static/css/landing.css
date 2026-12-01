@@ -368,6 +368,14 @@ p { margin: 0 0 0.9rem; }
   .galeria figure:last-child { grid-column: span 2; }
 }
 .seccion-clara .galeria figure, .seccion-clara .datos-rapidos div { background: var(--crema); }
+/* Galería del recorrido: columnas tipo mosaico, cada foto con su proporción (verticales y horizontales) */
+.galeria-recorrido { columns: 3 280px; column-gap: 1.2rem; }
+.galeria-recorrido figure { margin: 0 0 1.2rem; break-inside: avoid; background: #fff; border: 1px solid var(--borde);
+  border-radius: var(--radio); overflow: hidden; }
+.galeria-recorrido a { display: block; }
+.galeria-recorrido img { display: block; width: 100%; height: auto; transition: transform 0.2s; }
+.galeria-recorrido a:hover img, .galeria-recorrido a:focus-visible img { transform: scale(1.02); }
+.galeria-recorrido figcaption { padding: 0.6rem 1rem 0.8rem; font-size: 0.9rem; color: #334155; }
 /* Llamados centrados con dos acciones */
 .acciones-centradas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem 1.6rem;
   margin: 1.5rem 0 0; }
