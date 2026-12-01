@@ -108,6 +108,87 @@ def test_control_sin_marca_la_misma_lectura_si_alerta(huerto, bd):
 
 
 # ---------------------------------------------------------------------------
+# Sonda fuera de calibración (01-12-2026): 2182 mV con «mojado» en 1408
+# ---------------------------------------------------------------------------
+
+def test_sonda_fuera_de_calibracion_pide_revisarla_en_vez_de_marcar_100(huerto, bd):
+    cama = huerto.crear_cama("cama-a", "Cama A")             # tomate: ideal 30 % a 70 %
+    periodo(bd, "suelo", "dfrobot_v2", FIJA, seco=142, mojado=1408)
+    # Suelo de verdad muy mojado (100 %, dentro del margen): alerta de encharcado
+    enviar(huerto, FIJA + 5 * MIN, suelo_mv=1500)
+    assert len(huerto.alertas(cama, "suelo_encharcado")) == 1
+    assert huerto.estado("cama-a")["color"] == "rojo"
+
+    # Se suelta el GND: la sonda marca 2182 mV, imposible con esta calibración
+    r = enviar(huerto, FIJA + 10 * MIN, suelo_mv=2182)
+    fila = lectura(bd, r.lectura_id)
+    assert fila["suelo_prom"] is None and fila["suelo_mv"] == 2182 and fila["valida"] == 1
+    assert "suelo_calibracion" in json.loads(fila["campos_invalidos"])
+    # El encharcado no era real: se cierra, y la cama queda en gris al instante
+    assert huerto.alertas(cama, "suelo_encharcado")[0]["estado"] == "resuelta"
+    estado = huerto.estado("cama-a")
+    assert estado["color"] == "gris"
+    assert estado["mensaje"] == "Revisar la sonda de suelo: mide fuera de su calibración"
+    actual = repo.lectura_actual(bd, cama)
+    assert sensores.aviso_suelo(bd, "cama-a", actual) == "Revisar sonda"
+    assert huerto.tarjeta("cama-a")["lectura"]["suelo_aviso"] == "Revisar sonda"
+
+    # Se arregla el cable: vuelve a medir bien y la cama sale del gris
+    enviar(huerto, FIJA + 15 * MIN, suelo_mv=775)
+    assert huerto.estado("cama-a")["color"] == "verde"
+
+
+def test_por_https_la_sonda_fuera_de_calibracion_tambien_cierra_el_encharcado(huerto, bd):
+    """Camino del ESP32 en el servidor: la web guarda la lectura y avisa al procesador."""
+    from procesador import ingreso
+    cama = huerto.crear_cama("cama-a", "Cama A")
+    periodo(bd, "suelo", "dfrobot_v2", FIJA, seco=142, mojado=1408)
+
+    def por_api(medido_en, mv):
+        cuerpo = {"nodo_id": "cama-a", "seq": int(medido_en.timestamp()) % 100000,
+                  "medido_en": medido_en.strftime("%Y-%m-%dT%H:%M:%SZ"), "temp": 21.0,
+                  "hum_aire": 60.0, "suelo_mv": mv, "suelo_sensor": "dfrobot_v2"}
+        huerto.reloj.t = medido_en + timedelta(seconds=2)
+        r = ingreso.guardar_lectura(bd, "cama-a", json.dumps(cuerpo).encode(), huerto.reloj.t,
+                                    huerto.proc.cfg)
+        bd.commit()
+        return huerto.proc.procesar_lectura_guardada(r.lectura_id)
+
+    por_api(FIJA + 5 * MIN, 1500)
+    assert len(huerto.alertas(cama, "suelo_encharcado")) == 1
+    por_api(FIJA + 10 * MIN, 2182)
+    assert huerto.alertas(cama, "suelo_encharcado")[0]["estado"] == "resuelta"
+    assert huerto.estado("cama-a")["color"] == "gris"
+
+
+def test_recalibrar_marca_y_desmarca_las_lecturas_guardadas(huerto, bd):
+    cama = huerto.crear_cama("cama-a", "Cama A")
+    # Con una calibración muy amplia, 2182 mV es un % normal
+    periodo(bd, "suelo", "dfrobot_v2", FIJA, seco=142, mojado=3000)
+    # (primero la normal: una bajada de 71 % a 22 % en 1 min se descartaría por salto)
+    normal_id, fuera_id = [enviar(huerto, FIJA + (5 + i) * MIN, suelo_mv=mv).lectura_id
+                           for i, mv in enumerate((775, 2182))]
+    assert lectura(bd, fuera_id)["suelo_prom"] == 71.4
+
+    p = sensores.periodo_actual(bd, "cama-a")
+    sensores.guardar_calibracion(bd, p.id, sensores.crear(142, 1408))
+    sensores.recalcular_periodo(bd, cama, sensores.periodo_actual(bd, "cama-a"))
+    bd.commit()
+    fuera, normal = lectura(bd, fuera_id), lectura(bd, normal_id)
+    assert fuera["suelo_prom"] is None
+    assert json.loads(fuera["campos_invalidos"])["suelo_calibracion"]["valor"] == 2182
+    assert normal["suelo_prom"] == 50.0 and normal["campos_invalidos"] is None
+
+    # Volver a la calibración amplia la revive y le quita la marca
+    sensores.guardar_calibracion(bd, p.id, sensores.crear(142, 3000))
+    sensores.recalcular_periodo(bd, cama, sensores.periodo_actual(bd, "cama-a"))
+    bd.commit()
+    revivida = lectura(bd, fuera_id)
+    assert revivida["suelo_prom"] == 71.4
+    assert "suelo_calibracion" not in json.loads(revivida["campos_invalidos"] or "{}")
+
+
+# ---------------------------------------------------------------------------
 # Luz relativa (KY-018): % con la calibración del período
 # ---------------------------------------------------------------------------
 

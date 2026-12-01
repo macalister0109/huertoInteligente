@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 import pymysql
 
 from comun import mensajes, sensores
+from comun.calibracion import CLAVE_FUERA_CALIBRACION
 from comun.config import Config
 from comun.db import ERRORES_CONEXION, ahora_utc
 from comun.rangos import rango_efectivo
@@ -32,7 +33,7 @@ from .reglas import ABRIR, ACTUALIZAR, RESOLVER, Decision
 from .reglas.estado import AlertaResumen, Estado, calcular_estado, sensores_sin_datos
 from .reglas.luz import (DiaLuz, calcular_luz, evaluar_poca_luz, fecha_local, limites_dia,
                          limites_sol)
-from .reglas.suelo import evaluar_suelo
+from .reglas.suelo import ENCHARCADO, SECO, evaluar_suelo
 from .reglas.temperatura import evaluar_temperatura, inicio_racha_sobre_maximo
 from .sincronizador import Sincronizador, SincronizadorNulo
 
@@ -53,6 +54,11 @@ TOPICO_LECTURA_API = "huerto/central/lectura"
 
 SENSOR_SIN_DATOS = "sensor_sin_datos"
 DIAS_MAX_CIERRE = 30          # no recalcula más atrás que esto
+
+
+def suelo_fuera_calibracion(invalidos) -> bool:
+    """¿La lectura trae la marca de sonda de suelo fuera de calibración?"""
+    return isinstance(invalidos, dict) and CLAVE_FUERA_CALIBRACION in invalidos
 
 
 @dataclass
@@ -164,7 +170,8 @@ class Procesador:
             seq=fila["seq"], medido_en=fila["medido_en"], valida=bool(fila["valida"]),
             motivo=fila["motivo_invalida"],
             suelo_prom=None if fila["suelo_prom"] is None else float(fila["suelo_prom"]),
-            temp=None if fila["temp"] is None else float(fila["temp"]))
+            temp=None if fila["temp"] is None else float(fila["temp"]),
+            invalidos=fila.get("campos_invalidos") or {})
         return self._despues_de_guardar(cama, lectura, lectura_id, ahora)
 
     def _despues_de_guardar(self, cama: dict, lectura, lectura_id: int,
@@ -240,7 +247,8 @@ class Procesador:
             lectura = SimpleNamespace(
                 medido_en=actual["medido_en"],
                 suelo_prom=None if actual["suelo_prom"] is None else float(actual["suelo_prom"]),
-                temp=None if actual["temp"] is None else float(actual["temp"]))
+                temp=None if actual["temp"] is None else float(actual["temp"]),
+                invalidos=actual.get("campos_invalidos") or {})
             nuevas = self._aplicar(cama_id, self._evaluar_alertas(cama, lectura), ahora, ahora)
         self.conn.commit()
         self.cerrar_dias_luz(cama, ahora)
@@ -266,6 +274,10 @@ class Procesador:
         if lectura.suelo_prom is not None:
             decisiones += evaluar_suelo(cama["nombre"], lectura.suelo_prom, rango, abiertas,
                                         self.cfg.histeresis_suelo)
+        elif suelo_fuera_calibracion(getattr(lectura, "invalidos", None)):
+            # La sonda mide algo imposible: sus «seco» o «encharcado» tampoco eran reales
+            decisiones += [Decision(RESOLVER, tipo, "suelo") for tipo in (SECO, ENCHARCADO)
+                           if tipo in abiertas]
         if lectura.temp is not None:
             inicio_racha = None
             if rango.temp_max is not None and lectura.temp > rango.temp_max:
@@ -327,6 +339,9 @@ class Procesador:
         sin_datos = sensores_sin_datos(ultimas, primera, ahora, self.cfg.minutos_sin_datos_gris,
                                        self.cfg.lista_sensores_requeridos)
 
+        actual = repo.lectura_actual(self.conn, cama["id"]) if primera else None
+        fuera = bool(actual) and suelo_fuera_calibracion(actual.get("campos_invalidos"))
+
         abiertas = repo.alertas_abiertas(self.conn, cama["id"])
         decisiones: list[Decision] = []
         if rango.configurado:
@@ -349,7 +364,7 @@ class Procesador:
             [AlertaResumen(a["tipo"], a["variable"],
                            None if a["valor_actual"] is None else float(a["valor_actual"]))
              for a in abiertas],
-            rango)
+            rango, suelo_fuera_calibracion=fuera)
 
         anterior = self.estados.get(cama["id"])
         cambio = anterior is None or (anterior[0], anterior[1]) != (estado.color, estado.mensaje)

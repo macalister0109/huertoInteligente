@@ -25,7 +25,8 @@ def test_la_pagina_principal_es_la_del_proyecto(cliente):
                     "dos etapas claras", "Compromisos de calidad", "Quiero ser parte del piloto smartYusChaMau"):
         assert seccion in html
     # El dato del 33 % / 32 % va con su fuente y su alcance
-    assert "Trees.com (enero de 2022)" in html and "evidencia indirecta" in html
+    texto = " ".join(html.split())
+    assert "Encuesta de Trees.com</a> (7 y 8 de enero de 2022" in texto and "evidencia indirecta" in texto
     assert 'href="/tablero"' in html and "Ver las mediciones reales en vivo" in html
     # Sin códigos internos de ingeniería a la vista del visitante
     assert "HU-0" not in html and "Meta CQ" not in html
@@ -46,7 +47,9 @@ def test_la_direccion_anterior_redirige_al_inicio(cliente):
 def test_pagina_sin_recursos_externos(cliente):
     """Carga rápida, funciona sin internet y respeta la CSP (script-src 'self')."""
     html = cliente.get("/").get_data(as_text=True)
-    assert not re.search(r'(src|href)="https?://', html)
+    # Nada se carga desde afuera (scripts, estilos, imágenes); los enlaces <a> a una fuente sí se permiten
+    assert not re.search(r'src="https?://', html)
+    assert not re.search(r'<link[^>]+href="https?://', html)
     assert "<style" not in html and "onclick" not in html and "<script>" not in html
     for ruta in ("/static/css/landing.css", "/static/js/landing.js", "/static/img/logo-smartyuschamau-96.webp"):
         assert cliente.get(ruta).status_code == 200
@@ -122,7 +125,45 @@ def test_seccion_del_equipo(cliente):
         assert nombre in html
     texto = " ".join(html.split())
     assert "Universidad Andrés Bello" in texto and "Proyecto Integrador de Ingeniería de Software" in texto
-    assert "especialidad de Gastronomía" in texto and "¿Por qué «smartYusChaMau»?" in texto
+    assert "especialidad de Gastronomía" in texto
+
+
+def test_historia_del_proyecto(cliente):
+    """La historia sale de contenido/historia.json: un bloque por título, en orden."""
+    r = cliente.get("/equipo")
+    assert r.status_code == 200
+    texto = " ".join(r.get_data(as_text=True).split())
+    titulos = ["Cómo nació la idea y el nombre", "Un proyecto que buscaba un lugar real", "Un espacio con historia",
+               "El problema que vimos", "Medir en vez de adivinar", "Cómo nació el nombre",
+               "Articulación con el colegio", "Lo que aún falta saber", "Fuentes"]
+    posiciones = [texto.index(t) for t in titulos]
+    assert posiciones == sorted(posiciones)
+    # Línea de tiempo del nombre: lista ordenada de 3 pasos, sin imágenes con texto
+    linea = re.search(r'<ol class="linea-nombre">(.*?)</ol>', texto).group(1)
+    assert linea.count("<li") == 3 and "<img" not in linea
+    assert "Huerto inteligente educacional ambiental" in linea and "smartYusChaMau" in linea
+    # El proyecto es del equipo del magíster, no del colegio
+    assert "aporte del equipo del magíster al colegio" in texto
+    # Qué significa YusChaMau: «gracias» en aymara, mapuche y rapanui
+    assert "<strong>Yus</strong>pagara en aymara" in texto and "<strong>Mau</strong>ruru en rapanui" in texto
+    assert "Programación" not in texto
+    # Fuentes con enlace a su versión pública, y sin la encuesta comercial
+    for autor in ("Blair, D. (2009)", "Huys, N. et al. (2017)", "Yu, F. (2012)"):
+        assert autor in texto
+    assert texto.count('rel="noopener"><cite>') == 3
+    assert "Trees.com" not in texto
+    # El texto se escapa: ** se convierte en negrita, nunca en HTML crudo
+    assert "<strong>aporte del equipo del magíster al colegio</strong>" in texto and "**" not in texto
+
+
+def test_contenido_escapa_html():
+    from web.contenido import con_formato
+    assert str(con_formato("<b>x</b> y **z**")) == "&lt;b&gt;x&lt;/b&gt; y <strong>z</strong>"
+
+
+def test_portada_enlaza_la_encuesta_de_trees(cliente):
+    texto = " ".join(cliente.get("/").get_data(as_text=True).split())
+    assert 'href="https://www.prweb.com/releases/trees-com-survey' in texto
 
 
 def test_pagina_de_contexto_del_huerto(cliente):
@@ -133,11 +174,21 @@ def test_pagina_de_contexto_del_huerto(cliente):
     for dato in ("desde 2019", "Sector El Castillo", "Raíces precolombinas", "Periodo criollo", "Cocina del futuro",
                  "Casa Común", "compostan", "¿Por qué decidimos trabajar en este contexto?"):
         assert dato in texto
+    # Qué significa el nombre (según el profesor Alberto Gutiérrez Escanilla)
+    assert "quiere decir <strong>«gracias»</strong>" in texto and "<strong>Cha</strong>ltu en mapuche" in texto
     # Fotos de la Semana TP: sin primeros planos de estudiantes, con texto alternativo
     fotos = re.findall(r'src="(/static/img/semana-tp-[^"]+\.webp)"', texto)
     assert len(fotos) == 4
     for foto in fotos:
         assert cliente.get(foto).status_code == 200
+    # Galería del recorrido por el espacio: cada foto existe y lleva texto alternativo
+    fotos = re.findall(r'<img src="(/static/img/espacio-[^"]+\.webp)"[^>]*alt="([^"]+)"', texto)
+    assert len(fotos) == 13
+    for foto, alt in fotos:
+        assert alt and cliente.get(foto).status_code == 200
+    # …en un carrusel; al tocarlas se abren en el visor (galeria.js, script externo por la CSP)
+    assert 'class="carrusel"' in texto and '<dialog class="visor"' in texto
+    assert cliente.get("/static/js/galeria.js").status_code == 200
     # Todas las páginas públicas llevan el botón al formulario de la portada
     for pagina in ("/montaje", "/contexto", "/equipo"):
         assert 'href="/#sumate"' in cliente.get(pagina).get_data(as_text=True)

@@ -2,8 +2,8 @@
 
 import pytest
 
-from comun.calibracion import (Calibracion, CalibracionLuz, crear_luz, de_cama, porcentaje,
-                              porcentaje_luz, validar, validar_luz)
+from comun.calibracion import (Calibracion, CalibracionLuz, crear_luz, de_cama, fuera_de_calibracion,
+                              porcentaje, porcentaje_luz, validar, validar_luz)
 
 CAMA_A = Calibracion(seco_mv=3160, mojado_mv=980)
 
@@ -71,6 +71,30 @@ def test_porcentaje_con_mas_agua_mas_mv(mv, esperado):
 
 def test_el_sentido_lo_dice_la_calibracion():
     assert DFROBOT.mas_agua_mas_mv and not CAMA_A.mas_agua_mas_mv
+
+
+# ------------------------------------- lecturas fuera de la calibración
+
+@pytest.mark.parametrize("mv, fuera", [
+    (2182, True),      # caso real del 01-12-2026: muy por encima de «mojado» (1408)
+    (1724, False),     # 1408 + 25 % de la escala (316,5): todavía cabe
+    (1725, True),
+    (1500, False),     # algo más húmeda que el vaso de agua: ruido normal, 100 %
+    (0, False),        # 142 − 316,5 < 0: por debajo no hay mV posibles fuera
+    (None, False),
+])
+def test_fuera_de_calibracion_dfrobot(mv, fuera):
+    assert fuera_de_calibracion(mv, DFROBOT) is fuera
+
+
+@pytest.mark.parametrize("mv, fuera", [(3700, False), (3710, True), (500, False), (430, True)])
+def test_fuera_de_calibracion_yl69_en_los_dos_sentidos(mv, fuera):
+    # YL-69: seco 3160, mojado 980; margen 545 mV -> válido entre 435 y 3705
+    assert fuera_de_calibracion(mv, CAMA_A) is fuera
+
+
+def test_sin_calibracion_nunca_esta_fuera():
+    assert fuera_de_calibracion(2182, None) is False
 
 
 def test_validar_acepta_seco_menor_que_mojado():

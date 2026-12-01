@@ -26,6 +26,10 @@ SIMILAR_TEMP_C = 2.0          # error del DHT11
 SIMILAR_HUM_PTS = 5.0         # error del DHT11
 CALOR_DELTA_C = 5.0           # cama 5 °C o más sobre el exterior…
 CALOR_RADIACION_WM2 = 600.0   # …con radiación alta (sol fuerte)
+# Lluvia mínima para avisar. Los modelos (Open-Meteo) entregan restos como 0,05 mm
+# en pleno sol (visto el 01-12-2026: 29 °C, 35 % HR, 818 W/m²). 0,2 mm es la
+# resolución típica de un pluviómetro: por debajo es solo «traza», no lluvia.
+LLUVIA_MIN_MM = 0.2
 
 
 @dataclass(frozen=True)
@@ -108,7 +112,7 @@ def sugerencias(temp: Optional[Diferencia], ref: Optional[ClimaReferencia]) -> l
     if (temp is not None and ref is not None and ref.radiacion_wm2 is not None
             and temp.delta >= CALOR_DELTA_C and ref.radiacion_wm2 >= CALOR_RADIACION_WM2):
         textos.append("Posible acumulación de calor: revisa sombra y ventilación.")
-    if ref is not None and ref.precipitacion_mm is not None and ref.precipitacion_mm > 0:
+    if ref is not None and ref.precipitacion_mm is not None and ref.precipitacion_mm >= LLUVIA_MIN_MM:
         textos.append("Está lloviendo en la zona: revisa la humedad antes de regar.")
     return textos
 

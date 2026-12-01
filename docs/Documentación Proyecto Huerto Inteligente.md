@@ -8,7 +8,7 @@
 
 Los huertos escolares y comunitarios se usan como recurso pedagógico: permiten que los estudiantes aprendan ciencias, alimentación y trabajo en equipo de forma práctica. La revisión de Blair (2009) encontró que nueve de 12 estudios cuantitativos reportaron efectos positivos significativos en pruebas de rendimiento, incluidas las de ciencias, y que los estudios cualitativos asocian el huerto con mayor motivación, orgullo por la escuela y trabajo en equipo. La propia autora advierte limitaciones metodológicas en esa literatura.
 
-Este proyecto se desarrolla para un colegio con huerto comunitario, aún por definir, que cuenta con acceso a internet. Los usuarios son los estudiantes que participan del cuidado del huerto y los docentes que lo coordinan.
+Este proyecto lo desarrolla un equipo de estudiantes del Magíster en Ingeniería en Informática de la Universidad Andrés Bello (asignatura Proyecto Integrador de Ingeniería de Software), no el colegio. El contexto real es el huerto del **Colegio Marista Marcelino Champagnat de La Pintana**, en su espacio **YusChaMau**: un proyecto del colegio que nació en 2019 junto con la especialidad de Gastronomía y une el huerto con el taller de cocina, el restaurante pedagógico y el compostaje ([informe de contexto](informe-contexto-huerto-yuschamau-cmch.md)). Uno de los integrantes del equipo trabaja en el colegio y propuso el espacio como marco de trabajo. El colegio cuenta con acceso a internet. Los usuarios previstos son los estudiantes que participan del cuidado del huerto y los docentes que lo coordinan, en especial la especialidad de Gastronomía, que cuida el huerto durante todo el año, incluido el verano. Por ahora el colegio no participa en el desarrollo: el equipo construye el producto mínimo viable.
 
 ### 1.2 Descripción del problema
 
@@ -68,7 +68,7 @@ Desarrollar un sistema IoT de bajo costo que monitoree la humedad del suelo, la 
 
 ## 3. Alcance del proyecto
 
-El alcance corresponde a un primer prototipo funcional para un huerto escolar comunitario, en un colegio por definir que cuenta con acceso a internet. Los usuarios son los estudiantes que cuidan el huerto y los docentes que lo coordinan. La priorización usa el método MoSCoW y se centra en tres variables: humedad del suelo, temperatura y luz. La humedad tiene prioridad máxima porque el riego es la decisión más crítica del cultivo.
+El alcance corresponde a un primer prototipo funcional para el huerto escolar del Colegio Marista Marcelino Champagnat de La Pintana (espacio YusChaMau), que cuenta con acceso a internet. Los usuarios son los estudiantes que cuidan el huerto y los docentes que lo coordinan. La priorización usa el método MoSCoW y se centra en tres variables: humedad del suelo, temperatura y luz. La humedad tiene prioridad máxima porque el riego es la decisión más crítica del cultivo.
 
 ### 3.1 Alcance incluido
 
@@ -100,7 +100,7 @@ Estas funcionalidades quedan como líneas de evolución para una etapa posterior
 
 ### 3.3 Supuestos y restricciones
 
-- El colegio piloto, su zona climática y sus cultivos están por definir. Los rangos ideales de temperatura, humedad y luz (por ejemplo, 15 °C a 30 °C y 6 h o más de luz para el tomate) son valores de ejemplo y deben confirmarse con fichas de cultivo de INIA o INDAP y ajustarse a la zona.
+- El colegio piloto es el Colegio Marista Marcelino Champagnat de La Pintana (Región Metropolitana). Sus cultivos para el piloto están por acordar; la Cama A del prototipo tiene tomate. Los rangos ideales de temperatura, humedad y luz (por ejemplo, 15 °C a 30 °C y 6 h o más de luz para el tomate) son valores de ejemplo y deben confirmarse con fichas de cultivo de INIA o INDAP y ajustarse a la zona.
 - El colegio cuenta con acceso a internet, necesario solo a partir de la iteración 2.
 - La validación se limita a un colegio; los resultados no son extrapolables sin pruebas adicionales.
 - Los períodos sin clases (fines de semana y vacaciones) dejan el huerto sin supervisión directa. La iteración 1 no los cubre, porque la pantalla solo sirve si hay alguien presente; las alertas móviles de la iteración 2 son la mitigación prevista.
@@ -108,7 +108,7 @@ Estas funcionalidades quedan como líneas de evolución para una etapa posterior
 
 ### 3.4 Próximos pasos
 
-1. Definir el colegio piloto: zona climática, calendario escolar, conectividad, energía y ubicación de la pantalla.
+1. ~~Definir el colegio piloto~~: definido (Colegio Marista Marcelino Champagnat, espacio YusChaMau). Falta acordar con el colegio el calendario escolar, la energía y la ubicación de la pantalla.
 2. Acordar con el docente responsable los cultivos, los rangos ideales y el nivel de lectura esperado de los estudiantes.
 3. Prototipar el nodo de humedad.
 4. Probar el sistema en el huerto piloto.
@@ -299,5 +299,5 @@ La evidencia citada proviene de EE. UU. y Bélgica; no se encontró evidencia ch
 1. Blair, D. (2009). [The child in the garden: an evaluative review of the benefits of school gardening](https://eepro.naaee.org/research/eeresearch/child-garden-evaluative-review-benefits-school-gardening). *Journal of Environmental Education*, 40(2).
 2. Yu, F. (2012). [School garden sustainability: major challenges to the long-term maintenance and success of school garden programs](https://udspace.udel.edu/items/5bdc9007-8b94-479d-8108-2f0f8a736f7a). Universidad de Delaware (tesis de maestría).
 3. Huys, N. et al. (2017). [School gardens: a qualitative study on implementation practices](https://research.usq.edu.au/download/d4890a01d5891d263e573d88976746b6bfdeee924e27ce65ccb53186086fde25/289504/Huys_etal_2017_SchoolGardens_IJERPH.pdf). *International Journal of Environmental Research and Public Health*, 14, 1454.
-4. <http://Trees.com> , encuesta a 1.250 adultos de EE. UU., vía PRWeb (2022). Cifra tomada de la presentación del proyecto.
+4. Trees.com (24 de enero de 2022). [Trees.com survey finds half of new plant owners started plant keeping to relieve stress during the pandemic, but 32 percent have already quit](https://www.prweb.com/releases/trees-com-survey-finds-half-of-new-plant-owners-started-plant-keeping-to-relieve-stress-during-the-pandemic-but-32-percent-have-already-quit-824256904.html). Comunicado vía PRWeb. Encuesta en línea (Pollfish) a 1.250 adultos de EE. UU., del 7 al 8 de enero de 2022: «Among respondents who lost plants, 33 percent say that overwatering was the cause, while 32 percent say underwatering was to blame». Verificada el 01-12-2026.
 5. UConn Extension: *Houseplant Watering Recommendations*. Referencia tomada de la presentación del proyecto.

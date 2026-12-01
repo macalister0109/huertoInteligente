@@ -92,6 +92,13 @@ def test_sin_sol_fuerte_no_sugiere_sombra():
 
 def test_lluvia_en_la_zona():
     assert any("lloviendo" in s for s in sugerencias(None, ref(lluvia=1.2)))
+    assert any("lloviendo" in s for s in sugerencias(None, ref(lluvia=0.2)))
+
+
+def test_traza_de_lluvia_del_modelo_no_avisa():
+    # Caso real (01-12-2026): Open-Meteo dio 0,05 mm con 29 °C, 35 % HR y 818 W/m²
+    assert sugerencias(None, ref(temp=28.8, hum=35.0, rad=818.0, lluvia=0.05)) == []
+    assert sugerencias(None, ref(lluvia=0.1)) == []
 
 
 def test_comparar_completo():

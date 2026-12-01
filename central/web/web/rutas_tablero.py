@@ -14,7 +14,7 @@ from comun.fechas import inicio_del_dia_utc, iso, parsear_iso_utc
 from comun.analitica import repositorio as repo_analitica
 from comun.rangos import rango_efectivo
 
-from . import bd, consultas, contexto
+from . import bd, consultas, contenido, contexto
 
 bp = Blueprint("tablero", __name__)
 
@@ -57,8 +57,9 @@ def contexto_yuschamau():
 
 @bp.get("/equipo")
 def equipo():
-    """Equipo e historia: quiénes desarrollamos smartYusChaMau y de dónde viene el nombre."""
-    return render_template("equipo.html")
+    """Equipo e historia: quiénes desarrollamos smartYusChaMau y de dónde viene el nombre.
+    El texto de la historia está en contenido/historia.json."""
+    return render_template("equipo.html", historia=contenido.cargar("historia"))
 
 
 @bp.get("/tablero")

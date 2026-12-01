@@ -231,6 +231,26 @@ def test_con_calibracion_un_nodo_de_varias_sondas_sigue_con_su_promedio():
     assert validar(datos, None, T0, CFG, CAL_CAMA_A).suelo_prom == 45.0
 
 
+DFROBOT = Calibracion(seco_mv=142, mojado_mv=1408)
+
+
+def test_mv_fuera_de_la_calibracion_no_se_convierte_en_100():
+    # Caso real (01-12-2026): 2182 mV con «mojado» en 1408 marcaba 100 % todo el día
+    datos = interpretar("cama-a", mensaje_esp32(suelo_pct=None, suelo_mv=2182))
+    lv = validar(datos, None, T0, CFG, DFROBOT)
+    assert lv.suelo_prom is None and lv.suelo_mv == 2182
+    marca = lv.invalidos["suelo_calibracion"]
+    assert marca["tipo"] == "fuera_calibracion" and marca["valor"] == 2182
+    assert "revisar la sonda" in lv.motivo
+    assert lv.valida and lv.temp is not None       # el aire de la lectura sigue valiendo
+
+
+def test_mv_un_poco_sobre_mojado_sigue_siendo_100():
+    datos = interpretar("cama-a", mensaje_esp32(suelo_pct=None, suelo_mv=1500))
+    lv = validar(datos, None, T0, CFG, DFROBOT)
+    assert lv.suelo_prom == 100.0 and not lv.invalidos
+
+
 def test_con_calibracion_se_sigue_detectando_la_bajada_imposible():
     anterior = ValoresAnteriores(medido_en=T0 - timedelta(minutes=1), suelo_prom=95.0)
     datos = interpretar("cama-a", mensaje_esp32(suelo_mv=3000))    # 7,3 %: bajó 88 pts en 1 min

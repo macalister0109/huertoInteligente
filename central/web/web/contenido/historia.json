@@ -1,0 +1,87 @@
+{
+  "_ayuda": "Texto de la sección «Cómo nació la idea y el nombre» de /equipo. Se edita aquí, sin tocar la plantilla. Los párrafos son texto simple; **así** queda en negrita. No agregar datos que no estén confirmados.",
+  "titulo": "Cómo nació la idea y el nombre",
+  "bloques": [
+    {
+      "id": "lugar-real",
+      "titulo": "Un proyecto que buscaba un lugar real",
+      "parrafos": [
+        "Somos un equipo de estudiantes del **Magíster en Ingeniería en Informática de la Universidad Andrés Bello**. En la asignatura Proyecto Integrador de Ingeniería de Software quisimos construir un sistema de sensores y datos que resolviera un problema concreto, en un lugar real y no en un caso inventado.",
+        "Uno de los integrantes del equipo trabaja en el Colegio Marista Marcelino Champagnat de La Pintana y propuso su espacio YusChaMau: era el contexto real más cercano y un buen marco de trabajo para el proyecto."
+      ]
+    },
+    {
+      "id": "espacio",
+      "titulo": "Un espacio con historia",
+      "parrafos": [
+        "YusChaMau es un espacio del colegio que nació en 2019 junto con la especialidad de Gastronomía. Une el huerto con el taller de cocina, el restaurante pedagógico y el compostaje: lo que se cosecha llega a las clases prácticas.",
+        "Su nombre quiere decir **«gracias»**. Como explica el profesor Alberto Gutiérrez Escanilla, es una palabra creada con las primeras letras de «gracias» en tres lenguas de pueblos originarios de Chile: **Yus**pagara en aymara, **Cha**ltu en mapuche y **Mau**ruru en rapanui.",
+        "Este año hay además un proyecto interespecialidad, todavía en definición: los trabajos de las especialidades se enfocarán en mejorar el espacio. Los docentes de Gastronomía están de acuerdo con nuestra iniciativa."
+      ]
+    },
+    {
+      "id": "problema",
+      "titulo": "El problema que vimos",
+      "ancho": true,
+      "parrafos": [
+        "Un huerto escolar enseña mucho, pero solo si las plantas sobreviven. No partimos de una pérdida puntual: **quisimos ayudar a sostener un espacio que ya funcionaba**. En el colegio, el huerto lo cuida la especialidad de Gastronomía durante todo el año, incluido el verano, cuando en Chile las plantas crecen más y necesitan más riego. La experiencia de otros colegios muestra por qué eso cuesta:"
+      ],
+      "lista": [
+        "Los huertos escolares se asocian a mejores aprendizajes y a más motivación, aunque la propia autora de esa revisión advierte que los estudios tienen limitaciones (Blair, 2009).",
+        "Su cuidado suele depender de pocas personas sin formación agrícola, exige trabajo todo el año y en vacaciones queda sin nadie a cargo (Huys et al., 2017).",
+        "En una encuesta a programas de huertos escolares, varios se habían discontinuado; entre los desafíos más frecuentes estaban la mantención y depender de personal sin capacitación (Yu, 2012)."
+      ],
+      "cierre": "Y regar es la decisión más difícil: se puede fallar por falta o por exceso de agua, y a simple vista no siempre se nota."
+    },
+    {
+      "id": "idea",
+      "titulo": "Medir en vez de adivinar",
+      "ancho": true,
+      "parrafos": [
+        "Por eso creamos smartYusChaMau: un pequeño equipo en cada cama mide la humedad de la tierra, la temperatura y la luz, y un tablero muestra con colores si la cama está bien, si necesita atención o si no tiene datos recientes.",
+        "Los datos quedan guardados para la especialidad de Gastronomía, que cuida el huerto, y para clases de Ciencias y Matemáticas. Usamos piezas de bajo costo, y el sistema lo desarrolla el equipo del magíster para este contexto."
+      ]
+    },
+    {
+      "id": "colegio",
+      "titulo": "Articulación con el colegio",
+      "parrafos": [
+        "smartYusChaMau es un **aporte del equipo del magíster al colegio**: no lo desarrollan el colegio ni sus estudiantes. El colegio aporta el contexto real, y sus docentes y estudiantes serán los usuarios del piloto.",
+        "Por ahora el colegio no participa en el desarrollo: estamos construyendo el producto mínimo viable, ajustando los sensores y evaluando si podemos imprimir en 3D al menos una caja para proteger el circuito. El sistema busca sumar al trabajo de las especialidades para mejorar el espacio."
+      ],
+      "enlace": "Conoce el Huerto YusChaMau →"
+    }
+  ],
+  "nombre": {
+    "titulo": "Cómo nació el nombre",
+    "pasos": [
+      {"nombre": "Huerto inteligente"},
+      {"nombre": "Huerto inteligente educacional ambiental"},
+      {"nombre": "smartYusChaMau", "texto": "«YusChaMau» por el espacio del colegio y «smart» por la inteligencia aplicada al aprendizaje."}
+    ]
+  },
+  "pendiente": {
+    "titulo": "Lo que aún falta saber",
+    "texto": "Es un prototipo en marcha: la primera cama envía datos desde el 27 de noviembre de 2026, y la prueba con estudiantes, docentes y cultivos viene en las próximas etapas."
+  },
+  "fuentes": [
+    {
+      "autor": "Blair, D. (2009).",
+      "titulo": "The child in the garden: an evaluative review of the benefits of school gardening",
+      "detalle": "Journal of Environmental Education, 40(2).",
+      "url": "https://eepro.naaee.org/research/eeresearch/child-garden-evaluative-review-benefits-school-gardening"
+    },
+    {
+      "autor": "Huys, N. et al. (2017).",
+      "titulo": "School gardens: a qualitative study on implementation practices",
+      "detalle": "International Journal of Environmental Research and Public Health, 14, 1454.",
+      "url": "https://research.usq.edu.au/download/d4890a01d5891d263e573d88976746b6bfdeee924e27ce65ccb53186086fde25/289504/Huys_etal_2017_SchoolGardens_IJERPH.pdf"
+    },
+    {
+      "autor": "Yu, F. (2012).",
+      "titulo": "School garden sustainability: major challenges to the long-term maintenance and success of school garden programs",
+      "detalle": "Universidad de Delaware, tesis de maestría.",
+      "url": "https://udspace.udel.edu/items/5bdc9007-8b94-479d-8108-2f0f8a736f7a"
+    }
+  ]
+}

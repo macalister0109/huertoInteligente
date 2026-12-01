@@ -73,6 +73,16 @@ def test_api_ultima_pide_calibrar(enviar, cliente):
     assert lectura["suelo_sensor"] == "dfrobot_v2" and lectura["suelo_aviso"] == "Calibrar"
 
 
+def test_api_ultima_pide_revisar_la_sonda_fuera_de_calibracion(enviar, cliente, datos):
+    # DFRobot calibrada (seco 142, mojado 1408) que marca 2182 mV: no es un 100 % real
+    datos.consulta("""UPDATE historial_sensores SET cal_seco_mv = 142, cal_mojado_mv = 1408
+                       WHERE modelo = 'dfrobot_v2'""")
+    enviar(1, CAMBIO + MIN, mv=2182, sensor="dfrobot_v2")
+    lectura = cliente.get("/api/camas/cama-a/ultima").get_json()["lectura"]
+    assert lectura["suelo_pct"] is None and lectura["suelo_mv"] == 2182
+    assert lectura["suelo_aviso"] == "Revisar sonda"
+
+
 def test_csv_separa_los_periodos(enviar, cliente, cama):
     enviar(1, CAMBIO - 30 * MIN, mv=1609, pct=100)
     enviar(2, CAMBIO + 30 * MIN, mv=2000, sensor="dfrobot_v2")
