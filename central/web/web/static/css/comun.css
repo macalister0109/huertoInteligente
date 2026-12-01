@@ -1,0 +1,32 @@
+/* Estilos comunes a las dos plantillas (páginas públicas y aplicación):
+   la fuente Inter, servida desde el propio sitio (sin CDN: funciona sin
+   internet y se ve igual en todos los equipos), y el pie de página. */
+
+/* Inter 5.3.0 (variable, pesos 100–900, caracteres latinos), licencia SIL OFL 1.1:
+   static/fonts/inter-LICENSE-OFL.txt. Paquete npm @fontsource-variable/inter. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../fonts/inter-5.3.0-latin-wght.woff2") format("woff2-variations"),
+       url("../fonts/inter-5.3.0-latin-wght.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+                 U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --------------------------------------------------------------- pie */
+.pie { background: #0b1f3f; color: #cbd5e1; padding: 2rem 0; font-size: 0.92rem; line-height: 1.55; }
+.pie .contenedor { width: min(1160px, 100% - 2.5rem); margin-inline: auto; }
+.pie-grilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem 3rem; align-items: start; }
+.pie-marca { display: flex; gap: 0.9rem; align-items: flex-start; }
+.pie-marca p { margin: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.pie strong { color: #fff; font-size: 1.1rem; }
+.pie-datos { margin: 0; display: grid; gap: 0.7rem; }
+.pie-datos dt { color: #86efac; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.pie-datos dd { margin: 0.1rem 0 0; }
+@media (max-width: 760px) { .pie-grilla { grid-template-columns: minmax(0, 1fr); } }
+/* Pie siempre abajo, aunque la página sea corta (no aplica al kiosco, que no tiene pie) */
+body:has(> footer.pie) { min-height: 100vh; display: flex; flex-direction: column; }
+body:has(> footer.pie) > main { flex: 1 0 auto; }
+body:has(> footer.pie) > header { flex: none; }

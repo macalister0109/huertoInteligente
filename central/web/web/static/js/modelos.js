@@ -217,7 +217,7 @@ async function iniciar() {
   for (const vista of datos.vistas) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'boton-periodo';
+    b.className = 'modelos-boton';
     b.dataset.vista = vista.id;
     b.textContent = vista.nombre;
     b.setAttribute('aria-pressed', 'false');

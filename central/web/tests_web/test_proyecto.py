@@ -153,3 +153,23 @@ def test_montaje_cuenta_el_hallazgo_de_la_sonda_con_fotos(cliente):
         assert r.status_code == 200 and r.mimetype == "image/webp"
     for img in re.findall(r"<img[^>]+hallazgo-[^>]+>", html):
         assert re.search(r'alt="[^"]{20,}"', img) and 'width="' in img and 'loading="lazy"' in img
+
+
+def test_pie_y_fuente_en_todas_las_paginas_salvo_el_kiosco(cliente):
+    for pagina in ("/", "/montaje", "/modelos", "/contexto", "/equipo", "/tablero", "/configuracion/"):
+        html = cliente.get(pagina, follow_redirects=True).get_data(as_text=True)
+        assert '<footer class="pie">' in html, pagina
+        assert 'href="/static/css/comun.css"' in html, pagina
+    kiosco = cliente.get("/tablero?kiosco=1").get_data(as_text=True)
+    assert '<footer class="pie">' not in kiosco
+    css = cliente.get("/static/css/comun.css").get_data(as_text=True)
+    assert "@font-face" in css and "inter-5.3.0-latin-wght.woff2" in css and "http" not in css
+    fuente = cliente.get("/static/fonts/inter-5.3.0-latin-wght.woff2")
+    assert fuente.status_code == 200 and fuente.data[:4] == b"wOF2"
+
+
+def test_modelos_usa_la_plantilla_publica(cliente):
+    html = cliente.get("/modelos").get_data(as_text=True)
+    assert 'href="/static/css/landing.css"' in html and 'href="/static/css/modelos.css"' in html
+    assert 'href="/static/css/huerto.css"' not in html
+    assert "Sumarme al piloto" in html

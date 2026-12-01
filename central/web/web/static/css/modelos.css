@@ -1,0 +1,43 @@
+/* Visor de modelos 3D (/modelos). Página pública: se suma a landing.css. */
+.modelos-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin: 0 0 1rem; }
+.modelos-vistas { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.modelos-boton {
+  font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+  padding: 0.55rem 1.1rem; border-radius: 999px;
+  background: #fff; color: var(--azul); border: 2px solid var(--borde);
+  transition: background 0.2s, border-color 0.2s;
+}
+.modelos-boton:hover { background: #f1f5f9; border-color: var(--azul); }
+/* El seleccionado se distingue por color Y por marca (no solo color) */
+.modelos-boton[aria-pressed="true"] { background: var(--azul); color: #fff; border-color: var(--azul); }
+.modelos-boton[aria-pressed="true"]::before { content: "✓ "; }
+.modelos-explosion { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--azul); }
+.modelos-explosion input { width: 1.2rem; height: 1.2rem; }
+
+.modelos-visor-marco { position: relative; }
+.modelos-visor {
+  height: min(70vh, 620px); min-height: 320px; border-radius: var(--radio);
+  overflow: hidden; background: #f1f5f9; border: 1px solid var(--borde); box-shadow: var(--sombra);
+  touch-action: none;   /* los gestos del dedo los maneja el visor, no la página */
+}
+.modelos-visor canvas { display: block; width: 100%; height: 100%; }
+.modelos-estado {
+  position: absolute; left: 1rem; right: 1rem; top: 1rem; margin: 0; padding: 0.6rem 0.8rem;
+  background: rgba(255, 255, 255, 0.92); border-radius: 10px; color: var(--texto);
+}
+.modelos-estado[hidden] { display: none; }
+
+.modelos-panel { margin-top: 1.6rem; }
+.modelos-panel h2 { color: var(--azul); }
+.modelos-piezas { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+                  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.modelos-piezas li { background: #fff; border-radius: var(--radio); box-shadow: var(--sombra); padding: 1.1rem 1.2rem; }
+.modelos-piezas strong { display: flex; align-items: center; gap: 0.45rem; color: var(--azul); font-size: 1.05rem; }
+.modelos-piezas dl { margin: 0.5rem 0; }
+.modelos-piezas dt { color: var(--texto-suave); font-size: 0.82rem; margin-top: 0.4rem; }
+.modelos-piezas dd { margin: 0; font-size: 0.97rem; }
+.modelos-piezas p { margin: 0.4rem 0; font-size: 0.9rem; color: var(--texto-suave); }
+.modelos-piezas a { font-size: 0.92rem; font-weight: 600; }
+.modelos-muestra { width: 0.9rem; height: 0.9rem; border-radius: 3px; border: 1px solid var(--borde); flex: none; }
+.modelos-nota { font-size: 0.85rem; color: var(--texto-suave); margin: 1rem 0 0; }
+@media (max-width: 760px) { .modelos-visor { height: 60vh; } }

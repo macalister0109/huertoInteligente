@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}smartYusChaMau · Huerto Inteligente{% endblock %}</title>
   <link rel="icon" type="image/webp" href="{{ url_for('static', filename='img/logo-smartyuschamau-96.webp') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/comun.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/huerto.css') }}">
 </head>
 <body data-zona="{{ zona_horaria }}" data-intervalo-s="{{ intervalo_lectura_s }}" {% block atributos_body %}{% endblock %}>
@@ -32,6 +33,8 @@
     {% endwith %}
     {% block contenido %}{% endblock %}
   </main>
+
+  {% if not kiosco|default(false) %}{% include "_pie.html" %}{% endif %}
 
   <script src="{{ url_for('static', filename='js/comun.js') }}"></script>
   <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
