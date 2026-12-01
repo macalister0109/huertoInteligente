@@ -307,7 +307,7 @@ static void atenderSerial() {
 // ---------------------------------------------------------------------------
 
 // Una sonda RESISTIVA con VCC fijo (SUELO_ALIM_GPIO -1) se corroe por
-// electrólisis en pocos días (le pasó a la YL-69: docs/hallazgo_corrosion_yl69.md).
+// electrólisis en pocos días (le pasó a la YL-69: docs/hallazgo_corrosion_y_voltaje.md).
 // Se permite como medida temporal, pero se avisa en cada arranque.
 static const uint32_t AVISO_ARRANQUE_MS = 4000;
 

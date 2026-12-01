@@ -1,15 +1,37 @@
 # Estado del despliegue — Huerto Inteligente, prototipo 1
 
-**Actualizado:** 30-11-2026  ·  **Equipo central en uso:** servidor `huerto.mjvirtual.cl`
-(VPS Debian)  ·  **Desarrollo:** PC con Windows 11 (Docker Desktop 29.9.3)  ·  **Versión:** `main`
-(en el servidor sigue `502664a`, con la migración 008; **falta desplegar** el cambio de sonda y la
-migración 009)
+**Actualizado:** 30-11-2026 (noche)  ·  **Equipo central en uso:** servidor `huerto.mjvirtual.cl`
+(VPS Debian)  ·  **Desarrollo:** PC con Windows 11  ·  **Versión:** `main`. En el servidor están
+aplicadas las migraciones hasta la **010**; **falta desplegar la 011** (tramos excluidos).
 
-> **30-11-2026: se cambió la sonda de suelo de la Cama A.** La YL-69 se corroyó por electrólisis
-> ([hallazgo_corrosion_yl69.md](hallazgo_corrosion_yl69.md)) y se reemplazó por una DFRobot
-> Moisture Sensor V2 encendida solo al medir. Los pasos pendientes están en
-> «[Cambio de sonda: pendiente](#cambio-de-sonda-de-la-cama-a-pendiente-30-11-2026)». La
-> [NOTA_LUNES_30-11.md](NOTA_LUNES_30-11.md) quedó superada en los pasos 3 y 4.
+## Hardware de la Cama A hoy (30-11-2026)
+
+| Parte | Estado |
+| --- | --- |
+| Sonda de suelo | **DFRobot Moisture Sensor V2** (resistiva) en la maceta desde ~17:15, con **VCC fijo** (pin V): **temporal**, se va a corroer. Calibrada en la tierra saturada: seco 142 / mojado 2154 mV (más agua = MÁS mV). Manchas marrones en los electrodos: vigilar |
+| Sonda anterior | YL-69 + LM393: **retirada por corrosión** (marca `sensor_degradado`). Ver [hallazgo_corrosion_y_voltaje.md](hallazgo_corrosion_y_voltaje.md) |
+| Puente de voltaje | **3.3V** (antes estuvo en 5V parte del tiempo) |
+| Aire | DHT11: funciona |
+| Luz | KY-018 dañada y **no conectada** (GPIO 35 al aire, marca `sensor_degradado`). Vienen sensores **BH1750** |
+| En camino | Sonda de varillas de **acero inoxidable** + módulo HD-38 (resistiva, «resistente a la corrosión»): se encenderá solo al medir (README 5.5). Sensores de luz BH1750 |
+| Banco de pruebas | Arduino Leonardo: [banco_de_pruebas_leonardo.md](banco_de_pruebas_leonardo.md) |
+| Modelos 3D | Caja del nodo y protector solar en [hardware/3d/caja_nodo/](../hardware/3d/caja_nodo/) |
+
+## Pendientes, en orden
+
+1. **Servidor (01-12-2026):** desde `~/huertoInteligente`, `git pull`; después `cd central` y
+   `migrar` (aplica la 011), `recalcular --desde 2026-11-30 --hasta 2026-11-30`, reiniciar `procesador`
+   y `web`, y `comun.sensores listar cama-a`: debe aparecer el tramo excluido de 17:34 a 18:10 y
+   quedar **1** riego (el de las 17:21) en vez de 2.
+2. **Placa:** `SUELO_MV_MOJADO 2154` en `config.h` (para que la OLED y el LED coincidan con la web)
+   y subir el firmware nuevo: al arrancar debe aparecer el aviso «Sensor resistivo alimentado fijo:
+   se corroerá».
+3. **Vigilar la DFRobot:** si la humedad sube sin riego o las manchas crecen, se está corroyendo.
+4. **Cuando llegue la sonda inoxidable:** probarla en el Leonardo, instalarla con el GPIO 25,
+   calibrarla en la tierra y registrar el cambio (README 5.4 y 5.5).
+5. **Cuando lleguen los BH1750:** agregar su lectura al firmware del nodo (I2C, mismo bus que la
+   OLED) y registrar el sensor de luz nuevo.
+6. **Prueba de estabilidad de 7 días (CQ-08)** con la sonda definitiva, sin tocarla.
 
 > Este archivo no contiene claves. Las credenciales están solo en archivos que no se suben al
 > repositorio: `central/.env`, `central/mosquitto/config/passwd` y `firmware/nodo/config.h`.

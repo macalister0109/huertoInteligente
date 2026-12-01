@@ -56,7 +56,7 @@ Límites de los sensores:
   más frío.
 - **Sonda DFRobot V2:** es resistiva (electrodos dorados). Con corriente continua sus electrodos
   se corroen, como le pasó a la YL-69 que se usaba antes
-  ([docs/hallazgo_corrosion_yl69.md](docs/hallazgo_corrosion_yl69.md)). Lo correcto es que el ESP32
+  ([docs/hallazgo_corrosion_y_voltaje.md](docs/hallazgo_corrosion_y_voltaje.md)). Lo correcto es que el ESP32
   la encienda unos 200 ms en cada lectura (cada 5 min) con `SUELO_ALIM_GPIO 25`, y la deje apagada
   el resto del tiempo, también al arrancar o después de un reinicio. **Desde el 30-11-2026 (~17:15)
   va alimentada fija** porque el GPIO 25 directo no la encendía: es una medida **temporal** hasta
@@ -517,7 +517,7 @@ El significado de cada columna y las limitaciones de los sensores están en
 | **DHT11 «SIN DATO» / OLED muestra `--`** | Revisa que S esté en el GPIO 4 y que + y − no estén invertidos. Espera 2 s después de encender. |
 | **Suelo en 0 mV (OLED: `FALLA`)** | El cable azul está suelto o la sonda no tiene VCC: el rojo debe ir al pin **S** de la fila P25 (no al V) y el negro a G. Con `CAL` → `VCC`, mide el voltaje (sección 5.3). |
 | **OLED muestra «Calibrar» en el suelo** | La sonda aún no está calibrada (`SUELO_MV_MOJADO -1`): sección 5.1. El % se envía vacío; los mV sí llegan. |
-| **Suelo topado en 100 % o los mV bajan días seguidos sin regar** | La sonda resistiva se está corroyendo (le pasó a la YL-69: [docs/hallazgo_corrosion_yl69.md](docs/hallazgo_corrosion_yl69.md)). Revisa que se encienda solo al medir (`SUELO_ALIM_GPIO 25`), mira los electrodos y cámbiala si están oscuros o verdes. |
+| **Suelo topado en 100 % o los mV bajan días seguidos sin regar** | La sonda resistiva se está corroyendo (le pasó a la YL-69: [docs/hallazgo_corrosion_y_voltaje.md](docs/hallazgo_corrosion_y_voltaje.md)). Revisa que se encienda solo al medir (`SUELO_ALIM_GPIO 25`), mira los electrodos y cámbiala si están oscuros o verdes. |
 | **Los mV al aire quedan bajos o cambian mucho** | El GPIO 25 puede no alcanzar a alimentar la sonda. Haz `DIAG` y mide con `VCC` (sección 5.3). |
 | **OLED negra** | Revisa SDA → 21, SCL → 22, VCC y GND. Prueba `DIRECCION_OLED 0x3D`. |
 | **`Sin WiFi` todo el rato** | La red es de 5 GHz, la clave está mal escrita o la red tiene portal de inicio de sesión (sección 3.3). |

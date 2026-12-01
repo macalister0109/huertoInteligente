@@ -1,7 +1,7 @@
 # Nota para continuar el lunes 30-11-2026
 
 > **Actualización del 30-11-2026:** la sonda YL-69 estaba corroída y se **reemplazó** por una
-> DFRobot Moisture Sensor V2 (ver [hallazgo_corrosion_yl69.md](hallazgo_corrosion_yl69.md)). Los
+> DFRobot Moisture Sensor V2 (ver [hallazgo_corrosion_y_voltaje.md](hallazgo_corrosion_y_voltaje.md)). Los
 > pasos 3 y 4 de esta nota quedaron superados: seguir los de
 > [ESTADO_DESPLIEGUE.md](ESTADO_DESPLIEGUE.md#cambio-de-sonda-de-la-cama-a-pendiente-30-11-2026).
 

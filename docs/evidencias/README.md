@@ -4,7 +4,7 @@ Fotos y registros que respaldan los hallazgos del proyecto.
 
 | Archivo | Qué muestra | Nota |
 | --- | --- | --- |
-| `yl69_electrodo_corroido_reverso_2026-11-30.webp` | Sonda YL-69 de la Cama A por el reverso: un electrodo limpio y el otro con corrosión verde y la pista cortada | [hallazgo_corrosion_yl69.md](../hallazgo_corrosion_yl69.md) |
+| `yl69_electrodo_corroido_reverso_2026-11-30.webp` | Sonda YL-69 de la Cama A por el reverso: un electrodo limpio y el otro con corrosión verde y la pista cortada | [hallazgo_corrosion_y_voltaje.md](../hallazgo_corrosion_y_voltaje.md) |
 | `yl69_electrodo_corroido_frente_2026-11-30.webp` | La misma YL-69 por el frente (rótulo «土壤湿度检测», «detección de humedad del suelo») junto a la maceta | ídem |
 | `dfrobot_v2_frente_2026-11-30.webp` | DFRobot Moisture Sensor V2 (resistiva, electrodos dorados), la sonda que reemplazó a la YL-69 | Puntos marrones en la base de un electrodo |
 | `dfrobot_v2_puntas_manchadas_2026-11-30.webp` | La misma DFRobot V2 con su cable y la OLED | Manchas marrones en la punta de un electrodo: vigilar si crecen (alimentación fija) |
