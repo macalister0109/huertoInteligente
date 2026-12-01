@@ -17,28 +17,27 @@ empuja **en vivo** a los navegadores.
 ## 2. Vista general
 
 ```mermaid
-flowchart LR
-  subgraph Cama["Cama del huerto"]
-    S["Sensores<br/>suelo · DHT11 · luz"] --> N["Nodo ESP32<br/>firmware/nodo"]
-    N --> OLED["OLED + LED<br/>(lectura local)"]
-  end
-
+flowchart TB
+  N["Nodo ESP32<br/>sensores, OLED y LED"] -- "HTTPS + token" --> NG["nginx"]
+  NG --> W
   subgraph Central["Equipo central (Docker)"]
-    W["web<br/>Flask + gunicorn"]
-    M[("mosquitto<br/>broker MQTT")]
-    P["procesador<br/>reglas · alertas · análisis"]
-    DB[("mariadb<br/>MariaDB 11.4")]
+    W["web<br/>Flask"]
+    M[("mosquitto<br/>MQTT")]
+    P["procesador"]
+    DB[("MariaDB<br/>base huerto")]
   end
-
-  N -- "HTTPS POST /api/lecturas<br/>token por nodo" --> NG["nginx + certbot"] --> W
-  W -- "guarda la lectura" --> DB
-  W -- "huerto/central/lectura" --> M --> P
-  P -- "alertas, estado,<br/>agregados, tendencia" --> DB
-  P -- "huerto/tablero/cama/&lt;nodo&gt;<br/>(retenido)" --> M --> W
-  W -- "SSE (en vivo)" --> B["Navegadores<br/>tablero · kiosco · celular"]
-  OM["Open-Meteo<br/>(clima de referencia)"] --> P
-  OM --> W
+  W -- "1 guarda" --> DB
+  W -- "2 avisa" --> M
+  M -- "3" --> P
+  P -- "4 alertas, estado" --> DB
+  P -- "5 tarjeta" --> M
+  M -- "6" --> W
+  W -- "7 en vivo" --> B["Navegadores"]
 ```
+
+Los números siguen el recorrido de la sección 3: la web guarda la lectura y avisa por MQTT; el
+procesador calcula y publica la tarjeta de la cama; la web la empuja a los navegadores (SSE). El
+procesador y la web consultan además el clima de la zona en Open-Meteo.
 
 | Pieza | Dónde está | Qué hace |
 | --- | --- | --- |
@@ -116,12 +115,13 @@ aparte:
 
 ```mermaid
 flowchart TB
-  L["lecturas<br/>(crudas: mV, %, aire, luz, seq)"] --> Q["calidad_lecturas<br/>marcas por lectura y variable"]
-  H["historial_sensores<br/>qué sensor, desde/hasta, calibración,<br/>alimentación, marca del período"] --> Q
-  T["tramos_excluidos<br/>maceta o sonda manipulada"] --> Q
-  L --> AG["agregados_hora / agregados_dia<br/>eventos_riego · tiempos_tendencia"]
+  L["lecturas<br/>(crudas)"]
+  L --> E["alertas, estado<br/>y luz diaria"]
+  L --> Q["calidad_lecturas<br/>(marcas)"]
+  H["historial_sensores"] --> Q
+  T["tramos_excluidos"] --> Q
+  L --> AG["agregados, riegos<br/>y tendencia"]
   Q -. "excluye lo marcado" .-> AG
-  L --> E["alertas · cambios_estado · luz_diaria"]
 ```
 
 - **Calibración por período.** El % de humedad se calcula siempre con la calibración del sensor que
@@ -208,18 +208,19 @@ se agregará al firmware cuando llegue.
 
 ```text
 firmware/
-  nodo/             firmware del nodo (config.example.h -> config.h, no se sube)
-  diagnostico/      sketch PlatformIO para probar sensores en el ESP32
+  nodo/          firmware del nodo (config.h no se sube)
+  diagnostico/   prueba de sensores en el ESP32 (PlatformIO)
 central/
   docker-compose.yml
-  comun/            código compartido: config, BD, migraciones, calibración, sensores, analitica/, clima/
-  web/              Flask: rutas_*.py, templates/, static/ (css, js, vendor), tests_web/
-  procesador/       servicio MQTT: ingreso, validación, reglas/, tareas periódicas, tests/
-  db/               schema.sql, semillas.sql, migraciones/NNN_*.sql (+ .down.sql)
-  mosquitto/        configuración y ACL del broker
-  despliegue/       nginx y creación del .env
-tools/              simuladores de nodos, exportar.py, evaluar_tendencia.py
-analisis/           cuaderno exploratorio (Jupyter)
-hardware/3d/        STL de la caja y el protector solar + modelos.json
-docs/               documentación del proyecto, estado, hallazgos, evidencias
+  comun/         código compartido (BD, migraciones,
+                 calibración, sensores, análisis, clima)
+  web/           Flask: rutas, plantillas, static, tests
+  procesador/    servicio MQTT: ingreso, reglas, tareas
+  db/            schema.sql, semillas, migraciones
+  mosquitto/     configuración y ACL del broker
+  despliegue/    nginx y creación del .env
+tools/           simuladores, exportar, evaluar tendencia
+analisis/        cuaderno exploratorio (Jupyter)
+hardware/3d/     STL de la caja y protector + modelos.json
+docs/            documentación, estado, hallazgos, fotos
 ```
