@@ -143,6 +143,9 @@ def test_pagina_de_contexto_del_huerto(cliente):
     assert len(fotos) == 13
     for foto, alt in fotos:
         assert alt and cliente.get(foto).status_code == 200
+    # …en un carrusel; al tocarlas se abren en el visor (galeria.js, script externo por la CSP)
+    assert 'class="carrusel"' in texto and '<dialog class="visor"' in texto
+    assert cliente.get("/static/js/galeria.js").status_code == 200
     # Todas las páginas públicas llevan el botón al formulario de la portada
     for pagina in ("/montaje", "/contexto", "/equipo"):
         assert 'href="/#sumate"' in cliente.get(pagina).get_data(as_text=True)
