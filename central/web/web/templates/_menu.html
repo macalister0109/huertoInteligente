@@ -10,9 +10,9 @@
 {% set paginas = [
   ('proyecto', url_for('tablero.inicio'), 'Inicio', 'El problema, la solución y cómo sumarse'),
   ('montaje', url_for('tablero.montaje'), 'Cómo se montó', 'El prototipo paso a paso, con fotos'),
+  ('modelos', url_for('modelos.pagina'), 'Modelos 3D', 'La caja del nodo y su protector solar, para girar y armar'),
   ('contexto', url_for('tablero.contexto'), 'Contexto: Huerto YusChaMau', 'El proyecto del colegio desde 2019'),
   ('equipo', url_for('tablero.equipo'), 'Equipo e historia', 'Quiénes lo desarrollamos y por qué'),
-  ('modelos', url_for('modelos.pagina'), 'Modelos 3D', 'La caja del nodo y su protector solar, para girar y armar'),
 ] %}
 {% set en_proyecto = activo in ('proyecto', 'montaje', 'contexto', 'equipo', 'modelos') %}
 <nav class="{{ clase }}" aria-label="Menú principal">

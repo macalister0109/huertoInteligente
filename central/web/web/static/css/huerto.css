@@ -465,8 +465,8 @@ button:active { transform: translateY(0); }
 .modelos-piezas li { border-top: 1px solid var(--borde); padding-top: 0.7rem; }
 .modelos-piezas li:first-child { border-top: 0; padding-top: 0; }
 .modelos-piezas strong { display: flex; align-items: center; gap: 0.45rem; }
-.modelos-piezas dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.6rem; margin: 0.4rem 0; font-size: 0.92rem; }
-.modelos-piezas dt { color: var(--texto-suave); }
+.modelos-piezas dl { margin: 0.4rem 0; font-size: 0.92rem; }
+.modelos-piezas dt { color: var(--texto-suave); font-size: 0.82rem; margin-top: 0.35rem; }
 .modelos-piezas dd { margin: 0; }
 .modelos-piezas p { margin: 0.3rem 0; font-size: 0.88rem; color: var(--texto-suave); }
 .modelos-piezas a { font-size: 0.9rem; font-weight: 600; }

@@ -95,3 +95,10 @@ def test_sin_modelos_json_avisa(app, cliente, tmp_path: Path):
     r = cliente.get("/modelos/datos.json")
     assert r.status_code == 503 and "no existe" in r.get_json()["error"]
     assert cliente.get("/modelos").status_code == 200       # la página igual carga y lo muestra
+
+
+def test_equipo_e_historia_sigue_siendo_la_ultima_opcion(cliente):
+    html = cliente.get("/modelos").get_data(as_text=True)
+    submenu = html[html.index('<details class="submenu">'):html.index("</details>")]
+    opciones = re.findall(r'<a href="([^"]+)"', submenu)
+    assert opciones == ["/", "/montaje", "/modelos", "/contexto", "/equipo"]
