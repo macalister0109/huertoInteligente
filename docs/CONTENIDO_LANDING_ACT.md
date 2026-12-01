@@ -300,7 +300,7 @@ Somos estudiantes del **Magíster en Ingeniería en Informática de la Universid
 El texto de esta sección se edita en `central/web/web/contenido/historia.json` (no en la plantilla). Bloques, en orden:
 
 1. **Un proyecto que buscaba un lugar real:** el equipo del magíster (UNAB) buscaba un contexto real; un integrante trabaja en el colegio y propuso el espacio YusChaMau.
-2. **Un espacio con historia:** YusChaMau nació en 2019 con la especialidad de Gastronomía; este año hay un proyecto interespecialidad, aún en definición, para mejorar el espacio; los docentes de Gastronomía apoyan la iniciativa.
+2. **Un espacio con historia:** YusChaMau («gracias», con las primeras letras de la palabra en aymara, mapuche y rapanui, según el profesor Alberto Gutiérrez Escanilla) nació en 2019 con la especialidad de Gastronomía; este año hay un proyecto interespecialidad, aún en definición, para mejorar el espacio; los docentes de Gastronomía apoyan la iniciativa.
 3. **El problema que vimos:** «quisimos ayudar a sostener un espacio que ya funcionaba»; Gastronomía cuida el huerto todo el año, incluido el verano; evidencia de Blair (2009), Huys et al. (2017) y Yu (2012). Sin las cifras de Trees.com.
 4. **Medir en vez de adivinar:** sensores por cama, tablero con colores y datos para Gastronomía, Ciencias y Matemáticas.
 5. **Cómo nació el nombre:** línea de tiempo «Huerto inteligente» → «Huerto inteligente educacional ambiental» → **smartYusChaMau**.
