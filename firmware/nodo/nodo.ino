@@ -306,6 +306,25 @@ static void atenderSerial() {
 
 // ---------------------------------------------------------------------------
 
+// Una sonda RESISTIVA con VCC fijo (SUELO_ALIM_GPIO -1) se corroe por
+// electrólisis en pocos días (le pasó a la YL-69: docs/hallazgo_corrosion_yl69.md).
+// Se permite como medida temporal, pero se avisa en cada arranque.
+static const uint32_t AVISO_ARRANQUE_MS = 4000;
+
+static void avisarResistivaFija() {
+#if SUELO_TIPO == RESISTIVO && SUELO_ALIM_GPIO < 0
+  Serial.println(F(" ****************************************************"));
+  Serial.println(F(" * ATENCIÓN: Sensor resistivo alimentado fijo:      *"));
+  Serial.println(F(" * se corroerá. Úsalo solo como medida temporal.    *"));
+  Serial.println(F(" * Enciéndelo solo al medir: SUELO_ALIM_GPIO 25     *"));
+  Serial.println(F(" * (directo o con transistor). Ver README, 5.3.     *"));
+  Serial.println(F(" ****************************************************"));
+  // La OLED no tiene tildes en su letra: el texto va sin ellas
+  mostrarTexto("ATENCION", "Sensor resistivo", "alimentado fijo:", "se corroera");
+  delay(AVISO_ARRANQUE_MS);  // muy por debajo del watchdog (WATCHDOG_S)
+#endif
+}
+
 void setup() {
   // Lo primero: sonda de suelo APAGADA (también después de un reinicio o watchdog)
   apagarSondaSuelo();
@@ -338,6 +357,7 @@ void setup() {
   } else {
     Serial.println(F(" Sonda alimentada siempre (VCC fijo a 3.3 V)"));
   }
+  avisarResistivaFija();
   if (luzCalibrada()) {
     Serial.printf(" Luz: %s en GPIO %d · oscuro=%d mV, sol=%d mV (más luz = %s mV)\n",
                   LUZ_SENSOR_ID, PIN_LUZ, LUZ_MV_OSCURO, LUZ_MV_SOL,

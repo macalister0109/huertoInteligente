@@ -35,8 +35,9 @@ patitas en fila: **S** (señal), **V** (3,3 V) y **G** (tierra). El puente de vo
 | | | + | V del GPIO 4 |
 | | | − | G del GPIO 4 |
 | Humedad del suelo | DFRobot Moisture Sensor V2 (cable Gravity de 3 colores) | Azul (señal A) | S de la fila P34 → **GPIO 34** |
-| | | Rojo (VCC) | S de la fila P25 → **GPIO 25** (el ESP32 la enciende solo al medir) |
+| | | Rojo (VCC) | **Hoy (temporal):** un pin V → 3,3 V fijos (`SUELO_ALIM_GPIO -1`). Con el GPIO 25 directo la DFRobot no encendía (sección 5.3) |
 | | | Negro (GND) | G |
+| Luz | Fotorresistencia KY-018 | S | S de la fila P35 → **GPIO 35** (hoy dañada: da 0 V) |
 | Pantalla | OLED SSD1306 128×64 | SDA | **GPIO 21** |
 | | | SCL | **GPIO 22** |
 | | | VCC / GND | V / G |
@@ -55,27 +56,29 @@ Límites de los sensores:
   más frío.
 - **Sonda DFRobot V2:** es resistiva (electrodos dorados). Con corriente continua sus electrodos
   se corroen, como le pasó a la YL-69 que se usaba antes
-  ([docs/hallazgo_corrosion_yl69.md](docs/hallazgo_corrosion_yl69.md)). Por eso su cable rojo va al
-  pin **S** del GPIO 25 y no al pin V: el ESP32 la enciende unos 200 ms en cada lectura (cada 30 s)
-  y la deja apagada el resto del tiempo, también al arrancar o después de un reinicio.
+  ([docs/hallazgo_corrosion_yl69.md](docs/hallazgo_corrosion_yl69.md)). Lo correcto es que el ESP32
+  la encienda unos 200 ms en cada lectura (cada 5 min) con `SUELO_ALIM_GPIO 25`, y la deje apagada
+  el resto del tiempo, también al arrancar o después de un reinicio. **Desde el 30-11-2026 (~17:15)
+  va alimentada fija** porque el GPIO 25 directo no la encendía: es una medida **temporal** hasta
+  armar el transistor (5.3) o instalar la sonda inoxidable (5.5). Mientras tanto, el nodo avisa al
+  arrancar (Monitor Serie y OLED: «Sensor resistivo alimentado fijo: se corroerá»).
 - **Corriente del GPIO 25:** una salida del ESP32 entrega con seguridad unos 20 mA y la sonda puede
   pedir más (DFRobot indica hasta ~35 mA, probablemente a 5 V). El firmware pone el pin en su
   capacidad máxima de salida. Si la sonda no alcanza a encenderse bien, ver la sección 5.3.
 
 ### Hardware del prototipo y del piloto
 
-| | Prototipo 1 (hoy, Cama A) | Piloto (previsto) |
-| --- | --- | --- |
-| Humedad del suelo | DFRobot Moisture Sensor V2, **resistiva**, encendida solo al medir (GPIO 25). Antes: YL-69 + LM393, retirada por corrosión el 30-11-2026 | Sonda **capacitiva** (electrodos aislados, no se corroe), con VCC fijo; o una sonda **industrial** 4-20 mA o RS485 (Modbus) si el piloto necesita más precisión y durabilidad |
-| Temperatura y humedad del aire | DHT11 (0 a 50 °C, ±2 °C) | Un sensor que mida bajo 0 °C (para avisar de heladas), por ejemplo BME280 o SHT31 |
-| Luz | Sin sensor | Sensor de luz (HU-04) |
-| Placa | ESP32 en placa base con pines S/V/G | ESP32 en caja estanca, con alimentación estable |
+| | Prototipo 1 (hasta el 30-11-2026) | Temporal (hoy, Cama A) | Piloto (previsto) |
+| --- | --- | --- | --- |
+| Humedad del suelo | YL-69 + LM393, VCC fijo: **retirada por corrosión** | DFRobot Moisture Sensor V2, resistiva, **VCC fijo** (se corroerá). Pedida: sonda de varillas de **acero inoxidable** + módulo HD-38 (resistiva, se corroe más lento), encendida solo al medir | Sonda **capacitiva** (electrodos aislados, no se corroe), con VCC fijo; o una sonda **industrial** 4-20 mA o RS485 (Modbus) si el piloto necesita más precisión y durabilidad |
+| Temperatura y humedad del aire | DHT11 (0 a 50 °C, ±2 °C) | DHT11 | Un sensor que mida bajo 0 °C (para avisar de heladas), por ejemplo BME280 o SHT31 |
+| Luz | Sin sensor | KY-018 (luz relativa); hoy dañada | BH1750 (lux, HU-04) |
+| Placa | ESP32 en placa base con pines S/V/G | ídem, puente en 3.3V | ESP32 en caja con protector solar ([hardware/3d/](hardware/3d/)), alimentación estable |
 
-El firmware ya está preparado para la sonda capacitiva: en `config.h` se cambia
-`SUELO_TIPO CAPACITIVO`, `SUELO_ALIM_GPIO -1` (cable rojo al pin **V**), `SUELO_SENSOR` (ej.
-`"capacitivo_v1.2"`) y se vuelve a calibrar. Cada cambio de sonda se registra en el equipo central
-(sección 5.4). Una sonda 4-20 mA o RS485 necesita otro circuito de entrada y otro código: no está
-implementada.
+El firmware ya está preparado para cualquiera de estas sondas analógicas: solo se cambia `config.h`
+(`SUELO_TIPO`, `SUELO_ALIM_GPIO`, `SUELO_SENSOR_ID`, calibración en `-1`) y se calibra de nuevo
+(secciones 5.4 y 5.5). Una sonda 4-20 mA o RS485 necesita otro circuito de entrada y otro código:
+no está implementada.
 
 ---
 
@@ -281,10 +284,14 @@ no alcanza, el voltaje de la sonda baja y sus mV quedan más bajos o inestables.
    fijos), repetir `DIAG` y volver a dejarlo en **S**. Si con VCC fijo los mV son bastante distintos
    (más de ~100 mV), el GPIO se está quedando corto. **No lo dejes en V:** así la sonda se corroe.
 
-#### Circuito alternativo con transistor (documentado, NO implementado)
+#### Circuito con transistor (documentado, aún sin armar)
 
-Si el GPIO no alcanza, el ESP32 puede encender la sonda a través de un transistor. Se conmuta el
-**negativo** (GND) de la sonda, así el firmware no cambia: `SUELO_ALIM_GPIO 25`, HIGH = encendida.
+Si el GPIO no alcanza (le pasó a la DFRobot V2 el 30-11-2026), el ESP32 puede encender la sonda a
+través de un transistor. Se conmuta el **negativo** (GND) de la sonda, así el firmware no cambia:
+`SUELO_ALIM_GPIO 25`, HIGH = encendida. Sirve un **BC547** o un **2N2222** (NPN), con las mismas
+resistencias; el dibujo dice 2N2222 pero el BC547 va en el mismo lugar. Ojo: las patitas del BC547
+(mirando la cara plana, de izquierda a derecha) son **C, B, E**; las del 2N2222 en cápsula TO-92
+son **E, B, C**. Revisa la hoja de datos del que tengas antes de soldar.
 
 ```
             3,3 V (pin V) ─────────────── cable ROJO de la sonda
@@ -314,14 +321,14 @@ Si el GPIO no alcanza, el ESP32 puede encender la sonda a través de un transist
 El equipo central guarda qué sonda midió cada lectura (tabla `historial_sensores`) y calcula el %
 con la calibración de **esa** sonda. Al cambiar la sonda:
 
-1. En `config.h`, cambia `SUELO_SENSOR` (y `SUELO_TIPO` / `SUELO_ALIM_GPIO` si corresponde) y deja
+1. En `config.h`, cambia `SUELO_SENSOR_ID` (y `SUELO_TIPO` / `SUELO_ALIM_GPIO` si corresponde) y deja
    `SUELO_MV_SECO` y `SUELO_MV_MOJADO` en `-1`. Sube el programa.
 2. En el servidor (desde `central/`), registra el cambio con la hora en que la cambiaste (hora de
    Chile). Agrega `--degradado` si la sonda que sale estaba dañada:
 
    ```bash
-   docker compose exec web python -m comun.sensores cambiar cama-a capacitivo_v1.2 "2026-12-15 09:00" \
-       --alimentacion "fija 3,3 V (pin V)" --nota "Capacitiva v1.2"
+   docker compose exec web python -m comun.sensores cambiar cama-a hd38_inox "2026-12-15 09:00" \
+       --alimentacion "GPIO 25 (solo al medir)" --nota "Varillas de acero inoxidable + HD-38"
    docker compose exec web python -m comun.sensores listar cama-a
    ```
 
@@ -331,6 +338,47 @@ con la calibración de **esa** sonda. Al cambiar la sonda:
 
 Si el nodo envía un `suelo_sensor` distinto del registrado, el % queda vacío (no se usa la
 calibración de otra sonda) y aparece una incidencia en `/configuracion`.
+
+### 5.5 Pasar a la sonda de acero inoxidable (HD-38) o a una capacitiva
+
+La sonda pedida («Sensor Humedad Suelo Sonda 120 cm Resistente a la Corrosión») tiene dos varillas
+de **acero inoxidable**, un cable de 120 cm y un módulo **HD-38** (comparador LM393, potenciómetro
+azul, salidas AO y DO). Es **resistiva**: la corriente pasa por la tierra igual que en la YL-69.
+El acero inoxidable se corroe mucho más lento que el cobre de las otras sondas, pero **igual hay
+que encenderla solo al medir**. Más agua = **menos** mV (como la YL-69).
+
+1. **Probarla primero en el banco** (Arduino Leonardo,
+   [docs/banco_de_pruebas_leonardo.md](docs/banco_de_pruebas_leonardo.md)): al aire, en tierra seca y
+   en agua. Así se descarta una sonda defectuosa antes de tocar el nodo.
+2. **Desconectar la DFRobot V2** (y el transistor, si se armó). Guardarla seca y limpia.
+3. **Conectar el módulo HD-38** con el puente de la placa base en **3.3V**:
+   - **AO** (salida analógica) → **S de P34** (GPIO 34). La salida **DO** no se usa.
+   - **VCC** → **S de P25** (GPIO 25, encendida solo al medir). Si `CAL` → `PINES` avisa que la
+     señal no cambia al encender, usar el transistor de la sección 5.3.
+   - **GND** → **G**.
+   - Las varillas van al módulo por su conector de 2 pines (no tiene polaridad).
+4. **Cambiar `config.h`:**
+
+   ```c
+   #define SUELO_TIPO RESISTIVO
+   #define SUELO_SENSOR_ID "hd38_inox"
+   #define SUELO_ALIM_GPIO 25
+   #define SUELO_MV_SECO -1
+   #define SUELO_MV_MOJADO -1
+   ```
+
+   Subir el programa. Con `SUELO_ALIM_GPIO 25` desaparece el aviso «se corroerá» del arranque.
+5. **Calibrar con `CAL`** (5.1): `SECO` con las varillas al aire, limpias y secas; `MOJADO` en agua
+   hasta la marca de inserción. Si se puede, anotar además los mV en tierra **seca** y **recién
+   regada** de la cama: sirven para ajustar la calibración en la web (5.2).
+6. **Registrar el cambio** en `historial_sensores` (5.4), con la hora de Chile en que se cambió y
+   `--alimentacion "GPIO 25 (solo al medir)"`.
+
+**Capacitiva (piloto):** los mismos pasos, con `SUELO_TIPO CAPACITIVO`, `SUELO_ALIM_GPIO -1` (rojo →
+**V**, negro → **G**, señal → **S de P34**) y `SUELO_SENSOR_ID "capacitivo_v12"`. Entrega entre ~1 V
+(en agua) y ~3 V (al aire): cabe en el rango del ADC con `ADC_11db` (hasta ~3,1 V). Antes de
+conectarla, mira el chip: las v1.2 con **NE555** no funcionan a 3,3 V; solo las que traen
+**TLC555**.
 
 ---
 

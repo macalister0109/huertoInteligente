@@ -72,23 +72,35 @@
 // Sonda de humedad del suelo
 // ---------------------------------------------------------------------------
 // Tipo de sonda:
-//   RESISTIVO  = electrodos expuestos (DFRobot Moisture Sensor V2, YL-69).
-//                Se corroen si quedan alimentados: SIEMPRE con SUELO_ALIM_GPIO.
-//   CAPACITIVO = electrodos aislados (Capacitive Soil Moisture v1.2/v2.0).
-//                No se corroe: va con VCC fijo en el pin V y SUELO_ALIM_GPIO -1.
+//   RESISTIVO  = la corriente pasa por la tierra entre dos electrodos
+//                expuestos: DFRobot Moisture Sensor V2, YL-69 y también la
+//                sonda de varillas de acero inoxidable con módulo HD-38
+//                («resistente a la corrosión»: se corroe más lento, pero se
+//                corroe). Se corroen si quedan alimentadas: SUELO_ALIM_GPIO 25.
+//   CAPACITIVO = electrodos aislados bajo barniz, sin corriente por la tierra
+//                (Capacitive Soil Moisture v1.2/v2.0). No se corroe: VCC fijo
+//                en el pin V y SUELO_ALIM_GPIO -1. Ojo: las v1.2 con chip
+//                NE555 no funcionan a 3,3 V; solo las que traen TLC555.
 // El sentido (más agua = más o menos mV) lo detecta la calibración: la YL-69
-// daba MENOS mV con agua y, según su ficha, la DFRobot V2 da MÁS.
+// y el módulo HD-38 dan MENOS mV con agua; la DFRobot V2 da MÁS (medido:
+// seco 142 mV, mojado 1408 mV).
 #define SUELO_TIPO RESISTIVO
 
 // Identificador del sensor que se envía en cada lectura ("suelo_sensor").
-// Máximo 16 caracteres. Ejemplos: "dfrobot_v2", "capacitivo_v1.2".
-// Cámbialo SIEMPRE que cambies la sonda: el central usa la calibración de ese sensor.
+// Máximo 16 caracteres. Cámbialo SIEMPRE que cambies la sonda: el central
+// usa la calibración de ese sensor. Los de este proyecto:
+//   "yl69_lm393"      YL-69 + LM393 (retirada por corrosión, 30-11-2026)
+//   "dfrobot_v2"      DFRobot Moisture Sensor V2 (instalada el 30-11-2026)
+//   "hd38_inox"       varillas de acero inoxidable + módulo HD-38 (pedida)
+//   "capacitivo_v12"  capacitiva v1.2 (recomendada para el piloto)
 #define SUELO_SENSOR_ID "dfrobot_v2"
 
 // Alimentación de la sonda:
-//   25 = cable rojo (VCC) en el pin S de la fila P25: el ESP32 la enciende
-//        solo mientras mide (resistiva).
-//   -1 = VCC fijo a 3,3 V en el pin V (obligatorio con CAPACITIVO).
+//   25 = el ESP32 la enciende solo mientras mide (resistivas). Cable rojo
+//        (VCC) en el pin S de la fila P25 o, si el pin no alcanza a dar la
+//        corriente, a través de un transistor (README, sección 5.3).
+//   -1 = VCC fijo a 3,3 V en el pin V (obligatorio con CAPACITIVO). Con una
+//        RESISTIVO el nodo avisa al arrancar (Serial y OLED): se corroerá.
 #define SUELO_ALIM_GPIO 25
 // Tiempo de estabilización tras encender la sonda, antes de medir (ms)
 #define SUELO_T_ESTAB_MS 200
