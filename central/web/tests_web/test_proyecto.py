@@ -174,6 +174,8 @@ def test_pagina_de_contexto_del_huerto(cliente):
     for dato in ("desde 2019", "Sector El Castillo", "Raíces precolombinas", "Periodo criollo", "Cocina del futuro",
                  "Casa Común", "compostan", "¿Por qué decidimos trabajar en este contexto?"):
         assert dato in texto
+    # Qué significa el nombre (según el profesor Alberto Gutiérrez Escanilla)
+    assert "quiere decir <strong>«gracias»</strong>" in texto and "<strong>Cha</strong>ltu en mapuche" in texto
     # Fotos de la Semana TP: sin primeros planos de estudiantes, con texto alternativo
     fotos = re.findall(r'src="(/static/img/semana-tp-[^"]+\.webp)"', texto)
     assert len(fotos) == 4
