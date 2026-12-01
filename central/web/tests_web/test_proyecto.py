@@ -141,3 +141,15 @@ def test_pagina_de_contexto_del_huerto(cliente):
     # Todas las páginas públicas llevan el botón al formulario de la portada
     for pagina in ("/montaje", "/contexto", "/equipo"):
         assert 'href="/#sumate"' in cliente.get(pagina).get_data(as_text=True)
+
+
+def test_montaje_cuenta_el_hallazgo_de_la_sonda_con_fotos(cliente):
+    html = cliente.get("/montaje").get_data(as_text=True)
+    assert 'id="hallazgo"' in html and "la sonda se corroyó y la cambiamos" in html
+    fotos = re.findall(r'src="(/static/img/hallazgo-[^"]+\.webp)"', html)
+    assert len(fotos) == 3
+    for foto in fotos:
+        r = cliente.get(foto)
+        assert r.status_code == 200 and r.mimetype == "image/webp"
+    for img in re.findall(r"<img[^>]+hallazgo-[^>]+>", html):
+        assert re.search(r'alt="[^"]{20,}"', img) and 'width="' in img and 'loading="lazy"' in img
