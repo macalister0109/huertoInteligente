@@ -23,6 +23,10 @@ services:
     environment:
       DB_HOST: mariadb
       MQTT_HOST: mosquitto
+      MODELOS_DIR: /app/modelos
+    volumes:
+      # Modelos 3D (visor /modelos): una sola copia, en hardware/3d del repositorio
+      - ../hardware/3d:/app/modelos:ro
     ports:
       # En la casa: 0.0.0.0 (los ESP32 de la red local llegan directo).
       # En el servidor: 127.0.0.1 (solo nginx llega; afuera se entra por HTTPS).

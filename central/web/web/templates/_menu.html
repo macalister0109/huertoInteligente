@@ -1,5 +1,5 @@
-{# Menú principal en tres partes, para no abrumar al visitante (6 vistas en total):
-     1. «El proyecto» (submenú): las 4 páginas públicas, cada una con una línea que dice qué hay ahí.
+{# Menú principal en tres partes, para no abrumar al visitante (7 vistas en total):
+     1. «El proyecto» (submenú): las 5 páginas públicas, cada una con una línea que dice qué hay ahí.
      2. «Camas en vivo»: la acción principal para observar los datos (enlace directo).
      3. «Configuración»: al final y discreta, porque es para el equipo del proyecto (con PIN).
    La pantalla del huerto (?kiosco=1) no va aquí: mide las metas CQ-02/03 y solo debe abrirse en el
@@ -12,8 +12,9 @@
   ('montaje', url_for('tablero.montaje'), 'Cómo se montó', 'El prototipo paso a paso, con fotos'),
   ('contexto', url_for('tablero.contexto'), 'Contexto: Huerto YusChaMau', 'El proyecto del colegio desde 2019'),
   ('equipo', url_for('tablero.equipo'), 'Equipo e historia', 'Quiénes lo desarrollamos y por qué'),
+  ('modelos', url_for('modelos.pagina'), 'Modelos 3D', 'La caja del nodo y su protector solar, para girar y armar'),
 ] %}
-{% set en_proyecto = activo in ('proyecto', 'montaje', 'contexto', 'equipo') %}
+{% set en_proyecto = activo in ('proyecto', 'montaje', 'contexto', 'equipo', 'modelos') %}
 <nav class="{{ clase }}" aria-label="Menú principal">
   <ul>
     <li>

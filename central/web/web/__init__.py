@@ -69,6 +69,7 @@ def crear_app(cfg: Optional[ConfigWeb] = None, difusor: Optional[Difusor] = None
     from .rutas_exportar import bp as bp_exportar
     from .rutas_historial import bp as bp_historial
     from .rutas_piloto import bp as bp_piloto
+    from .rutas_modelos import bp as bp_modelos
     from .rutas_tablero import bp as bp_tablero
     from .rutas_tendencia import bp as bp_tendencia
     app.register_blueprint(bp_tablero)
@@ -79,6 +80,7 @@ def crear_app(cfg: Optional[ConfigWeb] = None, difusor: Optional[Difusor] = None
     app.register_blueprint(bp_tendencia)
     app.register_blueprint(bp_exportar)
     app.register_blueprint(bp_piloto)
+    app.register_blueprint(bp_modelos)
 
     @app.teardown_appcontext
     def cerrar_bd(_error=None):
