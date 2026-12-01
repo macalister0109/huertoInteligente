@@ -1,0 +1,72 @@
+@startuml componentes_interna
+' Diagrama de componentes (UML 2.5) — vista interna (caja blanca)
+' Huerto Inteligente, prototipo 1. Fuente de docs/diagramas/componentes_interna.svg
+title Huerto Inteligente — Diagrama de componentes (vista interna)
+
+skinparam componentStyle uml2
+skinparam defaultFontName Arial
+skinparam shadowing false
+top to bottom direction
+
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #2B5C8A
+}
+
+component "FirmwareNodo\n(firmware/nodo)" as nodo {
+  component sensores
+  component calibracion
+  component "buffer\n(LittleFS)" as buffer
+  component envio
+  component "pantalla + led" as pantalla
+  component "red + hora\n(WiFi, NTP)" as red
+  portout " " as pNodo
+}
+sensores --> calibracion
+calibracion --> buffer
+calibracion --> pantalla
+buffer --> envio
+red --> envio
+envio --> pNodo
+
+() "ILecturas" as iLect
+pNodo ..> iLect : <<use>>
+
+component "web\n(central/web)" as web {
+  portin " " as pWeb
+  component rutas_api
+  component "rutas_tablero, historial,\ntendencia, clima, modelos" as rutasPag
+  component "rutas_config,\nrutas_exportar" as rutasCfg
+  component difusor
+  component "rutas_piloto + correo" as piloto
+}
+pWeb -up- iLect
+pWeb --> rutas_api : <<delegate>>
+
+() "IMqtt" as iMqtt
+
+component "procesador\n(central/procesador)" as proc {
+  component "ingreso + validacion" as ingreso
+  component reglas
+  component publicador
+  component "tareas periódicas\n(analítica, tendencia, clima)" as tareas
+  component "sincronizador\n(vacío, iteración 2)" as sinc
+}
+ingreso --> reglas
+reglas --> publicador
+
+rutas_api ..> iMqtt : <<use>>
+difusor ..> iMqtt : <<use>>
+ingreso ..> iMqtt : <<use>>
+publicador ..> iMqtt : <<use>>
+rutas_api ..> ingreso : <<use>>
+
+component "comun\n(central/comun)" <<library>> as comun {
+  component "db + migrar" as cdb
+  component "sensores + calibracion" as csen
+  component analitica
+  component clima
+}
+web ..> comun : <<import>>
+proc ..> comun : <<import>>
+@enduml

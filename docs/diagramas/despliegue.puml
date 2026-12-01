@@ -1,0 +1,83 @@
+@startuml despliegue
+' Diagrama de despliegue (UML 2.5)
+' Huerto Inteligente, prototipo 1 en huerto.mjvirtual.cl. Fuente de docs/diagramas/despliegue.svg
+title Huerto Inteligente — Diagrama de despliegue
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+left to right direction
+
+skinparam node {
+  BackgroundColor #F7F9FC
+  BorderColor #2B5C8A
+}
+skinparam artifact {
+  BackgroundColor #FFFBE6
+  BorderColor #8A6D00
+}
+skinparam artifact<<deployment spec>> {
+  BackgroundColor #F3ECFF
+  BorderColor #5B3C8A
+}
+
+node "Cama A (colegio)" <<device>> as cama {
+  node "ESP32" <<device>> as esp {
+    artifact "nodo.ino.bin" as aFw
+    artifact "config.h" <<deployment spec>> as sCfg
+    artifact "buffer LittleFS" as aBuf
+  }
+  node "Sonda de suelo\nDFRobot V2" <<device>> as suelo
+  node "DHT11 ·\nfotorresistencia" <<device>> as amb
+  node "OLED · LED" <<device>> as oled
+}
+suelo -- esp : <<ADC>>
+amb -- esp : <<GPIO / ADC>>
+oled -- esp : <<I2C / GPIO>>
+
+node "PC, celular o\npantalla kiosco" <<device>> as cli {
+  node "Navegador web" <<executionEnvironment>> as nav
+}
+
+node "VPS huerto.mjvirtual.cl" <<device>> as vps {
+  node "Debian Linux" <<executionEnvironment>> as os {
+    node "nginx\n:80 / :443" <<executionEnvironment>> as ngx {
+      artifact "nginx-huerto.mjvirtual.cl.conf" <<deployment spec>> as sNgx
+      artifact "certificado Let's Encrypt\n(certbot)" as aCert
+    }
+    node "Docker Engine + Compose" <<executionEnvironment>> as dk {
+      artifact "docker-compose.yml\n.env" <<deployment spec>> as sDc
+      node "web\n127.0.0.1:18020" <<container>> as cw {
+        artifact "imagen web\n(gunicorn + Flask + comun)" as aWeb
+      }
+      node "procesador" <<container>> as cp {
+        artifact "imagen procesador\n(+ comun)" as aProc
+      }
+      node "mosquitto\n127.0.0.1:11883" <<container>> as cm {
+        artifact "eclipse-mosquitto:2\n+ mosquitto.conf, acl" as aMq
+      }
+      node "mariadb\n127.0.0.1:13306" <<container>> as cd {
+        artifact "mariadb:11.4\n+ schema.sql, semillas.sql" as aDb
+      }
+      database "datos_mosquitto" <<volume>> as vMq
+      database "datos_mariadb" <<volume>> as vDb
+    }
+  }
+}
+
+node "Open-Meteo" <<device>> as om
+node "Servidor SMTP" <<device>> as smtp
+
+' Caminos de comunicación (sin dirección)
+esp -- ngx : <<HTTPS>>\nWiFi del colegio, internet
+nav -- ngx : <<HTTPS>>\npáginas + SSE
+ngx -- cw : <<HTTP>>\nproxy 127.0.0.1:18020
+cw -- cm : <<MQTT>>\nred interna :1883
+cp -- cm : <<MQTT>>\nred interna :1883
+cw -- cd : <<TCP/SQL>>\nred interna :3306
+cp -- cd : <<TCP/SQL>>\nred interna :3306
+cm -- vMq
+cd -- vDb
+cw -- om : <<HTTPS>>
+cp -- om : <<HTTPS>>
+cw -- smtp : <<SMTP>>
+@enduml

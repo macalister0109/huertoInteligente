@@ -1,0 +1,84 @@
+@startuml componentes
+' Diagrama de componentes (UML 2.5) — vista de caja negra
+' Huerto Inteligente, prototipo 1. Fuente de docs/diagramas/componentes.svg
+title Huerto Inteligente — Diagrama de componentes (caja negra)
+
+skinparam componentStyle uml2
+skinparam defaultFontName Arial
+skinparam shadowing false
+top to bottom direction
+
+skinparam component {
+  BackgroundColor #E8F1FB
+  BorderColor #2B5C8A
+}
+skinparam component<<external>> {
+  BackgroundColor #F2F2F2
+  BorderColor #666666
+}
+skinparam interface {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+
+package "Cama (colegio)" {
+  component "FirmwareNodo" as nodo
+}
+
+package "Cliente" {
+  component "Navegador" as nav
+}
+
+package "Equipo central" {
+  () "ILecturas" as iLect
+  () "IPaginas" as iPag
+  () "IEventos" as iSse
+
+  component "web" as web
+  component "procesador" as proc
+  component "comun" <<library>> as comun
+
+  () "IMqtt" as iMqtt
+  () "ISql" as iSql
+
+  component "mosquitto" as mq
+  component "MariaDB" as db
+}
+
+package "Servicios externos" {
+  () "IClima" as iClima
+  () "ISmtp" as iSmtp
+  component "Open-Meteo" <<external>> as om
+  component "Servidor SMTP" <<external>> as sm
+}
+
+' Interfaces ofrecidas
+web -up- iLect
+web -up--- iPag
+web -up-- iSse
+mq -up- iMqtt
+db -up- iSql
+om -up- iClima
+sm -up- iSmtp
+
+' Interfaces requeridas
+nodo ..> iLect : <<use>>
+nav ...> iPag : <<use>>
+nav ..> iSse : <<use>>
+web ..> iMqtt : <<use>>
+proc ..> iMqtt : <<use>>
+web ..> iSmtp : <<use>>
+comun ..> iSql : <<use>>
+comun ..> iClima : <<use>>
+
+' Dependencias
+web ..> comun : <<import>>
+proc ..> comun : <<import>>
+web .> proc : <<use>>\nvalidación
+
+note right of iMqtt
+  web → procesador: huerto/central/lectura (QoS 1)
+  procesador → web: huerto/tablero/cama/<nodo>
+  y huerto/cama/<nodo>/estado (retenidos)
+end note
+@enduml
