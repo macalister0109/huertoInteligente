@@ -164,9 +164,15 @@
     opcionesTemp = { ...base, clave: "temp", etiqueta: "Temperatura", color: COLORES.temp,
       minimo: r.temp_min, maximo: r.temp_max };
     dibujar("grafico-temp", { ...opcionesTemp, exterior: serieExterior }, "°C");
-    dibujar("grafico-luz", { ...base, clave: "lux", etiqueta: "Luz", color: COLORES.luz,
+    // La línea de luz directa (25 000 lux) solo si los datos se le acercan: si no, aplasta
+    // la curva contra el cero (ej. 450 lx bajo techo) y parece que no hay luz.
+    const maxLux = Math.max(0, ...datos.puntos.map((p) => p.lux ?? 0));
+    const textoUmbral = `Luz directa (sobre ${H.entero(datos.umbral_luz)} lux)`;
+    const conReferencia = maxLux >= datos.umbral_luz / 4;
+    dibujar("grafico-luz", { ...base, clave: "lux", color: COLORES.luz,
+      etiqueta: conReferencia ? "Luz" : `Luz (la luz directa parte en ${H.entero(datos.umbral_luz)} lux)`,
       minimo: null, maximo: null,
-      referencia: { etiqueta: `Luz directa (sobre ${H.entero(datos.umbral_luz)} lux)`, valor: datos.umbral_luz } }, "lux");
+      referencia: conReferencia ? { etiqueta: textoUmbral, valor: datos.umbral_luz } : null }, "lux");
 
     H.dibujarAvisos(document.getElementById("avisos-cama"), datos.alertas,
       "Sin avisos en los últimos 7 días.", false);

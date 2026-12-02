@@ -61,7 +61,8 @@
     return H.el("div", {},
       H.el("dt", {}, etiqueta),
       H.el("dd", { class: sinDato ? "sin-dato" : null }, sinDato ? textoSinDato : `${numero} ${unidad}`),
-      ideal && !sinDato ? H.el("small", { class: "ideal" }, ideal) : null);
+      // `ideal`: un texto o una lista de textos (cada uno en su línea)
+      ...[].concat(ideal || []).filter((t) => t && !sinDato).map((t) => H.el("small", { class: "ideal" }, t)));
   }
 
   /** «ideal 30–70 %», «ideal desde 30 %» o null si la cama no tiene rango. */
@@ -127,7 +128,8 @@
           textoIdeal(r.humedad_min, r.humedad_max, "%")),
         valor("Temperatura", l ? H.entero(l.temp) : null, "°C", "Sin dato",
           textoIdeal(r.temp_min, r.temp_max, "°C")),
-        valor("Horas de luz hoy", luz, unidadLuz, sinLuz, luz !== null ? luzMin : null)),
+        valor("Horas de luz hoy", luz, unidadLuz, sinLuz,
+          [luz !== null ? luzMin : null, l && l.lux != null ? `ahora ${H.entero(l.lux)} lx` : null])),
       lineaTendencia(tendencias.get(t.nodo_id)),
       Clima ? Clima.lineaTarjeta(comparaciones.get(t.nodo_id)) : null,
       H.el("p", { class: "pie-tarjeta" }, pie));
