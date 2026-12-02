@@ -6,6 +6,7 @@ import time
 from datetime import datetime, timedelta
 from typing import Any, Mapping, Optional
 
+from .. import sensores
 from ..config import Config
 from ..fechas import iso as _iso
 from ..rangos import rango_efectivo
@@ -34,6 +35,11 @@ def predecir_cama(conn, cama: Mapping[str, Any], ahora: datetime, p: ParametrosP
     inicio = time.perf_counter()
     desde = ahora - timedelta(hours=p.ventana_h) - timedelta(minutes=p.riego_ventana_min * 2)
     hasta = ahora + timedelta(seconds=1)
+    # Desde el último cambio de sonda de suelo: los % de dos sensores distintos no
+    # forman una misma curva de secado (ej. DFRobot saturada en 100 % y la capacitiva).
+    cambio = _ultimo_cambio_sonda(conn, cama.get("nodo_id"), ahora)
+    if cambio is not None and cambio > desde:
+        desde = cambio
     lecturas = repo.lecturas_entre(conn, cama["id"], desde, hasta)
     marcas = repo.marcas_entre(conn, cama["id"], desde, hasta)
     conocidos = repo.riegos(conn, cama["id"], desde=desde, hasta=ahora)
@@ -49,6 +55,16 @@ def predecir_cama(conn, cama: Mapping[str, Any], ahora: datetime, p: ParametrosP
                         (cama["id"], ahora, round(ms, 3), pred.n_puntos, pred.estado, pred.horas,
                          None if a is None else a.pendiente, None if a is None else a.r2))
     return pred, ms
+
+
+def _ultimo_cambio_sonda(conn, nodo_id: Optional[str], ahora: datetime) -> Optional[datetime]:
+    """Inicio de la sonda de suelo vigente si hubo una antes (None si es la única o no hay historial)."""
+    if not nodo_id or not sensores.disponible(conn):
+        return None
+    p = sensores.periodo_vigente(conn, nodo_id, sensores.SUELO, ahora)
+    if p is None or len(sensores.periodos(conn, nodo_id, sensores.SUELO)) < 2:
+        return None
+    return p.fecha_inicio
 
 
 def prediccion_json(pred: Prediccion, nombre_cama: str, ms: Optional[float] = None,
