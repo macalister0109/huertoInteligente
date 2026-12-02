@@ -109,6 +109,32 @@ static void paginaAire(const LecturaAire &aire) {
   pantalla.print(F("%"));
 }
 
+// Lux en formato corto: «850 lx» bajo 1000 y «18,2 klx» desde 1000 (coma
+// decimal). El número va en letra grande y la unidad en chica, para que
+// quepa en la fila hasta «121,5 klx».
+void formatearLux(float lux, char *numero, size_t largoNumero, const char **unidad) {
+  if (lux < 999.5f) {
+    snprintf(numero, largoNumero, "%ld", lroundf(lux));
+    *unidad = "lx";
+    return;
+  }
+  long decimas = lroundf(lux / 100.0f);  // klx con un decimal
+  snprintf(numero, largoNumero, "%ld,%ld", decimas / 10, decimas % 10);
+  *unidad = "klx";
+}
+
+static void imprimirLux(float lux) {
+  char numero[12];
+  const char *unidad;
+  formatearLux(lux, numero, sizeof(numero), &unidad);
+  pantalla.print(numero);         // letra grande (la deja fila())
+  int16_t x = pantalla.getCursorX() + 3;
+  int16_t y = pantalla.getCursorY() + 7;
+  pantalla.setTextSize(1);
+  pantalla.setCursor(x, y);
+  pantalla.print(unidad);
+}
+
 static void paginaSueloLuz(const LecturaSuelo &suelo, const LecturaLuz &luz) {
   fila(FILA_1, F("Suelo"));
   if (!suelo.mvValido) {
@@ -123,6 +149,14 @@ static void paginaSueloLuz(const LecturaSuelo &suelo, const LecturaLuz &luz) {
   }
 
   fila(FILA_2, F("Luz"));
+#if LUZ_SENSOR == LUZ_BH1750
+  if (!luz.luxValido) {
+    pantalla.print(F("--"));
+    avisoDerecha(FILA_2, "FALLA");
+  } else {
+    imprimirLux(luz.lux);  // ocupa la fila entera (la saturación se avisa por Serial)
+  }
+#elif LUZ_SENSOR == LUZ_KY018
   if (!luz.mvValido) {
     pantalla.print(F("--%"));
   } else if (!luz.pctValido) {
@@ -131,6 +165,9 @@ static void paginaSueloLuz(const LecturaSuelo &suelo, const LecturaLuz &luz) {
     pantalla.print(luz.pct);
     pantalla.print(F("%"));
   }
+#else
+  textoEnFila(FILA_2, F("sin sensor"));
+#endif
 }
 
 void mostrarLectura(const LecturaAire &aire, const LecturaSuelo &suelo, const LecturaLuz &luz,
@@ -164,6 +201,34 @@ void mostrarCalibracion(const char *titulo, int mv, int pct, const char *comando
   } else {
     pantalla.print(F("Calibrar"));
   }
+  pantalla.setCursor(0, 54);
+  pantalla.print(comandos);
+  pantalla.display();
+}
+
+void mostrarCalibracionLux(const char *titulo, bool valido, float lux, const char *linea,
+                           const char *comandos) {
+  if (!hayPantalla) return;
+  pantalla.clearDisplay();
+  pantalla.setTextSize(1);
+  pantalla.setCursor(0, 0);
+  pantalla.print(titulo);
+  pantalla.drawFastHLine(0, 9, 128, SSD1306_WHITE);
+  pantalla.setTextSize(2);
+  pantalla.setCursor(0, 16);
+  if (valido) {
+    char numero[12];
+    const char *unidad;
+    formatearLux(lux, numero, sizeof(numero), &unidad);
+    pantalla.print(numero);
+    pantalla.print(' ');
+    pantalla.print(unidad);
+  } else {
+    pantalla.print(F("-- lx"));
+  }
+  pantalla.setTextSize(1);
+  pantalla.setCursor(0, 40);
+  pantalla.print(linea ? linea : "");
   pantalla.setCursor(0, 54);
   pantalla.print(comandos);
   pantalla.display();

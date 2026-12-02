@@ -1,11 +1,16 @@
 #include "sensores.h"
 
 #include <DHT.h>
+#include <Wire.h>
 #include <driver/gpio.h>
+#if LUZ_SENSOR == LUZ_BH1750
+#include <BH1750.h>
+#endif
 
 #include "ajustes.h"
 
 static DHT dht(PIN_DHT, DHT11);
+static uint32_t sensoresIniciadosEn = 0;
 
 // Margen de seguridad: si por cualquier motivo la sonda sigue encendida más
 // de esto, se apaga igual (no debería pasar nunca).
@@ -29,14 +34,29 @@ void encenderSondaSuelo() {
 #endif
 }
 
+static void iniciarLuz();
+
+// Requiere el bus I2C ya iniciado (iniciarPantalla hace Wire.begin(21, 22))
 void iniciarSensores() {
   apagarSondaSuelo();
   dht.begin();
 
-  // Suelo y luz: atenuación de 11 dB para medir hasta ~3,1 V
+  // Suelo (y luz KY-018): atenuación de 11 dB para medir hasta ~3,1 V
   analogReadResolution(12);
   analogSetPinAttenuation(PIN_SUELO, ADC_11db);
+#if LUZ_SENSOR == LUZ_KY018
   analogSetPinAttenuation(PIN_LUZ, ADC_11db);
+#endif
+  sensoresIniciadosEn = millis();
+  iniciarLuz();
+}
+
+bool sueloArrancando() {
+#if SUELO_TIPO == CAPACITIVO
+  return millis() - sensoresIniciadosEn < (uint32_t)SUELO_T_ARRANQUE_MS;
+#else
+  return false;
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -100,6 +120,8 @@ static bool puntosValidos(int a, int b) {
 // ---------------------------------------------------------------------------
 
 static MedicionSuelo muestrear(int muestras) {
+  // Capacitiva recién encendida: se espera a que su salida se asiente (1–2 s)
+  while (sueloArrancando()) delay(10);
   MedicionSuelo m = muestrearPin(PIN_SUELO, muestras);
   m.valida = m.mv >= SUELO_MV_MIN_VALIDO;
   return m;
@@ -178,6 +200,114 @@ LecturaSuelo interpretarSuelo(const MedicionSuelo &m) {
 }
 
 // ---------------------------------------------------------------------------
+// I2C: la OLED (0x3C) y el BH1750 (0x23) comparten SDA 21 / SCL 22
+// ---------------------------------------------------------------------------
+
+int escanearI2C(uint8_t *direcciones, int max) {
+  int n = 0;
+  for (uint8_t dir = 1; dir < 127; dir++) {
+    Wire.beginTransmission(dir);
+    if (Wire.endTransmission() == 0) {
+      if (n < max) direcciones[n] = dir;
+      n++;
+    }
+  }
+  return n;
+}
+
+static const char *nombreI2C(uint8_t dir) {
+  if (dir == DIRECCION_OLED) return "OLED";
+#if LUZ_SENSOR == LUZ_BH1750
+  if (dir == BH1750_DIRECCION) return "BH1750";
+#endif
+  return "?";
+}
+
+void imprimirEscaneoI2C(const char *prefijo) {
+  uint8_t dirs[16];
+  int n = escanearI2C(dirs, 16);
+  Serial.printf("%s I2C (SDA %d, SCL %d):", prefijo, PIN_SDA, PIN_SCL);
+  if (n == 0) Serial.print(F(" ningún dispositivo"));
+  for (int i = 0; i < n && i < 16; i++) Serial.printf(" 0x%02X (%s)", dirs[i], nombreI2C(dirs[i]));
+  Serial.println();
+}
+
+// ---------------------------------------------------------------------------
+// Luz
+// ---------------------------------------------------------------------------
+
+const char *nombreSensorLuz() {
+#if LUZ_SENSOR == LUZ_BH1750
+  return "BH1750 (lux)";
+#elif LUZ_SENSOR == LUZ_KY018
+  return "KY-018 (luz relativa)";
+#else
+  return "sin sensor";
+#endif
+}
+
+#if LUZ_SENSOR == LUZ_BH1750
+// BH1750 en modo continuo de alta resolución (1 lx por cuenta con MTreg 69).
+// Con MTreg 31 cada cuenta vale 69/31/1,2 ≈ 1,85 lx y el tope (65535 cuentas)
+// sube a ~121 557 lux: el sol directo (hasta ~110 000 lux) no lo satura.
+static BH1750 bh1750(BH1750_DIRECCION);
+static bool bhListo = false;
+static uint32_t bhUltimoIntento = 0;
+static const uint32_t BH_REINTENTO_MS = 30000;
+static const float LUX_TOPE = 65535.0f / 1.2f * 69.0f / (float)BH1750_MTREG;
+
+static bool iniciarBh1750() {
+  bhUltimoIntento = millis();
+  bhListo = bh1750.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, BH1750_DIRECCION, &Wire) &&
+            bh1750.setMTreg(BH1750_MTREG);
+  return bhListo;
+}
+
+static void iniciarLuz() {
+  if (iniciarBh1750()) {
+    Serial.printf("[Luz] BH1750 en 0x%02X · MTreg %d (tope ~%.0f lux) · factor ventana %.2f\n",
+                  BH1750_DIRECCION, BH1750_MTREG, LUX_TOPE, (float)LUZ_FACTOR_VENTANA);
+  } else {
+    Serial.printf("[Luz] AVISO: el BH1750 no responde en 0x%02X: lux = null. Revisa SDA, SCL, "
+                  "VCC y GND (se reintenta cada 30 s)\n", BH1750_DIRECCION);
+  }
+}
+
+bool luzBh1750Lista() { return bhListo; }
+
+bool leerLuxCrudo(float &lux) {
+  if (!bhListo) {
+    if (millis() - bhUltimoIntento < BH_REINTENTO_MS) return false;
+    if (!iniciarBh1750()) return false;
+    Serial.println(F("[Luz] BH1750 de vuelta"));
+    return false;  // la primera medición tras configurarlo tarda ~55 ms
+  }
+  float valor = bh1750.readLightLevel();
+  if (valor < 0) {
+    bhListo = false;
+    Serial.println(F("[Luz] AVISO: el BH1750 dejó de responder: lux = null (se reintenta)"));
+    return false;
+  }
+  lux = valor;
+  return true;
+}
+
+LecturaLuz leerLuz() {
+  LecturaLuz r;
+  float crudo;
+  if (!leerLuxCrudo(crudo)) return r;
+  r.luxValido = true;
+  r.saturado = crudo >= LUX_TOPE * 0.999f;
+  r.lux = crudo * (float)LUZ_FACTOR_VENTANA;
+  return r;
+}
+#else
+static void iniciarLuz() {}
+bool luzBh1750Lista() { return false; }
+bool leerLuxCrudo(float &) { return false; }
+#endif
+
+// ---------------------------------------------------------------------------
 // Luz: fotorresistencia KY-018 (LDR) en GPIO 35. Mide luz RELATIVA, no lux.
 // Siempre alimentada (no tiene electrodos en la tierra: no se corroe).
 // ---------------------------------------------------------------------------
@@ -205,4 +335,8 @@ LecturaLuz interpretarLuz(const MedicionAnalogica &m) {
   return r;
 }
 
+#if LUZ_SENSOR == LUZ_KY018
 LecturaLuz leerLuz() { return interpretarLuz(medirLuz(MUESTRAS_LUZ)); }
+#elif LUZ_SENSOR == LUZ_NINGUNO
+LecturaLuz leerLuz() { return LecturaLuz(); }
+#endif

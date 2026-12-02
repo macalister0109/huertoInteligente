@@ -31,12 +31,17 @@ struct LecturaSuelo {
   int pct = -1;           // 0 a 100 %
 };
 
-// Luz relativa (KY-018): mV crudos y % entre los puntos OSCURO y SOL
+// Luz. Según LUZ_SENSOR:
+//   KY-018: mV crudos y % relativo entre los puntos OSCURO y SOL
+//   BH1750: lux absolutos (ya × LUZ_FACTOR_VENTANA); mV y % no se usan
 struct LecturaLuz {
   bool mvValido = false;
   int mv = -1;
   bool pctValido = false; // false si aún no está calibrada
   int pct = -1;           // 0 a 100 %
+  bool luxValido = false; // false si el BH1750 no responde (lux = null)
+  float lux = NAN;
+  bool saturado = false;  // el BH1750 llegó a su tope (~121 500 lux con MTreg 31)
 };
 
 struct Lectura {
@@ -81,11 +86,28 @@ bool sueloCalibrado();
 bool sueloMasAguaMasMv();
 bool sueloAlimentadaPorGpio();
 
-// --- Luz (KY-018 en PIN_LUZ, siempre alimentada; bloque corto de ~5 ms) ---
+// Capacitiva: true mientras no pasan SUELO_T_ARRANQUE_MS desde iniciarSensores()
+bool sueloArrancando();
+
+// --- I2C (SDA 21, SCL 22): OLED 0x3C y BH1750 0x23 en el mismo bus ---------
+// Llena `direcciones` (hasta `max`) y devuelve cuántos dispositivos respondieron
+int escanearI2C(uint8_t *direcciones, int max);
+// Imprime el escaneo por Serial con el nombre de lo esperado
+void imprimirEscaneoI2C(const char *prefijo);
+
+// --- Luz ---------------------------------------------------------------------
+// leerLuz() sirve para los dos sensores. Con el BH1750 no bloquea (modo
+// continuo: lee el último valor); si no responde, reintenta iniciarlo cada 30 s.
+LecturaLuz leerLuz();
+const char *nombreSensorLuz();
+// BH1750: ¿respondió al iniciarlo? y lux SIN el factor de la ventana (para CAL)
+bool luzBh1750Lista();
+bool leerLuxCrudo(float &lux);
+
+// KY-018 en PIN_LUZ, siempre alimentada; bloque corto de ~5 ms
 MedicionAnalogica muestrearPin(uint8_t pin, int muestras);
 MedicionAnalogica medirLuz(int muestras);
 LecturaLuz interpretarLuz(const MedicionAnalogica &m);
-LecturaLuz leerLuz();
 // Entre LUZ_MV_OSCURO (0 %) y LUZ_MV_SOL (100 %); -1 sin calibrar
 int luzPorcentaje(int mv);
 bool luzCalibrada();

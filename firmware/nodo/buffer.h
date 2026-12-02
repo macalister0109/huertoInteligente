@@ -25,6 +25,7 @@ struct Registro {
   int16_t luzPct;     // 0 a 100 (luz relativa)
   int16_t luzMv;      // mV crudos de la fotorresistencia
   char luzSensor[16]; // LUZ_SENSOR_ID al medir ("" = sin sensor de luz)
+  float lux;          // BH1750, ya × LUZ_FACTOR_VENTANA; NAN = sin dato (null)
 };
 
 bool iniciarBuffer();             // false si la memoria no se pudo montar

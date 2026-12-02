@@ -8,8 +8,9 @@ static const char *ARCHIVO = "/lecturas.bin";
 static const char *ARCHIVO_ANTIGUO = "/lecturas_antiguo.bin";
 static const uint32_t MAGICO = 0x48554552;  // "HUER"
 // 2: el registro incluye sueloSensor. 3: también la luz (KY-018).
+// 4: también los lux (BH1750).
 // Un buffer de un formato anterior se migra sin perder lecturas.
-static const uint16_t VERSION_FORMATO = 3;
+static const uint16_t VERSION_FORMATO = 4;
 
 // Encabezado al inicio del archivo; después van los registros
 struct Encabezado {
@@ -21,7 +22,8 @@ struct Encabezado {
   uint32_t descartadas; // por buffer lleno (histórico)
 };
 
-// Formatos anteriores: 1 = sin sensor ni luz; 2 = con sueloSensor, sin luz
+// Formatos anteriores: 1 = sin sensor ni luz; 2 = con sueloSensor, sin luz;
+// 3 = con la luz de la KY-018, sin lux
 struct RegistroV1 {
   uint32_t seq;
   uint32_t medidoEn;
@@ -36,10 +38,21 @@ struct RegistroV2 {
   char sueloSensor[16];
 };
 
+// Cada formato empieza con el anterior: se leen todos en un RegistroV3
+struct RegistroV3 {
+  RegistroV2 v2;
+  int16_t luzPct;
+  int16_t luzMv;
+  char luzSensor[16];
+};
+static_assert(sizeof(RegistroV3) == offsetof(Registro, lux),
+              "RegistroV3 debe calzar con el inicio de Registro");
+
 static size_t tamanoRegistro(uint16_t version) {
   switch (version) {
     case 1: return sizeof(RegistroV1);
     case 2: return sizeof(RegistroV2);
+    case 3: return sizeof(RegistroV3);
     default: return sizeof(Registro);
   }
 }
@@ -85,19 +98,25 @@ static void migrarFormatoAntiguo() {
   File f = LittleFS.open(ARCHIVO_ANTIGUO, "r");
   uint16_t pasadas = 0;
   for (uint16_t i = 0; f && i < viejo.cantidad; i++) {
-    RegistroV2 v = {};
+    RegistroV3 v = {};
     f.seek(posicion((viejo.cabeza + i) % viejo.capacidad, tamano));
     if (f.read((uint8_t *)&v, tamano) != tamano) break;
     Registro r = {};
-    r.seq = v.base.seq;
-    r.medidoEn = v.base.medidoEn;
-    r.temp10 = v.base.temp10;
-    r.hum10 = v.base.hum10;
-    r.sueloPct = v.base.sueloPct;
-    r.sueloMv = v.base.sueloMv;
-    if (viejo.version == 2) memcpy(r.sueloSensor, v.sueloSensor, sizeof(r.sueloSensor));
+    r.seq = v.v2.base.seq;
+    r.medidoEn = v.v2.base.medidoEn;
+    r.temp10 = v.v2.base.temp10;
+    r.hum10 = v.v2.base.hum10;
+    r.sueloPct = v.v2.base.sueloPct;
+    r.sueloMv = v.v2.base.sueloMv;
+    if (viejo.version >= 2) memcpy(r.sueloSensor, v.v2.sueloSensor, sizeof(r.sueloSensor));
     r.luzPct = SIN_VALOR;
     r.luzMv = SIN_VALOR;
+    if (viejo.version >= 3) {
+      r.luzPct = v.luzPct;
+      r.luzMv = v.luzMv;
+      memcpy(r.luzSensor, v.luzSensor, sizeof(r.luzSensor));
+    }
+    r.lux = NAN;
     if (guardarEnBuffer(r)) pasadas++;
   }
   if (f) f.close();
@@ -121,7 +140,7 @@ bool iniciarBuffer() {
              enc.cabeza < enc.capacidad && f.size() == posicion(enc.capacidad);
   }
   bool esAntiguo = !valido && enc.magico == MAGICO &&
-                   (enc.version == 1 || enc.version == 2) &&
+                   enc.version >= 1 && enc.version < VERSION_FORMATO &&
                    enc.cantidad <= enc.capacidad && enc.cabeza < enc.capacidad && f &&
                    f.size() == posicion(enc.capacidad, tamanoRegistro(enc.version));
   if (f) f.close();

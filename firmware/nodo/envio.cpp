@@ -40,7 +40,8 @@ size_t armarJson(const Registro &r, char *destino, size_t largo) {
   copiarTexto(r.sueloSensor, sensor);
   if (sensor[0] == '\0') doc["suelo_sensor"] = nullptr;
   else doc["suelo_sensor"] = sensor;
-  // Luz relativa de la fotorresistencia (KY-018): % calibrado y mV crudos
+  // Luz relativa de la fotorresistencia (KY-018): % calibrado y mV crudos.
+  // Con el BH1750 van null: su dato es `lux`.
   if (r.luzPct == SIN_VALOR) doc["luz_pct"] = nullptr;
   else doc["luz_pct"] = r.luzPct;
   if (r.luzMv == SIN_VALOR) doc["luz_mv"] = nullptr;
@@ -49,7 +50,9 @@ size_t armarJson(const Registro &r, char *destino, size_t largo) {
   copiarTexto(r.luzSensor, sensorLuz);
   if (sensorLuz[0] == '\0') doc["luz_sensor"] = nullptr;
   else doc["luz_sensor"] = sensorLuz;
-  doc["luz"] = nullptr;  // lux absolutos: no hay luxómetro (BH1750 en el piloto)
+  // Lux absolutos del BH1750 (ya corregidos por LUZ_FACTOR_VENTANA), 1 decimal
+  if (isnan(r.lux)) doc["lux"] = nullptr;
+  else doc["lux"] = roundf(r.lux * 10.0f) / 10.0;
   return serializeJson(doc, destino, largo);
 }
 

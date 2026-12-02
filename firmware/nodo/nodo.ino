@@ -6,18 +6,20 @@
  * El ESP32 nunca se conecta directo a la base de datos. La pantalla OLED
  * funciona siempre, haya o no red.
  *
- * Montaje (verificado):
+ * Montaje v3 (verificado, 02-12-2026):
  *   DHT11 (KY-015)   S -> GPIO 4  · + -> V (3.3 V) · - -> G
- *   Suelo DFRobot V2 azul (señal) -> S de GPIO 34 · rojo (VCC) -> S de GPIO 25
- *                    (el ESP32 la enciende solo al medir) · negro -> G
- *   Luz KY-018 (LDR) S -> GPIO 35 · + -> V (3.3 V) · - -> G
+ *   Suelo capacitivo v1.2: amarillo (AOUT) -> S de P34 · rojo (VCC) -> V de P34
+ *                    (3.3 V fijo) · negro -> G de P34
+ *   Luz BH1750 (GY-302): SDA -> columna SDA (GPIO 21) · SCL -> columna SCL
+ *                    (GPIO 22) · VCC -> V · GND -> G · ADDR sin conectar (0x23)
+ *   OLED SSD1306     SDA -> GPIO 21 · SCL -> GPIO 22 · dirección 0x3C (mismo bus I2C)
  *   Puente de voltaje de la placa base en 3.3V (NUNCA en 5V: daña el ADC)
- *   OLED SSD1306     SDA -> GPIO 21 · SCL -> GPIO 22 · dirección 0x3C
  *   LED integrado    GPIO 2
+ *   Libres: GPIO 25 (antes, VCC de la sonda resistiva) y GPIO 35 (antes, KY-018)
  *
  * Cómo viaja una lectura:
- *   1. Cada INTERVALO_MS (5 min) se enciende la sonda de suelo, se miden
- *      suelo, aire y luz, se apaga la sonda y la lectura recibe un número
+ *   1. Cada INTERVALO_MS (5 min) se miden suelo, aire y luz (una sonda
+ *      resistiva se enciende solo para medir) y la lectura recibe un número
  *      `seq` (guardado en NVS, no se repite aunque el ESP32 se reinicie).
  *   2. Se guarda en el buffer de la memoria flash (LittleFS).
  *   3. Cuando hay WiFi, se envían en orden, de la más antigua a la más nueva.
@@ -133,6 +135,7 @@ static Registro armarRegistro(const Lectura &l) {
   r.luzPct = l.luz.pctValido ? (int16_t)l.luz.pct : SIN_VALOR;
   r.luzMv = l.luz.mvValido ? (int16_t)l.luz.mv : SIN_VALOR;
   strncpy(r.luzSensor, LUZ_SENSOR_ID, sizeof(r.luzSensor));
+  r.lux = l.luz.luxValido ? l.luz.lux : NAN;
   return r;
 }
 
@@ -173,6 +176,9 @@ static void tomarLectura(const MedicionSuelo &suelo) {
   } else {
     Serial.printf("[Lectura] seq=%lu PERDIDA: más de 2 h sin hora de internet\n",
                   (unsigned long)r.seq);
+  }
+  if (l.luz.saturado) {
+    Serial.println(F("[Lectura] AVISO: BH1750 en su tope (~121 500 lux): la luz real puede ser mayor"));
   }
   if (l.aire.tempValida && l.aire.temp <= 0) {
     Serial.println(F("[Lectura] AVISO: Temperatura en el límite del sensor (0 °C o menos)"));
@@ -257,6 +263,7 @@ static void completarLectura() {
 
 static void refrescarPantalla() {
   // Aire y luz van con VCC fijo (pin V): leerlos seguido no los desgasta
+  // (el BH1750 mide solo, en modo continuo: aquí se lee su último valor)
   ultimoAire = leerAire();
   ultimaLuz = leerLuz();
   // Con VCC fijo (sonda capacitiva) se puede medir seguido. Si la sonda se
@@ -356,8 +363,17 @@ void setup() {
                   SUELO_ALIM_GPIO, SUELO_T_ESTAB_MS);
   } else {
     Serial.println(F(" Sonda alimentada siempre (VCC fijo a 3.3 V)"));
+#if SUELO_TIPO == CAPACITIVO
+    Serial.printf(" Capacitiva: primera lectura %d ms después de encender (estabilización)\n",
+                  SUELO_T_ARRANQUE_MS);
+#endif
   }
   avisarResistivaFija();
+  imprimirEscaneoI2C(" Bus");
+#if LUZ_SENSOR == LUZ_BH1750
+  Serial.printf(" Luz: %s, BH1750 en I2C 0x%02X: %s\n", LUZ_SENSOR_ID, BH1750_DIRECCION,
+                luzBh1750Lista() ? "OK" : "NO RESPONDE (lux = null)");
+#elif LUZ_SENSOR == LUZ_KY018
   if (luzCalibrada()) {
     Serial.printf(" Luz: %s en GPIO %d · oscuro=%d mV, sol=%d mV (más luz = %s mV)\n",
                   LUZ_SENSOR_ID, PIN_LUZ, LUZ_MV_OSCURO, LUZ_MV_SOL,
@@ -366,6 +382,9 @@ void setup() {
     Serial.printf(" Luz: %s en GPIO %d · calibración FALTA (el %% va como null)\n",
                   LUZ_SENSOR_ID, PIN_LUZ);
   }
+#else
+  Serial.println(F(" Luz: sin sensor (lux y luz_pct van null)"));
+#endif
 
   cargarSeq();
   iniciarBuffer();

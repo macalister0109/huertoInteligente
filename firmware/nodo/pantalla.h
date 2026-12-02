@@ -7,12 +7,12 @@
 //   ┌────────────────────────┐   ┌────────────────────────┐
 //   │WiFi OK  Pend:3    15:04│   │WiFi OK  Pend:3    15:04│
 //   │Temp.   23°C            │   │Suelo   42%         OK  │ <- SECO / OK / AGUA
-//   │Aire    61%             │   │Luz     80%             │
+//   │Aire    61%             │   │Luz     18,2 klx        │
 //   │                     1/2│   │                     2/2│
 //   └────────────────────────┘   └────────────────────────┘
 //
-// Sin calibración se lee «Calibrar» (suelo) o «Calibrar luz»: nunca un %
-// inventado. Si la pantalla no está conectada, el nodo sigue funcionando igual.
+// Sin calibración se lee «Calibrar» (suelo) o «Calibrar luz» (KY-018): nunca
+// un % inventado. Con el BH1750 la luz va en lux («850 lx», «18,2 klx»). Si la pantalla no está conectada, el nodo sigue funcionando igual.
 #pragma once
 
 #include <Arduino.h>
@@ -30,6 +30,11 @@ void mostrarLectura(const LecturaAire &aire, const LecturaSuelo &suelo, const Le
 // Modo CAL: título («CAL SUELO», «CAL LUZ»), mV actuales, % (-1 = sin calibrar)
 // y la línea de comandos de abajo
 void mostrarCalibracion(const char *titulo, int mv, int pct, const char *comandos);
+// Modo CAL de la luz con el BH1750: lux en grande, una línea y los comandos
+void mostrarCalibracionLux(const char *titulo, bool valido, float lux, const char *linea,
+                           const char *comandos);
+// «850» + «lx» o «18,2» + «klx» (también para el Serial)
+void formatearLux(float lux, char *numero, size_t largoNumero, const char **unidad);
 // Texto libre de varias líneas (diagnóstico de pines)
 void mostrarTexto(const char *titulo, const char *linea1, const char *linea2,
                   const char *linea3);
