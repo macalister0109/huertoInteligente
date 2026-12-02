@@ -125,7 +125,8 @@
             type: "linear", min: opciones.desde, max: opciones.hasta,
             ticks: { maxTicksLimit: 7, callback: etiquetaEje },
           },
-          y: { ticks: { callback: (v) => `${H.entero(v)} ${unidad}` } },
+          // `desdeCero`: el eje parte en 0 (luz: si no, 150 lx parece «nada»)
+          y: { beginAtZero: opciones.desdeCero === true, ticks: { callback: (v) => `${H.entero(v)} ${unidad}` } },
         },
         plugins: {
           lineasVerticales: { lineas },
@@ -171,7 +172,7 @@
     const conReferencia = maxLux >= datos.umbral_luz / 4;
     dibujar("grafico-luz", { ...base, clave: "lux", color: COLORES.luz,
       etiqueta: conReferencia ? "Luz" : `Luz (la luz directa parte en ${H.entero(datos.umbral_luz)} lux)`,
-      minimo: null, maximo: null,
+      minimo: null, maximo: null, desdeCero: true,
       referencia: conReferencia ? { etiqueta: textoUmbral, valor: datos.umbral_luz } : null }, "lux");
 
     H.dibujarAvisos(document.getElementById("avisos-cama"), datos.alertas,
