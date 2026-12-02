@@ -272,7 +272,10 @@ static void capturarLux(float &destino, const char *nombre) {
     return;
   }
   if (capturaConTapa < 50 || capturaSinTapa < 50) {
-    Serial.println(F("[CAL] Muy poca luz para medir el factor: repítelo con más luz (ideal, al sol)."));
+    Serial.printf("[CAL] Guardados: SIN_TAPA %.1f lux · CON_TAPA %.1f lux. Uno de los dos tiene\n",
+                  capturaSinTapa, capturaConTapa);
+    Serial.println(F("      menos de 50 lux: repite SIN_TAPA y CON_TAPA seguidos, con más luz"));
+    Serial.println(F("      (ideal, al sol) y sin tapar el sensor con la mano."));
     return;
   }
   float factor = capturaSinTapa / capturaConTapa;
