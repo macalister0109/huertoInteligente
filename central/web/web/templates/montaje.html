@@ -122,6 +122,55 @@
       </div>
     </section>
 
+    <section class="seccion" id="montaje-v3">
+      <div class="contenedor">
+        <h2 class="titulo-seccion">2 de diciembre: por fin, sonda capacitiva y sensor de luz</h2>
+        <p class="intro">Llegaron los sensores que buscábamos para el piloto. Desde el 2 de diciembre la maceta de
+          tomates mide con una sonda de suelo que puede estar con corriente todo el día sin corroerse, y con un
+          sensor que mide la luz en lux de verdad:</p>
+        <ol class="bitacora">
+          <li class="bitacora-paso">
+            <figure>
+              <img src="{{ url_for('static', filename='img/montaje3-2-sonda-capacitiva.webp') }}" width="800" height="360" loading="lazy"
+                   decoding="async" alt="Sonda negra con el rótulo «Capacitive Soil Moisture Sensor v1.2», conectada con un cable de tres hilos a la placa ESP32 morada.">
+              <figcaption><span class="bitacora-numero">1</span><strong>Sonda capacitiva de suelo</strong>Sus electrodos
+                van cubiertos por la capa aislante de la placa y no tocan la tierra: no pasa corriente por el suelo y no
+                hay electrólisis. Por eso puede quedar encendida siempre, a 3,3 V. La calibramos al aire (seco) y en
+                agua (mojado).</figcaption>
+            </figure>
+          </li>
+          <li class="bitacora-paso">
+            <figure>
+              <img src="{{ url_for('static', filename='img/montaje3-1-bh1750-dht11-oled.webp') }}" width="800" height="360" loading="lazy"
+                   decoding="async" alt="Protoboard con el sensor de luz BH1750 (placa azul), el sensor de aire DHT11 (celeste) y la pantalla OLED, conectados con cables de colores a la placa ESP32.">
+              <figcaption><span class="bitacora-numero">2</span><strong>Sensor de luz BH1750</strong>Mide la luz en lux,
+                una unidad estándar, y comparte con la pantalla los mismos dos cables de datos (I2C). Reemplaza a la
+                fotorresistencia anterior, que solo daba «más o menos luz» y se había dañado.</figcaption>
+            </figure>
+          </li>
+          <li class="bitacora-paso">
+            <figure>
+              <img src="{{ url_for('static', filename='img/montaje3-3-oled-funcionando.webp') }}" width="360" height="800" loading="lazy"
+                   decoding="async" alt="Pantalla OLED del prototipo junto a la ventana con «WiFi OK», el suelo en 84 % y la luz en lux.">
+              <figcaption><span class="bitacora-numero">3</span><strong>Midiendo y enviando</strong>La pantalla muestra
+                «WiFi OK», la humedad del suelo y la luz en lux. Registramos el cambio de sensores en el sistema: cada
+                medición queda asociada a la sonda que la tomó y se calcula con su propia calibración.</figcaption>
+            </figure>
+          </li>
+        </ol>
+        <aside class="aprendizaje">
+          {{ icono('sol') }}
+          <div>
+            <h3>Lo que ganamos con los sensores nuevos</h3>
+            <p>Con la sonda capacitiva ya no hay que elegir entre medir siempre y cuidar la sonda: no se corroe con
+              corriente. Solo hay que dejar su parte electrónica, la de arriba, fuera de la tierra y del agua de riego.
+              Con el BH1750, las «horas de sol» se cuentan con un umbral fijo en lux, igual para cualquier cama, y la
+              función de horas de sol por especie ya tiene su sensor.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
     <section class="seccion seccion-clara" id="comparativa">
       <div class="contenedor">
         <h2 class="titulo-seccion">Prototipo 1 hoy y la versión escalable para el colegio</h2>
@@ -132,8 +181,9 @@
             <div>
               <h3>{{ icono('chip') }} Hoy: prototipo 1 activo</h3>
               <ul class="lista-ruta">
-                <li>Un nodo <strong>ESP32</strong> con una sonda de humedad de suelo y un sensor <strong>DHT11</strong>
-                  (temperatura y humedad del aire), en una maceta de tomates.</li>
+                <li>Un nodo <strong>ESP32</strong> con una sonda de suelo <strong>capacitiva</strong> (sin corrosión),
+                  un sensor de luz <strong>BH1750</strong> (lux) y un <strong>DHT11</strong> (temperatura y humedad del
+                  aire), en una maceta de tomates.</li>
                 <li>Envía una medición cada {{ intervalo_lectura }} por <strong>HTTPS</strong> a nuestro servidor. Si se corta el
                   WiFi, las guarda en una cola local y las reenvía al volver la conexión.</li>
                 <li>Tarjetas de colores en «Camas en vivo», con gráficos e historial descargable para las clases.</li>
@@ -151,7 +201,7 @@
                 <li>Un equipo central en el mismo colegio (<strong>Raspberry Pi</strong> con broker MQTT), funcionando
                   de forma <strong>híbrida</strong>: usa el internet del colegio y, si la conexión se corta, guarda los
                   datos hasta volver a conectarse.</li>
-                <li>Sensores <strong>BME280</strong> (aire) y <strong>BH1750</strong> (luz), y alimentación con
+                <li>Sensor <strong>BME280</strong> (aire, más preciso que el DHT11) y alimentación con
                   <strong>paneles solares</strong> para no depender de la red eléctrica.</li>
                 <li>Respaldo en la nube y alertas en el celular del docente para cuidar el huerto los fines de semana y
                   en las vacaciones de verano.</li>

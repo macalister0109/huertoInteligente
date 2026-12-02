@@ -29,8 +29,8 @@ migraciones aplicadas, contenido de la BD) dice «por confirmar».
 | Clima de referencia | ✅ Open-Meteo responde `estado: ok` (verificado) |
 | Versión desplegada | ✅ Commit `5c5f340` o posterior: ya están la galería en carrusel de `/contexto` y el arreglo del falso aviso de lluvia (verificado) |
 | Cambios sin desplegar | ⏳ «Revisar sonda» para lecturas fuera de la calibración: en el PC, **sin commit** (sección 6) |
-| Sonda de suelo | ⚠️ DFRobot V2 con VCC fijo: **temporal, se va a corroer**. Lleva 24 h marcando entre 90 % y 100 % (sección 4) |
-| Sensor de luz | ❌ KY-018 dañado y desconectado. La luz no cuenta. Vienen sensores BH1750 |
+| Sonda de suelo | ✅ **Capacitiva v1.2** desde el 02-12-2026 11:52: sin electrólisis, puede ir con VCC fijo. Registrada (`capacitivo_v12`) y calibrada en el servidor (seco 2219 / mojado 977 mV) |
+| Sensor de luz | ✅ **BH1750** (lux, I2C 0x23) desde el 02-12-2026 11:52, registrado como `bh1750`. Las horas de luz se cuentan sobre 25 000 lux |
 | Tests automáticos | ✅ 573 en verde (pytest con la BD de test, PC, 01-12-2026) |
 | Iteración 2 (nube, celular) | ➖ No implementada; solo el punto de extensión |
 
@@ -186,7 +186,7 @@ Seguridad del acceso:
 | Comando | Para qué |
 | --- | --- |
 | `python -m comun.migrar` | Aplica migraciones (`--revertir` para deshacer) |
-| `python -m comun.sensores listar / cambiar / corregir-cambio / excluir` | Historial de sensores: registrar un cambio de sonda, corregir su fecha o excluir un tramo manipulado |
+| `python -m comun.sensores listar / cambiar / corregir-cambio / marcar / excluir` | Historial de sensores: registrar un cambio de sonda, corregir su fecha, marcar un sensor como dañado (aunque ya esté retirado) o excluir un tramo manipulado |
 | `python -m comun.analitica.recalcular` | Vuelve a calcular calidad, agregados y riegos |
 | `python -m comun.reiniciar` | Borrón y cuenta nueva de las mediciones (sin `--confirmo-borrar` solo muestra qué borraría) |
 | `python -m web.nodos crear <nodo>` | Crea un nodo y su token |
@@ -225,13 +225,13 @@ no instalada.
 
 | Parte | Estado |
 | --- | --- |
-| Nodo | ESP32 en COM5, firmware montaje v2 (lecturas cada 5 min, OLED en dos pantallas, modo `CAL` con `PINES`) |
-| Sonda de suelo | **DFRobot Moisture Sensor V2** (resistiva), en la cama desde el 30-11 ~17:15, **alimentada siempre** (pin V, `SUELO_ALIM_GPIO -1`). Más agua = MÁS mV. **Temporal:** con corriente fija se corroe |
-| Sonda anterior | YL-69 + LM393, retirada por corrosión (marca `sensor_degradado`). Ver [hallazgo_corrosion_y_voltaje.md](hallazgo_corrosion_y_voltaje.md) |
+| Nodo | ESP32 en COM5, firmware **montaje v3** (lecturas cada 5 min, OLED en dos pantallas, modo `CAL` con `PINES`, `SIN_TAPA`/`CON_TAPA`) |
+| Sonda de suelo | **Capacitive Soil Moisture Sensor v1.2** en GPIO 34, VCC fijo 3,3 V, desde el 02-12-2026 11:52. Electrodos aislados: **no hay electrólisis**, puede quedar encendida siempre. Más agua = MENOS mV (seco 2219 / mojado 977 mV, al aire y en agua). Dejar la parte electrónica fuera de la tierra y del agua |
+| Sondas anteriores | DFRobot V2 (30-11 → 02-12; resistiva, saturada en 90–100 %; marcarla con `comun.sensores marcar cama-a dfrobot_v2 --marca sensor_degradado`). YL-69 + LM393, retirada por corrosión (marca `sensor_degradado`). Ver [hallazgo_corrosion_y_voltaje.md](hallazgo_corrosion_y_voltaje.md) |
 | Aire | DHT11: funciona |
-| Luz | KY-018 dañado (da 0 V incluso en el Leonardo). GPIO 35 queda **al aire**, por eso `luz_mv` cambia sin sentido (1855 y 937 mV en 20 min): es ruido del pin, no luz. Está marcado y no cuenta |
+| Luz | **BH1750** (GY-302) en el bus I2C de la OLED (0x23), MTreg 31. `LUZ_FACTOR_VENTANA` aún 1.0 (falta medir `SIN_TAPA`/`CON_TAPA` con sol). El KY-018 dañado se retiró; GPIO 35 y GPIO 25 quedan libres |
 | Conexiones | Los cables dupont y el GND de esta placa ya fallaron antes: revisarlos primero ante cualquier lectura rara |
-| En camino | Sonda de varillas de **acero inoxidable** + módulo HD-38 (se encenderá solo al medir) y sensores de luz **BH1750** |
+| Montaje v3 | Fotos en [evidencias/](evidencias/README.md) y en `/montaje` (sección «2 de diciembre») |
 
 ### Datos (verificado a las 16:45)
 
@@ -287,9 +287,8 @@ datos no alcanzan para elegir:
    - instalarla encendida solo al medir (GPIO 25, con transistor si hace falta);
    - calibrarla en la tierra;
    - registrar el cambio (`comun.sensores cambiar`, README 5.4 y 5.5).
-5. **Cuando lleguen los BH1750:**
-   - agregar su lectura al firmware (I2C, mismo bus que la OLED);
-   - registrar el sensor de luz nuevo.
+5. ~~**Cuando lleguen los BH1750**~~ ✅ 02-12-2026: firmware v3, registrado como `bh1750`.
+   Falta medir `LUZ_FACTOR_VENTANA` (`SIN_TAPA`/`CON_TAPA` con sol).
 6. **Prueba de estabilidad de 7 días (CQ-08)** con la sonda definitiva, sin tocarla.
 7. **Prueba de corte de WiFi** con la placa real (README, sección 6).
 8. **Evaluar el modelo de tendencia (CQ-10 a CQ-13)** cuando haya semanas de datos:

@@ -57,8 +57,14 @@
         // El texto va al lado de la línea, hacia donde haya espacio
         const ancho = ctx.measureText(l.texto).width;
         const aLaDerecha = x + 6 + ancho <= chartArea.right;
+        // Abajo, sobre un fondo blanco: arriba chocaba con los triángulos de riego
+        const xTexto = aLaDerecha ? x + 6 : x - 6;
+        const yTexto = chartArea.bottom - 8;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.fillRect(aLaDerecha ? xTexto - 2 : xTexto - ancho - 2, yTexto - 13, ancho + 4, 17);
+        ctx.fillStyle = COLORES.cambio;
         ctx.textAlign = aLaDerecha ? "left" : "right";
-        ctx.fillText(l.texto, aLaDerecha ? x + 6 : x - 6, chartArea.top + 14);
+        ctx.fillText(l.texto, xTexto, yTexto);
         ctx.restore();
       });
     },

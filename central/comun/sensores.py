@@ -27,6 +27,7 @@ Uso desde la terminal (con la BD de central/.env):
         --alimentacion "fija 3,3 V" --nota "Capacitiva v1.2"
     python -m comun.sensores cambiar cama-a ky018_ldr "2026-12-03 10:00" --variable luz \\
         --alimentacion "fija 3,3 V" --nota "KY-018 de reemplazo"
+    python -m comun.sensores marcar cama-a dfrobot_v2 --marca sensor_degradado
     python -m comun.sensores excluir cama-a "2026-11-30 17:34" "2026-11-30 18:10" \\
         --motivo "Cambio de posición de la planta"
 """
@@ -503,6 +504,24 @@ def cambiar_sensor(conn, nodo_id: str, variable: str, modelo: str, desde: dateti
     return nuevo_id
 
 
+def marcar_periodo(conn, nodo_id: str, variable: str, modelo: str, marca: Optional[str],
+                   ahora: datetime) -> Periodo:
+    """Pone (o quita, con `marca=None`) la marca de calidad del último período de
+    `modelo`, aunque ya esté cerrado. En el suelo vuelve a escribir las marcas de
+    las lecturas; después hay que recalcular la capa de análisis de esos días."""
+    if marca is not None and marca not in MARCAS:
+        raise ValueError(f"Marca desconocida: {marca} (usa {' o '.join(MARCAS)})")
+    candidatos = [p for p in periodos(conn, nodo_id, variable) if p.modelo == modelo.strip()]
+    if not candidatos:
+        raise ValueError(f"{nodo_id} no tiene un sensor «{modelo}» de {variable} en historial_sensores")
+    p = candidatos[-1]
+    with conn.cursor() as cur:
+        cur.execute("UPDATE historial_sensores SET marca_calidad = %s WHERE id = %s", (marca, p.id))
+    if variable == SUELO:
+        marcar_periodos(conn, _cama_id(conn, nodo_id), nodo_id, ahora)
+    return p
+
+
 # ---------------------------------------------------------------------------
 # Tramos excluidos por manipulación (tabla tramos_excluidos, migración 011)
 # ---------------------------------------------------------------------------
@@ -596,6 +615,13 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--nota")
     n.add_argument("--degradado", action="store_true",
                    help="marca como sensor_degradado las lecturas del sensor que se retira")
+    m = sub.add_parser("marcar", help="marca (o desmarca) un sensor ya registrado, aunque esté retirado")
+    m.add_argument("nodo")
+    m.add_argument("modelo", help="como aparece en «listar», ej. dfrobot_v2")
+    m.add_argument("--variable", default=SUELO, choices=VARIABLES)
+    grupo = m.add_mutually_exclusive_group(required=True)
+    grupo.add_argument("--marca", choices=MARCAS)
+    grupo.add_argument("--quitar", action="store_true", help="quita la marca")
     e = sub.add_parser("excluir", help="excluye un tramo en que se movió la maceta o la sonda")
     e.add_argument("nodo")
     e.add_argument("desde", help='hora de Chile, ej. "2026-11-30 17:34"')
@@ -638,6 +664,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Tramo {args.desde} → {args.hasta} excluido en {args.nodo}: {n} lecturas marcadas. "
                   "Rehaz los riegos y agregados con: python -m comun.analitica.recalcular "
                   f"--desde {dia_desde} --hasta {dia_hasta}")
+            return 0
+        if args.orden == "marcar":
+            p = marcar_periodo(conn, args.nodo, args.variable, args.modelo,
+                               None if args.quitar else args.marca, ahora)
+            conn.commit()
+            dia_desde = p.fecha_inicio.replace(tzinfo=timezone.utc).astimezone(zona).date()
+            dia_hasta = (p.fecha_fin or ahora).replace(tzinfo=timezone.utc).astimezone(zona).date()
+            print(f"{args.modelo} ({args.variable}) en {args.nodo}, "
+                  f"{_texto_local(p.fecha_inicio, zona)} → {_texto_local(p.fecha_fin, zona)}: "
+                  f"{'sin marca' if args.quitar else args.marca}. Rehaz los riegos y agregados con: "
+                  f"python -m comun.analitica.recalcular --desde {dia_desde} --hasta {dia_hasta}")
             return 0
         if args.orden == "corregir-cambio":
             r = corregir_cambio(conn, args.nodo, _fecha_local(args.fecha, zona), ahora, args.variable)

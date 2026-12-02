@@ -13,6 +13,10 @@ Fotos y registros que respaldan los hallazgos del proyecto.
 | `maceta_montaje_v2_2026-11-30.webp` | La maceta de la Cama A (tomate) junto a la ventana, con el nodo en el alféizar | Montaje del 30-11-2026 |
 | `maceta_sonda_enterrada_2026-11-30.webp` | La sonda DFRobot enterrada en la maceta (se ve el conector y el cable) | Instalada en la maceta ~17:15–17:20 |
 | `dfrobot_freelife_v11_2026-11-30.webp` | Placa DFRobot «Free Life» V1.1 (kit de jardín: humedad, válvula solenoide, DS18B20) | Material disponible en el colegio |
+| `capacitiva_v12_conectada_p34_2026-12-02.webp` | Capacitive Soil Moisture Sensor v1.2 conectada al ESP32 (S/V/G de P34) | Montaje v3. Electrodos aislados: sin electrólisis con VCC fijo |
+| `montaje_v3_bh1750_dht11_oled_2026-12-02.webp` | Protoboard del montaje v3: BH1750, DHT11 y OLED cableados al ESP32 | BH1750 y OLED en el mismo bus I2C |
+| `bh1750_gy302_pines_2026-12-02.webp` | Módulo BH1750 (GY-302) por el reverso: pines VCC, GND, SCL, SDA, ADDR | ADDR sin conectar → dirección 0x23 |
+| `montaje_v3_oled_suelo_84_2026-12-02.webp` | El montaje v3 junto a la ventana, OLED con «WiFi OK», suelo 84 % y la luz en lux | Primeras horas de la capacitiva |
 
 Render del modelo 3D de la caja del nodo: [hardware/3d/caja_nodo/](../../hardware/3d/caja_nodo/).
 
