@@ -489,7 +489,12 @@ El equipo central calcula, a partir de las lecturas (que nunca se modifican):
 - marcas de calidad (rango, salto, sensor pegado y hueco);
 - resúmenes por hora y por día;
 - riegos detectados;
-- la tendencia de secado.
+- la tendencia de secado del suelo;
+- la tendencia de la temperatura (pendiente de las últimas 3 h: «Subiendo», «Estable» o «Bajando»);
+- la temperatura y la luz de hoy frente a los 7 días anteriores **a la misma hora del día**
+  («Sobre», «Similar a» o «Bajo lo habitual»). Antes de las 8:00 se compara el día de ayer
+  completo. Los umbrales están en `.env` (`TENDENCIA_TEMP_*`, `TENDENCIA_LUZ_DIF_PCT`,
+  `TENDENCIA_DIAS_*`).
 
 Todo se puede recalcular sin duplicar:
 `docker compose exec web python -m comun.analitica.recalcular --desde AAAA-MM-DD --hasta AAAA-MM-DD`.

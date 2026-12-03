@@ -46,11 +46,29 @@
 <p id="detalle-ayuda" class="detalle-ayuda">Últimas 24 horas. La franja verde es el rango ideal.</p>
 
 <section id="panel-tendencia" class="panel-avisos panel-tendencia" aria-live="polite" hidden>
-  <h2>Tendencia del suelo</h2>
-  <p class="principal" id="tendencia-etiqueta"></p>
-  <p id="tendencia-estimacion"></p>
-  <p class="detalle-ayuda" id="tendencia-detalle"></p>
-  <p id="tendencia-amplitud"></p>
+  <h2>Tendencias</h2>
+  <div class="tendencias">
+    <div class="tendencia-bloque">
+      <h3>Humedad del suelo</h3>
+      <p class="principal" id="tendencia-etiqueta"></p>
+      <p id="tendencia-estimacion"></p>
+      <p class="detalle-ayuda" id="tendencia-detalle"></p>
+    </div>
+    <div class="tendencia-bloque">
+      <h3>Temperatura</h3>
+      <p class="principal" id="tendencia-temp"></p>
+      <p id="tendencia-temp-dias"></p>
+      <p class="detalle-ayuda" id="tendencia-amplitud"></p>
+    </div>
+    <div class="tendencia-bloque">
+      <h3>Luz</h3>
+      <p class="principal" id="tendencia-luz"></p>
+      <p id="tendencia-luz-dias"></p>
+    </div>
+  </div>
+  <p class="detalle-ayuda">La temperatura y la luz suben y bajan todos los días, así que se comparan
+    con los días anteriores <strong>a la misma hora</strong>. El DHT11 tiene un error de ±2 °C: diferencias
+    menores se muestran como «similar a lo habitual».</p>
 </section>
 
 <section class="graficos">

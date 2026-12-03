@@ -213,6 +213,13 @@
     dibujar("grafico-suelo", { ...opcionesSuelo, hasta, extras: extrasSuelo(), lineas: cambiosSensor }, "%");
   }
 
+  /** «Hoy: bajo lo habitual» (o la frase sin datos, que ya trae «hoy»/«ayer»). */
+  function textoLuz(c) {
+    if (c.etiqueta === "Sin datos suficientes") return c.texto;
+    const cuando = c.cuando === "ayer" ? "Ayer" : "Hoy";
+    return `${cuando}: ${c.etiqueta.toLowerCase()}`;
+  }
+
   async function cargarTendencia() {
     let datos;
     try {
@@ -235,6 +242,14 @@
     document.getElementById("tendencia-detalle").textContent = detalle.join(" · ");
     const amplitud = (datos.amplitud.ayer || datos.amplitud.hoy || {}).texto;
     document.getElementById("tendencia-amplitud").textContent = amplitud || "";
+    // Temperatura: pendiente corta y comparación con los días anteriores; luz: solo la comparación
+    const temp = datos.temp || {};
+    document.getElementById("tendencia-temp").textContent = temp.corto ? temp.corto.texto : "";
+    document.getElementById("tendencia-temp-dias").textContent = temp.dias ? temp.dias.texto : "";
+    const luz = (datos.luz || {}).dias;
+    document.getElementById("tendencia-luz").textContent = luz ? textoLuz(luz) : "";
+    document.getElementById("tendencia-luz-dias").textContent =
+      luz && luz.etiqueta !== "Sin datos suficientes" ? luz.texto : "";
     document.getElementById("panel-tendencia").hidden = false;
     // Sin tendencia clara no se dibuja la recta: sugeriría algo que el sistema descartó
     const valida = p && ["estimacion", "fuera_horizonte", "bajo_minimo"].includes(p.estado);

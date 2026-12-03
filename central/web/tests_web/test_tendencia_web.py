@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -94,7 +95,65 @@ def test_tendencias_para_las_tarjetas(cliente, datos, bd):
     assert d["camas"][0]["etiqueta"] == "Secándose lento"
     assert d["camas"][0]["estimacion"].startswith("Al ritmo actual")
     html = cliente.get(f"/cama/{cama}").get_data(as_text=True)
-    assert 'id="panel-tendencia"' in html and "Tendencia del suelo" in html
+    assert 'id="panel-tendencia"' in html and "Humedad del suelo" in html
+    assert 'id="tendencia-temp"' in html and 'id="tendencia-luz"' in html
+
+
+def ocho_dias_temp_y_luz(bd, cama):
+    """7 días anteriores + hoy hasta las 12:00 (Chile), una lectura por minuto.
+    Temperatura: 10 °C a medianoche y sube 0,8 °C por hora (hoy, 4 °C más).
+    Luz: 10.000 lux de 6 a 20 h (hoy, la mitad)."""
+    zona = ZoneInfo("America/Santiago")
+    filas = []
+    for m in range(8 * 24 * 60 - 1, -1, -1):
+        t = INICIO - timedelta(minutes=m)
+        local = t.replace(tzinfo=timezone.utc).astimezone(zona)
+        hoy = local.date() == date(2026, 11, 26)
+        h = local.hour + local.minute / 60
+        temp = round(10 + 0.8 * h + (4 if hoy else 0) + (m % 2) * 0.1, 2)
+        lux = (5000 if hoy else 10000) if 6 <= local.hour < 20 else 0
+        filas.append((cama, 8 * 24 * 60 - m, t, t, temp, 50, lux))
+    with bd.cursor() as cur:
+        cur.executemany("""INSERT INTO lecturas (cama_id, seq, medido_en, recibido_en, temp, hum_aire, lux)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s)""", filas)
+    bd.commit()
+
+
+def test_tendencias_de_temperatura_y_luz(cliente, datos, bd):
+    cama = datos.cama("cama-a", "Cama A")
+    ocho_dias_temp_y_luz(bd, cama)
+    d = cliente.get(f"/api/camas/{cama}/tendencia").get_json()
+    corto = d["temp"]["corto"]
+    assert corto["etiqueta"] == "Subiendo" and corto["pendiente_c_h"] == pytest.approx(0.8, abs=0.05)
+    assert corto["texto"] == "Subiendo (+0,8 °C por hora en las últimas 3 h)"
+    temp = d["temp"]["dias"]
+    assert (temp["etiqueta"], temp["cuando"], temp["hasta_hora"], temp["n_dias"]) == (
+        "Sobre lo habitual", "hoy", "12:00", 7)
+    assert temp["diferencia"] == pytest.approx(4, abs=0.1)
+    luz = d["luz"]["dias"]
+    assert luz["etiqueta"] == "Bajo lo habitual" and luz["diferencia"] == pytest.approx(-50, abs=1)
+    assert luz["texto"].startswith("Hoy hasta las 12:00 la luz promedia 2.5")
+    # Tarjetas del tablero
+    t = cliente.get("/api/tendencias").get_json()["camas"][0]
+    assert t["temp"] == {"etiqueta": "Subiendo", "pendiente_c_h": pytest.approx(0.8, abs=0.05),
+                         "dias": "Sobre lo habitual"}
+    assert t["luz"] == {"dias": "Bajo lo habitual", "cuando": "hoy"}
+
+
+def test_no_compara_la_luz_de_dos_sensores_distintos(cliente, datos, bd):
+    cama = datos.cama("cama-a", "Cama A")
+    ocho_dias_temp_y_luz(bd, cama)
+    # Hace dos días se cambió el sensor de luz: solo quedan 2 días anteriores comparables
+    with bd.cursor() as cur:
+        cur.executemany("""INSERT INTO historial_sensores (nodo_id, variable, modelo, fecha_inicio, fecha_fin,
+                                                          alimentacion)
+                           VALUES ('cama-a', 'luz', %s, %s, %s, '3,3 V')""",
+                        [("ky018", INICIO - timedelta(days=30), INICIO - timedelta(days=2, hours=12)),
+                         ("bh1750", INICIO - timedelta(days=2, hours=12), None)])
+    bd.commit()
+    d = cliente.get(f"/api/camas/{cama}/tendencia").get_json()
+    assert d["luz"]["dias"]["etiqueta"] == "Sin datos suficientes" and d["luz"]["dias"]["n_dias"] == 2
+    assert d["temp"]["dias"]["etiqueta"] == "Sobre lo habitual"     # la temperatura no cambió de sensor
 
 
 def test_configuracion_de_tendencia(cliente, datos, bd):

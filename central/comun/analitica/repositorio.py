@@ -9,7 +9,7 @@ from typing import Iterable, Optional
 
 from ..rangos import SELECT_CAMA as _SELECT_CAMA_COMUN
 from .agregados import Agregado
-from .calidad import MANIPULACION, LecturaCruda, Marca, TramoMarcado
+from .calidad import EXCLUYEN, MANIPULACION, LecturaCruda, Marca, TramoMarcado
 from .riego import DETECTADO, EventoRiego
 
 SELECT_CAMA = _SELECT_CAMA_COMUN      # cama + cultivo + zona (comun/rangos.py)
@@ -229,6 +229,35 @@ def agregado_dia(conn, cama_id: int, fecha: date, variable: str) -> Optional[dic
         cur.execute("SELECT * FROM agregados_dia WHERE cama_id = %s AND fecha = %s AND variable = %s",
                     (cama_id, fecha, variable))
         return cur.fetchone()
+
+
+# Marcas que sacan la temperatura de la media (las mismas de los agregados)
+_EXCLUYEN_SQL = ", ".join(f"'{m}'" for m in EXCLUYEN)
+
+
+def media_temp_entre(conn, cama_id: int, desde: datetime, hasta: datetime) -> tuple[Optional[float], int]:
+    """(media, n) de la temperatura en [desde, hasta), sin las lecturas con una
+    marca que la excluya (rango, salto, pegado...)."""
+    with conn.cursor() as cur:
+        cur.execute(f"""SELECT AVG(l.temp) AS media, COUNT(l.temp) AS n FROM lecturas l
+                         WHERE l.cama_id = %s AND l.medido_en >= %s AND l.medido_en < %s
+                           AND l.temp IS NOT NULL
+                           AND NOT EXISTS (SELECT 1 FROM calidad_lecturas q
+                                            WHERE q.lectura_id = l.id AND q.variable = 'temp'
+                                              AND q.marca IN ({_EXCLUYEN_SQL}))""",
+                    (cama_id, desde, hasta))
+        f = cur.fetchone()
+    return _num(f["media"]), int(f["n"] or 0)
+
+
+def media_lux_entre(conn, cama_id: int, desde: datetime, hasta: datetime) -> tuple[Optional[float], int]:
+    """(media, n) de los lux válidos en [desde, hasta) (los mismos que usan las horas de luz)."""
+    with conn.cursor() as cur:
+        cur.execute("""SELECT AVG(lux) AS media, COUNT(*) AS n FROM lecturas
+                        WHERE cama_id = %s AND valida = 1 AND lux IS NOT NULL
+                          AND medido_en >= %s AND medido_en < %s""", (cama_id, desde, hasta))
+        f = cur.fetchone()
+    return _num(f["media"]), int(f["n"] or 0)
 
 
 def temperatura_exterior_entre(conn, desde: datetime, hasta: datetime) -> list[float]:

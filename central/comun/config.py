@@ -64,6 +64,12 @@ _VARIABLES = {
     "tendencia_r2_min": "TENDENCIA_R2_MIN",
     "tendencia_min_puntos": "TENDENCIA_MIN_PUNTOS",
     "tendencia_horizonte_h": "TENDENCIA_HORIZONTE_H",
+    "tendencia_temp_ventana_h": "TENDENCIA_TEMP_VENTANA_H",
+    "tendencia_temp_estable": "TENDENCIA_TEMP_ESTABLE",
+    "tendencia_temp_dif": "TENDENCIA_TEMP_DIF",
+    "tendencia_luz_dif_pct": "TENDENCIA_LUZ_DIF_PCT",
+    "tendencia_dias_ref": "TENDENCIA_DIAS_REF",
+    "tendencia_dias_min": "TENDENCIA_DIAS_MIN",
 }
 
 
@@ -142,6 +148,18 @@ class Config:
     tendencia_r2_min: float = 0.6
     tendencia_min_puntos: int = 12
     tendencia_horizonte_h: float = 6.0
+    # Tendencia de temperatura y luz (siguen el ciclo del día: no se usa la recta de 6 h).
+    # * Temperatura a corto plazo: pendiente de las últimas TEMP_VENTANA_H horas;
+    #   entre ±TEMP_ESTABLE °C/h es «Estable».
+    # * Hoy frente a los DIAS_REF días anteriores, a la misma hora del día. Se compara
+    #   solo con al menos DIAS_MIN días con datos. «Similar» si la diferencia es menor
+    #   que TEMP_DIF °C (el error del DHT11 es ±2 °C) o LUZ_DIF_PCT % de la luz media.
+    tendencia_temp_ventana_h: float = 3.0
+    tendencia_temp_estable: float = 0.5
+    tendencia_temp_dif: float = 2.0
+    tendencia_luz_dif_pct: float = 25.0
+    tendencia_dias_ref: int = 7
+    tendencia_dias_min: int = 3
 
     def pegado_horas(self, variable: str) -> float:
         return {"suelo": self.pegado_horas_suelo, "temp": self.pegado_horas_temp,

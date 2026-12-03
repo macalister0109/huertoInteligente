@@ -383,13 +383,16 @@ button:active { transform: translateY(0); }
 .configurado { color: var(--ok-fuerte); font-weight: 700; }
 .no-configurado { color: var(--gris); font-weight: 700; }
 
-/* ------------------------------------------------- tendencia del suelo (RF-15) */
+/* ------------------------------------- tendencias: suelo (RF-15), temperatura y luz */
 .tendencia { margin: 0 0.9rem 0.3rem; font-size: 0.9rem; }
 .tendencia.rapido strong { color: var(--rojo); }
 .estimacion { margin: 0 0.9rem 0.5rem; font-size: 0.8rem; color: var(--texto-suave); }
 .panel-tendencia { display: grid; gap: 0.35rem; border-top: 5px solid var(--verde-huerto); }
 .panel-tendencia p { margin: 0; }
 .panel-tendencia .principal { font-size: 1.15rem; font-weight: 800; color: var(--azul); }
+.panel-tendencia .tendencias { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.panel-tendencia .tendencia-bloque { display: grid; gap: 0.35rem; align-content: start; }
+.panel-tendencia h3 { margin: 0; font-size: 0.95rem; color: var(--texto-suave); }
 
 /* Tabla de rangos por zona */
 .tabla-zonas input { min-width: 4.5rem; padding: 0.4rem 0.5rem; }

@@ -101,7 +101,7 @@ Mientras tanto, el nodo muestra su propia lectura en la OLED y en el LED, sin es
 | --- | --- | --- |
 | Ciclo (`tick`) | 1 min | Detecta camas sin datos (gris), cierra los días de luz y vuelve a evaluar el estado |
 | Capa de análisis (`TareaAnalitica`) | 5 min | Marcas de calidad (rango, salto, pegado, hueco, sensor degradado, manipulación), agregados por hora y por día, y riegos detectados |
-| Tendencia (`TareaTendencia`) | 5 min | Regresión lineal sobre el tramo de secado actual: tendencia («se está secando») y horas estimadas hasta el umbral (RF-15) |
+| Tendencia (`TareaTendencia`) | 5 min | Regresión lineal sobre el tramo de secado actual: tendencia («se está secando») y horas estimadas hasta el umbral (RF-15). La tendencia de temperatura y luz no es una tarea: la web la calcula al consultar (`comun/analitica/descriptiva.py`) |
 | Clima (`TareaClima`) | según el caché | Guarda el clima de la zona (Open-Meteo por defecto; DMC u OpenWeather opcionales) para comparar con la cama. La web también lo consulta, con su propio caché, para mostrar el clima actual |
 
 La capa de análisis se puede recalcular para cualquier rango de fechas:

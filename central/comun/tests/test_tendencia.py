@@ -99,3 +99,62 @@ def test_amplitud_cama_vs_exterior():
                                "afuera, 12 °C: 6 °C más que la zona.")
     assert "parecido a la zona" in ComparacionAmplitud(10, 22, 10, 23).texto()
     assert ComparacionAmplitud(8, 26, None, None).texto("hoy").endswith("26 °C).")
+
+
+# ------------------------------------------------ temperatura y luz
+
+from zoneinfo import ZoneInfo  # noqa: E402
+
+from comun.analitica.descriptiva import tramo_comparable  # noqa: E402
+from comun.analitica.tendencia import (BAJANDO, BAJO_LO_HABITUAL, SIMILAR_LO_HABITUAL,  # noqa: E402
+                                       SOBRE_LO_HABITUAL, comparar_dias, etiqueta_temp)
+
+
+@pytest.mark.parametrize("pendiente,esperada", [
+    (None, SIN_DATOS), (1.2, SUBIENDO), (0.5, ESTABLE), (0.0, ESTABLE), (-0.5, ESTABLE), (-0.6, BAJANDO)])
+def test_etiqueta_temp(pendiente, esperada):
+    assert etiqueta_temp(pendiente, 0.5) == esperada
+
+
+def test_pendiente_de_temperatura_en_grados():
+    p = pendiente_ventana(linea(1.2, horas=3, base=15), AHORA, 3, unidad="°C",
+                         etiquetar=lambda x: etiqueta_temp(x, 0.5))
+    assert p.etiqueta == SUBIENDO
+    assert p.texto == "Subiendo (+1,2 °C por hora en las últimas 3 h)"
+
+
+def test_comparar_temperatura_con_los_dias_anteriores():
+    c = comparar_dias("temp", "hoy", "12:00", 18.8, [14.8, 15.0, 14.6], umbral=2.0)
+    assert c.etiqueta == SOBRE_LO_HABITUAL and c.diferencia == 4.0
+    assert c.texto == ("Hoy hasta las 12:00 la cama promedia 19 °C; los 3 días anteriores, "
+                       "a la misma hora, 15 °C: 4 °C más (sobre lo habitual).")
+    # Menos que el error del DHT11: parecido
+    assert comparar_dias("temp", "hoy", "12:00", 16.0, [14.8, 15.0, 14.6], 2.0).etiqueta == SIMILAR_LO_HABITUAL
+    assert comparar_dias("temp", "ayer", None, 11.0, [14.8, 15.0, 14.6], 2.0).etiqueta == BAJO_LO_HABITUAL
+
+
+def test_comparar_luz_en_porcentaje():
+    c = comparar_dias("luz", "ayer", None, 2500, [5000, 5200, 4800], umbral=25)
+    assert c.etiqueta == BAJO_LO_HABITUAL and c.diferencia == -50
+    assert c.texto == ("Ayer la luz promedia 2.500 lux; los 3 días anteriores, el día completo, "
+                       "5.000 lux: 50 % menos (bajo lo habitual).")
+    assert comparar_dias("luz", "hoy", "12:00", 5500, [5000] * 3, 25).etiqueta == SIMILAR_LO_HABITUAL
+    # Casi noche también los días anteriores: el % no dice nada
+    assert comparar_dias("luz", "hoy", "12:00", 8, [2, 3, 1], 25).etiqueta == SIN_DATOS
+
+
+def test_sin_dias_suficientes_no_compara():
+    c = comparar_dias("temp", "hoy", "12:00", 18.0, [15.0, None], umbral=2.0, min_dias=3)
+    assert c.etiqueta == SIN_DATOS and c.n_dias == 1
+    assert c.texto == ("Hoy hasta las 12:00: sin datos suficientes para comparar la temperatura "
+                       "con los días anteriores.")
+    assert comparar_dias("luz", "hoy", "12:00", None, [1, 2, 3], 25).etiqueta == SIN_DATOS
+
+
+def test_antes_de_que_salga_bien_el_sol_se_compara_ayer():
+    zona = ZoneInfo("America/Santiago")
+    # 10:00 UTC = 07:00 en Chile (verano): antes de 6 + 2 h -> ayer completo
+    fecha, corte, cuando = tramo_comparable(datetime(2026, 11, 26, 10, 0), zona, 6)
+    assert (str(fecha), corte, cuando) == ("2026-11-25", None, "ayer")
+    fecha, corte, cuando = tramo_comparable(datetime(2026, 11, 26, 15, 0), zona, 6)
+    assert (str(fecha), corte.strftime("%H:%M"), cuando) == ("2026-11-26", "12:00", "hoy")

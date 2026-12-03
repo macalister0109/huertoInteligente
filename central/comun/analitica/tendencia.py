@@ -9,19 +9,31 @@
       −1,0 ≤ pendiente < −0,2      «Secándose lento»
       −0,2 ≤ pendiente ≤ +0,2      «Estable»
       pendiente > +0,2             «Subiendo»
+* Etiqueta de la pendiente de la temperatura (°C por hora, ventana corta de
+  3 h porque sigue el ciclo del día): sobre +0,5 «Subiendo», bajo −0,5
+  «Bajando», entre medio «Estable» (TENDENCIA_TEMP_ESTABLE).
+* comparar_dias: temperatura o luz de hoy frente a los días anteriores a la
+  misma hora del día («Sobre lo habitual», «Similar a lo habitual», «Bajo lo
+  habitual»). La luz se compara en %: 25 % más luz ya se nota; en lux absolutos
+  no, porque el día nublado y el soleado difieren en miles.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Iterable, Optional, Sequence
+from typing import Callable, Iterable, Optional, Sequence
 
 SECANDOSE_RAPIDO = "Secándose rápido"
 SECANDOSE_LENTO = "Secándose lento"
 ESTABLE = "Estable"
 SUBIENDO = "Subiendo"
 SIN_DATOS = "Sin datos suficientes"
+BAJANDO = "Bajando"
+SOBRE_LO_HABITUAL = "Sobre lo habitual"
+SIMILAR_LO_HABITUAL = "Similar a lo habitual"
+BAJO_LO_HABITUAL = "Bajo lo habitual"
+LUX_MIN_COMPARAR = 10.0      # con menos luz media que esto (casi noche) el % no dice nada
 
 
 @dataclass(frozen=True)
@@ -73,8 +85,23 @@ def etiqueta_suelo(pendiente: Optional[float], rapido: float = 1.0, estable: flo
     return SECANDOSE_RAPIDO
 
 
+def etiqueta_temp(pendiente: Optional[float], estable: float = 0.5) -> str:
+    if pendiente is None:
+        return SIN_DATOS
+    if pendiente > estable:
+        return SUBIENDO
+    if pendiente < -estable:
+        return BAJANDO
+    return ESTABLE
+
+
 def _decimal(x: float, d: int = 1) -> str:
     return f"{x:.{d}f}".replace(".", ",")
+
+
+def _miles(x: float) -> str:
+    """12345.6 -> «12.346» (separador de miles de Chile)."""
+    return f"{round(x):,d}".replace(",", ".")
 
 
 @dataclass(frozen=True)
@@ -82,6 +109,7 @@ class PendienteVentana:
     horas: float
     ajuste: Optional[Ajuste]
     etiqueta: str
+    unidad: str = "puntos"
 
     @property
     def texto(self) -> str:
@@ -89,25 +117,103 @@ class PendienteVentana:
             return f"{SIN_DATOS} en las últimas {self.horas:g} h"
         p = self.ajuste.pendiente
         signo = "+" if p > 0 else "−" if p < 0 else ""
-        return f"{self.etiqueta} ({signo}{_decimal(abs(p))} puntos por hora en las últimas {self.horas:g} h)"
+        return (f"{self.etiqueta} ({signo}{_decimal(abs(p))} {self.unidad} por hora "
+                f"en las últimas {self.horas:g} h)")
 
 
 def pendiente_ventana(puntos: Iterable[tuple[datetime, float]], ahora: datetime, horas: float,
                       min_puntos: int = 6, cobertura_min: float = 0.5,
-                      rapido: float = 1.0, estable: float = 0.2) -> PendienteVentana:
+                      rapido: float = 1.0, estable: float = 0.2,
+                      etiquetar: Optional[Callable[[float], str]] = None,
+                      unidad: str = "puntos") -> PendienteVentana:
     """Pendiente de los puntos en [ahora − horas, ahora]. Exige `min_puntos` y
     que los datos cubran al menos `cobertura_min` de la ventana (de la primera
-    a la última lectura): con dos lecturas juntas no se puede hablar de tendencia."""
+    a la última lectura): con dos lecturas juntas no se puede hablar de tendencia.
+    Sin `etiquetar` se usan las etiquetas del suelo (`rapido`, `estable`)."""
     desde = ahora - timedelta(hours=horas)
     en_ventana = sorted((t, v) for t, v in puntos if desde <= t <= ahora)
     if len(en_ventana) < min_puntos:
-        return PendienteVentana(horas, None, SIN_DATOS)
+        return PendienteVentana(horas, None, SIN_DATOS, unidad)
     if (en_ventana[-1][0] - en_ventana[0][0]) < timedelta(hours=horas * cobertura_min):
-        return PendienteVentana(horas, None, SIN_DATOS)
+        return PendienteVentana(horas, None, SIN_DATOS, unidad)
     ajuste = regresion_lineal(en_ventana, t0=ahora)
     if ajuste is None:
-        return PendienteVentana(horas, None, SIN_DATOS)
-    return PendienteVentana(horas, ajuste, etiqueta_suelo(ajuste.pendiente, rapido, estable))
+        return PendienteVentana(horas, None, SIN_DATOS, unidad)
+    etiqueta = (etiquetar(ajuste.pendiente) if etiquetar
+                else etiqueta_suelo(ajuste.pendiente, rapido, estable))
+    return PendienteVentana(horas, ajuste, etiqueta, unidad)
+
+
+# ------------------------------------------- hoy frente a los días anteriores
+
+@dataclass(frozen=True)
+class ComparacionDias:
+    """Media de `variable` («temp» o «luz») en el tramo del día que se compara
+    frente a la media de los mismos tramos de los días anteriores."""
+    variable: str
+    cuando: str                     # «hoy» o «ayer»
+    hasta_hora: Optional[str]       # «15:20» si el tramo es «hoy hasta ahora»; None = día completo
+    actual: Optional[float]
+    referencia: Optional[float]     # promedio de los días anteriores con datos
+    n_dias: int                     # días anteriores con datos suficientes
+    etiqueta: str
+
+    @property
+    def diferencia(self) -> Optional[float]:
+        """°C para la temperatura; % de la luz media para la luz."""
+        if self.actual is None or self.referencia is None:
+            return None
+        if self.variable == "luz":
+            if self.referencia < LUX_MIN_COMPARAR:
+                return None
+            return round((self.actual - self.referencia) / self.referencia * 100, 0)
+        return round(self.actual - self.referencia, 1)
+
+    @property
+    def texto(self) -> str:
+        tramo = (f"{self.cuando.capitalize()} hasta las {self.hasta_hora}" if self.hasta_hora
+                 else self.cuando.capitalize())
+        if self.etiqueta == SIN_DATOS:
+            nombre = "la temperatura" if self.variable == "temp" else "la luz"
+            return f"{tramo}: sin datos suficientes para comparar {nombre} con los días anteriores."
+        mismo = "a la misma hora" if self.hasta_hora else "el día completo"
+        d = self.diferencia
+        if self.variable == "temp":
+            medida = f"la cama promedia {_decimal(self.actual, 0)} °C"
+            antes = f"{_decimal(self.referencia, 0)} °C"
+            if self.etiqueta == SIMILAR_LO_HABITUAL:
+                cierre = "parecido"
+            else:
+                cierre = f"{_decimal(abs(d), 0)} °C {'más' if d > 0 else 'menos'}"
+        else:
+            medida = f"la luz promedia {_miles(self.actual)} lux"
+            antes = f"{_miles(self.referencia)} lux"
+            if self.etiqueta == SIMILAR_LO_HABITUAL:
+                cierre = "parecido"
+            else:
+                cierre = f"{_decimal(abs(d), 0)} % {'más' if d > 0 else 'menos'}"
+        return (f"{tramo} {medida}; los {self.n_dias} días anteriores, {mismo}, "
+                f"{antes}: {cierre} ({self.etiqueta.lower()}).")
+
+
+def comparar_dias(variable: str, cuando: str, hasta_hora: Optional[str], actual: Optional[float],
+                  anteriores: Sequence[float], umbral: float, min_dias: int = 3) -> ComparacionDias:
+    """`umbral`: °C para «temp», % para «luz». Con menos de `min_dias` días
+    anteriores con datos (o sin dato hoy) no se compara."""
+    anteriores = [v for v in anteriores if v is not None]
+    if actual is None or len(anteriores) < min_dias:
+        return ComparacionDias(variable, cuando, hasta_hora, actual, None, len(anteriores), SIN_DATOS)
+    referencia = round(sum(anteriores) / len(anteriores), 2)
+    c = ComparacionDias(variable, cuando, hasta_hora, round(actual, 2), referencia,
+                        len(anteriores), SIMILAR_LO_HABITUAL)
+    d = c.diferencia
+    if d is None:            # luz: casi noche también en los días anteriores
+        return ComparacionDias(variable, cuando, hasta_hora, c.actual, referencia,
+                               len(anteriores), SIN_DATOS)
+    if abs(d) < umbral:
+        return c
+    return ComparacionDias(variable, cuando, hasta_hora, c.actual, referencia, len(anteriores),
+                           SOBRE_LO_HABITUAL if d > 0 else BAJO_LO_HABITUAL)
 
 
 # --------------------------------------------------------------- media móvil

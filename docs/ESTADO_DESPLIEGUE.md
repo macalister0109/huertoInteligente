@@ -138,6 +138,11 @@ migraciones aplicadas, contenido de la BD) dice «por confirmar».
   - horas estimadas hasta el mínimo.
 
   La **alerta preventiva** está desactivada por defecto.
+- **Tendencia de temperatura y luz** (web, se calcula al consultar; no genera alertas):
+  - temperatura: pendiente de las últimas 3 h → «Subiendo», «Estable» o «Bajando»;
+  - temperatura y luz de hoy frente a los 7 días anteriores a la misma hora →
+    «Sobre», «Similar a» o «Bajo lo habitual». Necesita al menos 3 días con datos del mismo
+    sensor: la luz del BH1750 (desde el 02-12-2026) no se compara con la del sensor anterior.
 - **Recalcular** cualquier rango de fechas: `python -m comun.analitica.recalcular --desde … --hasta …`.
   No duplica, porque vuelve a escribir los resultados desde las lecturas crudas.
 
@@ -347,7 +352,7 @@ Verificación desde fuera:
 | Última lectura | `/api/camas/cama-a/ultima` | `medido_en` de hace menos de 5 min, `suelo_sensor: "dfrobot_v2"` |
 | Tarjeta | `/api/tablero` | `central_conectada: true` y `procesado_en` reciente |
 | Clima | `/api/clima/actual` | `estado: "ok"` |
-| Tendencias | `/api/tendencias` | Una etiqueta por cama |
+| Tendencias | `/api/tendencias` | Etiquetas de suelo, temperatura y luz por cama |
 
 ---
 

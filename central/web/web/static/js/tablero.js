@@ -23,7 +23,9 @@
   const avisosConfirmados = new Set();
   const comparaciones = new Map(); // nodo_id -> comparación con el exterior (o null)
   const tendencias = new Map();    // nodo_id -> {etiqueta, estimacion}
-  const FLECHA = { "Secándose rápido": "↘↘", "Secándose lento": "↘", "Estable": "→", "Subiendo": "↗" };
+  const FLECHA = { "Secándose rápido": "↘↘", "Secándose lento": "↘", "Estable": "→", "Subiendo": "↗",
+                   "Bajando": "↘" };
+  const SIN_DATOS = "Sin datos suficientes";
 
   const ICONO = { verde: "✔", rojo: "!", gris: "?", sin_configurar: "⚙" };
 
@@ -135,16 +137,32 @@
       H.el("p", { class: "pie-tarjeta" }, pie));
   }
 
-  /** «Suelo: ↘ Secándose lento» y, si hay, la estimación hasta el mínimo. */
+  /** «Suelo: ↘ Secándose lento» (con la estimación hasta el mínimo, si hay),
+   *  «Temperatura: ↗ Subiendo · sobre lo habitual» y «Luz hoy: similar a lo habitual». */
   function lineaTendencia(t) {
-    if (!t || !t.etiqueta || t.etiqueta === "Sin datos suficientes") return null;
-    const clase = t.etiqueta.startsWith("Secándose rápido") ? "tendencia rapido" : "tendencia";
-    return [
-      H.el("p", { class: clase },
+    if (!t) return null;
+    const lineas = [];
+    if (t.etiqueta && t.etiqueta !== SIN_DATOS) {
+      const clase = t.etiqueta.startsWith("Secándose rápido") ? "tendencia rapido" : "tendencia";
+      lineas.push(H.el("p", { class: clase },
         H.el("span", { "aria-hidden": "true" }, `${FLECHA[t.etiqueta] || ""} `),
-        "Suelo: ", H.el("strong", {}, t.etiqueta)),
-      t.estimacion ? H.el("p", { class: "estimacion" }, t.estimacion) : null,
-    ];
+        "Suelo: ", H.el("strong", {}, t.etiqueta)));
+      if (t.estimacion) lineas.push(H.el("p", { class: "estimacion" }, t.estimacion));
+    }
+    const temp = t.temp;
+    if (temp && (temp.etiqueta !== SIN_DATOS || temp.dias !== SIN_DATOS)) {
+      const partes = [];
+      if (temp.etiqueta !== SIN_DATOS) partes.push(temp.etiqueta);
+      if (temp.dias !== SIN_DATOS) partes.push(temp.dias.toLowerCase());
+      lineas.push(H.el("p", { class: "tendencia" },
+        H.el("span", { "aria-hidden": "true" }, `${FLECHA[temp.etiqueta] || ""} `),
+        "Temperatura: ", H.el("strong", {}, partes.join(" · "))));
+    }
+    if (t.luz && t.luz.dias !== SIN_DATOS) {
+      lineas.push(H.el("p", { class: "tendencia" },
+        `Luz ${t.luz.cuando === "ayer" ? "ayer" : "hoy"}: `, H.el("strong", {}, t.luz.dias.toLowerCase())));
+    }
+    return lineas.length ? lineas : null;
   }
 
   function dibujarTodas() {
