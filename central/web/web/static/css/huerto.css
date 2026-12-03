@@ -120,7 +120,7 @@ main.tablero {
   gap: 1.1rem;
 }
 @media (min-width: 1100px) {
-  main.tablero { grid-template-columns: 3fr minmax(18rem, 1fr); align-items: start; }
+  main.tablero { grid-template-columns: minmax(0, 3fr) minmax(18rem, 1fr); align-items: start; }
 }
 
 .camas {
@@ -245,8 +245,12 @@ body[data-kiosco="1"] .tarjeta:hover { transform: none; }
 .detalle-cultivo { margin: 0; font-size: 1.05rem; color: var(--texto-suave); }
 .detalle-ayuda { color: var(--texto-suave); font-size: 0.85rem; }
 .graficos { display: grid; gap: 1.1rem; margin-bottom: 1.1rem; }
-@media (min-width: 1100px) { .graficos { grid-template-columns: repeat(3, 1fr); } }
-.grafico { margin: 0; background: var(--tarjeta); border-radius: var(--radio); padding: 0.8rem; border: 1px solid var(--borde); box-shadow: var(--sombra); }
+/* minmax(0, 1fr) y min-width: 0: Chart.js fija el ancho del canvas en píxeles y, con un
+   simple 1fr, la columna no puede achicarse bajo ese ancho; al reducir la ventana o cambiar
+   el zoom, la página quedaba más ancha que la pantalla (barra horizontal). */
+@media (min-width: 1100px) { .graficos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.grafico, .lienzo { min-width: 0; }
+.grafico { margin: 0;background: var(--tarjeta); border-radius: var(--radio); padding: 0.8rem; border: 1px solid var(--borde); box-shadow: var(--sombra); }
 .grafico figcaption { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.3rem; color: var(--azul); }
 .lienzo { position: relative; height: 18rem; }
 .volver { font-size: 0.9rem; font-weight: 600; text-decoration: none; }
