@@ -145,7 +145,9 @@ def test_historia_del_proyecto(cliente):
     # El proyecto es del equipo del magíster, no del colegio
     assert "aporte del equipo del magíster al colegio" in texto
     # Qué significa YusChaMau: «gracias» en aymara, mapuche y rapanui
-    assert "<strong>Yus</strong>pagara en aymara" in texto and "<strong>Mau</strong>ruru en rapanui" in texto
+    for palabra, lengua in (("<strong>Yus</strong>pagara", "en aymara"), ("<strong>Cha</strong>ltu", "en mapuche"),
+                            ("<strong>Mau</strong>ruru", "en rapanui")):
+        assert f'<span class="palabra">{palabra}</span> <span class="lengua">{lengua}</span>' in texto
     assert "Programación" not in texto
     # Fuentes con enlace a su versión pública, y sin la encuesta comercial
     for autor in ("Blair, D. (2009)", "Huys, N. et al. (2017)", "Yu, F. (2012)"):
