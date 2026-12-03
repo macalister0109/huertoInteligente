@@ -21,9 +21,35 @@
   const TEXTO_PERIODO = { 24: "Últimas 24 horas", 168: "Últimos 7 días", 720: "Últimos 30 días" };
 
   // En períodos largos el eje muestra el día; en 24 h, la hora
+  // Eje X en horas redondas de la zona del huerto (03:00, 06:00…), iguales en los tres gráficos.
+  // Antes Chart.js elegía «números redondos» en milisegundos y salían horas como 22:06 o 03:40.
+  const ZONA = document.body.dataset.zona || "America/Santiago";
+  const formatoHoraLocal = new Intl.DateTimeFormat("es-CL", { timeZone: ZONA, hour: "numeric", hourCycle: "h23" });
+  const HORA_MS = 3600 * 1000;
+  const horaLocal = (ms) => Number(formatoHoraLocal.format(new Date(ms))) % 24;
+
+  /** Marcas cada 1, 2, 3, 6 o 12 h (o cada N días a medianoche), máximo ~6 por gráfico. */
+  function marcasEje(min, max) {
+    const total = (max - min) / HORA_MS;
+    const paso = [1, 2, 3, 6, 12].find((h) => total / h <= 6);
+    const marcas = [];
+    let medianoches = 0;
+    const cadaDias = paso ? 1 : Math.max(1, Math.ceil(total / 24 / 6));
+    for (let t = Math.ceil(min / HORA_MS) * HORA_MS; t <= max; t += HORA_MS) {
+      const h = horaLocal(t);
+      if (paso) {
+        if (h % paso === 0) marcas.push({ value: t });
+      } else if (h === 0 && medianoches++ % cadaDias === 0) {
+        marcas.push({ value: t });
+      }
+    }
+    return marcas;
+  }
+
+  /** «03:00»; a medianoche, el día («3 dic») para saber dónde cambia la fecha. */
   const etiquetaEje = (v) => {
-    const iso = new Date(v).toISOString();
-    return horas > 24 ? H.dia(iso) : H.hora(iso);
+    if (horaLocal(v) === 0) return H.dia(new Date(v).toISOString());
+    return `${String(horaLocal(v)).padStart(2, "0")}:00`;
   };
 
   // Misma tipografía y colores que el resto del sitio (huerto.css / landing.css)
@@ -129,7 +155,8 @@
         scales: {
           x: {
             type: "linear", min: opciones.desde, max: opciones.hasta,
-            ticks: { maxTicksLimit: 7, callback: etiquetaEje },
+            afterBuildTicks: (eje) => { eje.ticks = marcasEje(eje.min, eje.max); },
+            ticks: { callback: etiquetaEje, maxRotation: 0, autoSkip: true },
           },
           // `desdeCero`: el eje parte en 0 (luz: si no, 150 lx parece «nada»)
           y: { beginAtZero: opciones.desdeCero === true, ticks: { callback: (v) => `${H.entero(v)} ${unidad}` } },
